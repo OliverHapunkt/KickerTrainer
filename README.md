@@ -154,6 +154,9 @@ Ein Chip „Reaktionsschießen“, darunter zwei Varianten (eigene Disziplinen `
 - Beim ersten Anmelden mit vorhandenen Gerätedaten gibt es eine Rückfrage, ob sie ins Konto übernommen werden. Bei Daten eines anderen Kontos auf dem Gerät ebenfalls
 - **Abmelden** behält alle Daten auf dem Gerät. **Konto löschen** entfernt E-Mail-Adresse und alle Daten im Konto, die Gerätedaten bleiben
 
+### App teilen (v3.29)
+- Mehr › Hilfe: Karte **„App teilen“** mit festem QR-Code (`js/share.js`, einmal erzeugt, offline, kein Generator zur Laufzeit) und Knopf „Link teilen“ (Teilen-Menü, sonst Link kopieren). Ändert sich die Adresse, QR neu erzeugen (`APP_URL`, `APP_QR`)
+
 ### Gruppen (v3.28)
 - Tab **Gruppen**: Gruppe anlegen (Name, 2–40 Zeichen), mit **8-stelligem Code** beitreten (Eingabe egal ob groß/klein, mit Leerzeichen/Bindestrich), Gruppe verlassen
 - Beitritts-Dialog sagt vorher, was sichtbar wird: Mitglieder sehen Nickname, Wertung und Bilanz im Gruppenbereich. Nichts davon geht in die allgemeine Rangliste (die bleibt eigene Zustimmung)

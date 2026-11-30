@@ -320,6 +320,7 @@ $('#acLink').onclick=async()=>{
     renderAcct();toast('E-Mail hinzugefügt')
   }catch(e){toast(codeErr(e,'E-Mail konnte nicht hinzugefügt werden'))}};
 $('#btnPwa').onclick=()=>pwaHint();
+{const as=$('#appShare'); if(as){ as.outerHTML=appShareCard().replace('<div class="card"','<div id="appShare" class="card"'); $('#btnShareApp').onclick=shareApp }}
 $('#btnIntro').onclick=()=>onboarding();
 async function cloudBoot(){
   let raw=null;try{raw=localStorage.getItem(SB_AUTH)}catch(e){}
