@@ -57,6 +57,7 @@ async function startSession(cfg,plan,opt){
   const micP=S.mic?detStart():null; // im Tap anfragen
   ensureAudio();speak(' ');beep(660,.08,.2); // im Tap → entsperrt Audio auf iOS
   $('#summary').classList.add('hidden');
+  cfg=Object.assign({},cfg,{tbl:tblCur().t,tn:tblCur().t==='other'?tblCur().n:''}); // Tisch gehört zur Einheit
   const d=DISC[cfg.d];
   R={id:Date.now().toString(36),cfg:clone(cfg),D:d,plan,entries:[],reps:0,stage:d.kind==='shot'?'shot':'pass',
      deckP:[],deckS:[],pending:null,phase:'idle',target:null,callAt:0,detectAt:null,phaseStart:performance.now(),phaseDur:0,

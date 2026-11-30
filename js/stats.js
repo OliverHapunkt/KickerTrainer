@@ -1,14 +1,14 @@
 'use strict';
 /* KickerTrainer · Statistik */
 /* ================= Statistik ================= */
-const ST={range:'7',disc:'all',tech:'all',timing:'all',session:null,open:null,edit:null,more:false};
+const ST={range:'7',disc:'all',tech:'all',timing:'all',tbl:'all',session:null,open:null,edit:null,more:false};
 const C_TXT='#e8eaed',C_MUTE='#8b929c',C_ACC='#ffb020',C_HIT='#2ecc71',C_MISS='#ff4d4f',C_S1='#3987e5',C_S2='#d95926';
 function exSet(){return new Set(D.sessions.filter(x=>x.x).map(x=>x.id))}
 function sessMeta(id){return D.sessions.find(x=>x.id===id)}
 function dayStart(t){const d=new Date(t);d.setHours(0,0,0,0);return d.getTime()}
 function fmtDate(t,time){const d=new Date(t);return d.toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'})+(time?' · '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):'')}
 function discName(d){return DISC[d]?DISC[d].n:d}
-function baseFilter(s){return(ST.disc==='all'||s.d===ST.disc)&&(ST.tech==='all'||s.k===ST.tech)&&(ST.timing==='all'||(ST.timing==='sig')===!!s.sig)}
+function baseFilter(s){return(ST.tbl==='all'||tblOfSession(s.s)===ST.tbl)&&(ST.disc==='all'||s.d===ST.disc)&&(ST.tech==='all'||s.k===ST.tech)&&(ST.timing==='all'||(ST.timing==='sig')===!!s.sig)}
 function sessionsList(){
   const ex=exSet(),m=new Map();
   for(const s of D.shots){if(!m.has(s.s))m.set(s.s,[]);m.get(s.s).push(s)}
@@ -255,6 +255,13 @@ function renderStats(){
   if(!techs.includes(ST.tech))ST.tech='all';
   $('#cSTech').classList.toggle('hidden',techs.length<2);
   chipsS($('#cSTech'),[{v:'all',t:'Alle Techniken'}].concat(techs.map(t=>({v:t,t}))),v=>ST.tech===v,v=>ST.tech=v);
+  { // Tisch: nur zeigen, wenn es mehr als einen gibt
+    const present=[...new Set(D.sessions.filter(x=>all.some(z=>z.s===x.id)).map(x=>tblOfSession(x.id)))];
+    if(ST.tbl!=='all'&&!present.includes(ST.tbl))ST.tbl='all';
+    $('#cSTbl').classList.toggle('hidden',present.length<2);
+    const order=TBL_ALL.map(a=>a[0]).concat('none');
+    chipsS($('#cSTbl'),[{v:'all',t:'Alle Tische'}].concat(order.filter(k=>present.includes(k)).map(k=>({v:k,t:k==='none'?'Ohne Angabe':tblLabel(k,'')}))),v=>ST.tbl===v,v=>ST.tbl=v);
+  }
   const hasSig=all.some(z=>z.sig),hasFree=all.some(z=>!z.sig);
   $('#cSTime').classList.toggle('hidden',!(hasSig&&hasFree));
   chipsS($('#cSTime'),[{v:'all',t:'Frei + Signal'},{v:'free',t:'Nur frei'},{v:'sig',t:'Nur auf Signal'}],v=>ST.timing===v,v=>ST.timing=v);
@@ -298,13 +305,13 @@ function renderStats(){
   body.innerHTML=html;
 }
 function renderSessionList(){
-  let ls=sessionsList().filter(x=>ST.disc==='all'||x.arr.some(z=>z.d===ST.disc));
+  let ls=sessionsList().filter(x=>(ST.tbl==='all'||tblOfSession(x.id)===ST.tbl)&&(ST.disc==='all'||x.arr.some(z=>z.d===ST.disc)));
   const total=ls.length;if(!ST.more)ls=ls.slice(0,15);
   let h='';
   for(const x of ls){
     const b=agg(x.arr),meta=x.meta||{},techs=[...new Set(x.arr.map(z=>z.k))].join(', '),open=ST.open===x.id;
     h+='<div class="srow'+(x.ex?' ex':'')+'"><div class="top" data-act="open" data-id="'+x.id+'"><span>'+fmtDate(x.start,true)+(x.ex?'<span class="badge">ausgeschlossen</span>':'')+'</span><b>'+pct(b.rate)+'</b></div>'
-      +'<small data-act="open" data-id="'+x.id+'">'+discName(x.arr[0].d)+' · '+esc(techs)+' · '+b.n+' Aktionen'+(meta.note?' · „'+esc(meta.note)+'“':'')+'</small>';
+      +'<small data-act="open" data-id="'+x.id+'">'+discName(x.arr[0].d)+' · '+esc(techs)+' · '+b.n+' Aktionen'+(meta.cfg&&meta.cfg.tbl?' · '+esc(tblLabel(meta.cfg.tbl,meta.cfg.tn)):'')+(meta.note?' · „'+esc(meta.note)+'“':'')+'</small>';
     if(open){
       h+='<div class="acts"><button data-act="view" data-id="'+x.id+'">Ansehen</button><button data-act="edit" data-id="'+x.id+'">'+(ST.edit===x.id?'Bearbeiten schließen':'Einträge bearbeiten')+'</button>'
         +'<button data-act="note" data-id="'+x.id+'">Notiz</button><button data-act="ex" data-id="'+x.id+'">'+(x.ex?'Wieder einbeziehen':'Aus Statistik ausschließen')+'</button>'

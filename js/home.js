@@ -152,6 +152,7 @@ function renderHome(){
   slider($('#sAmt'),{stops:[10,20,50],value:sm2.count,fmt:n=>n+'×',onInput:v=>sm2.count=v});
   $('#btnCfg').innerHTML=(S.cfgOpen?'Fertig':'Anpassen')+' <span class="chev" aria-hidden="true">'+(S.cfgOpen?'▴':'▾')+'</span>';$('#btnCfg').setAttribute('aria-expanded',String(!!S.cfgOpen));
   renderPresets();
+  if(typeof tblRefresh==='function')tblRefresh();
   if(typeof renderGam==='function')renderGam();
   if(typeof renderLp==='function')renderLp();
   chips($('#cDisc'),Object.entries(DISC).filter(([v])=>v!=='r3s').map(([v,x])=>({v,t:x.react?'Reaktionsschießen':x.n})),v=>v==='r3'?!!DISC[c.d].react:c.d===v,v=>{

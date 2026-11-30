@@ -244,6 +244,8 @@ function renderPlayHome(){
   if((PL.groups||[]).length)
     h += '<div class="sub"><label>Gruppe</label><div class="chips sc" id="pcGroup"></div>'
        + '<p class="hint" id="pcGroupHint"></p></div>';
+  h += '<div class="sub"><label>Tisch</label><button type="button" class="tblline" id="pTbl">Tisch: <b>'
+     + esc(tblLabel(tblCur().t, tblCur().n)) + '</b> <span aria-hidden="true">›</span></button></div>';
   h += '<div class="sub"><label>Mitspieler ' + tipBtn('pJoin') + '</label><div class="chips sc" id="pcInvite"></div>'
      + '<p class="hint" id="pcInviteHint"></p></div>';
   if(!c.invite)
@@ -295,6 +297,7 @@ function renderPlayHome(){
   }
   if(GR.list === null && !GR.loading && !GR.tried){ GR.loading = true; GR.tried = true; grLoadList().then(()=>{ GR.loading = false; if(curScreen()==='play') renderPlayHome() }) }
   if(pGroupId() && !PL.groupGuests){ PL.groupGuests = []; grLoadGuestsFor(pGroupId()).then(()=>{ if(curScreen()==='play') renderPlayHome() }) }
+  $('#pTbl').onclick = tblChange;
   $('#pJoinBtn').onclick = pJoin;
   if(c.invite){ $('#pLobby').onclick = pOpenLobbyNew; pLoadTodo(); pLoadRunning(); pLoadRecent();
     if(!pMeLoaded){ pMeLoaded = true; pLoadMe().then(()=>pLoadGuests()).then(()=>renderPlayHome()).catch(()=>{}) }
@@ -364,7 +367,7 @@ async function pLoadRecent(){
     const el = $('#pRecent'); if(!el) return;
     if(!ids.length){ el.innerHTML=''; return }
     const {data} = await sb.from('matches')
-      .select('id,host_id,mode,detail,state,category,finished_at,match_sets(set_no,score1,score2,winner_team)')
+      .select('id,host_id,mode,detail,state,category,tbl,tbl_name,finished_at,match_sets(set_no,score1,score2,winner_team)')
       .in('id', ids).in('state',['finished','confirmed','disputed'])
       .order('finished_at',{ascending:false}).limit(10);
     if(!data || !data.length){ el.innerHTML=''; return }
@@ -374,7 +377,7 @@ async function pLoadRecent(){
       return '<div class="mrow" data-mid="' + m.id + '"><div><b>' + w1 + ' : ' + w2 + '</b>'
         + '<small>' + (m.mode==='single'?'Einzel':'Doppel')
         + (m.host_id === PL.me.id ? '' : ' · als Mitspieler') + ' · '
-        + s.map(x=>x.score1+':'+x.score2).join('  ') + (m.category === 'casual' ? ' · locker' : '')
+        + s.map(x=>x.score1+':'+x.score2).join('  ') + (m.tbl ? ' · ' + esc(tblLabel(m.tbl, m.tbl_name)) : '') + (m.category === 'casual' ? ' · locker' : '')
         + '</small>' + pStateBadge(m.state) + '</div>'
         + '<span>' + (m.finished_at ? fmtDate(Date.parse(m.finished_at), true) : '') + '</span></div>';
     }).join('') + '</div>';
@@ -382,6 +385,12 @@ async function pLoadRecent(){
   }catch(e){ /* offline */ }
 }
 
+/* Tisch am neuen Spiel festhalten. Nicht kritisch: scheitert es, läuft das Spiel trotzdem. */
+async function pSetTable(id){
+  try{ const {sb} = await pSb(); const t = tblCur();
+    await sb.rpc('set_match_table', {p_match:id, p_table:t.t, p_name:t.t === 'other' ? t.n : null});
+  }catch(e){}
+}
 async function pStart(){
   if(pBusy) return; pBusy = true;
   ensureAudio();   // im Tap: entsperrt den Ton auf iOS
@@ -399,6 +408,7 @@ async function pStart(){
       p_goals_per_set:PL.cfg.gps, p_sets_to_win:PL.cfg.stw,
       p_group_id:pGroupId(), p_players:players, p_category:PL.cfg.cat, p_rules:rlFromCfg(PL.cfg), p_id:id}), 8000);
     if(error) throw error;
+    await pSetTable(data.id);
     await pOpen(data.id);
   }catch(e){
     if(offIsNet(e)) offStart(id, players);
@@ -423,7 +433,7 @@ async function pOpen(id){
     const {data:names} = await sb.from('players').select('id,nickname,kind,deleted_at').in('id', ids);
     const nm = {}; (names||[]).forEach(p=>nm[p.id]=p);
     P = {id, mode:m.data.mode, detail:m.data.detail, gps:m.data.goals_per_set, stw:m.data.sets_to_win,
-         host:m.data.host_id, rev:m.data.rev, finished_at:m.data.finished_at, cat:m.data.category || 'ranked',
+         host:m.data.host_id, rev:m.data.rev, finished_at:m.data.finished_at, cat:m.data.category || 'ranked', tbl:m.data.tbl || null, tn:m.data.tbl_name || '',
          rules:rlFromMatch(m.data), flip:!!(P && P.id === id && P.flip), state:m.data.state,
          req:{kind:m.data.end_req, by:m.data.end_req_by, at:m.data.end_req_at},
          players:mp.data.map(x=>Object.assign({}, x, {
@@ -586,6 +596,7 @@ async function pSummary(){
     + '<p class="center">' + sets.map(x=>x.score1+':'+x.score2).join(' · ') + '</p></div></div>';
   h += kv('Teams', pTeam(1).map(p=>esc(p.nickname)).join(' & ') + '  gegen  ' + pTeam(2).map(p=>esc(p.nickname)).join(' & '));
   h += kv('Art', P.cat === 'casual' ? 'locker' : 'Wertung');
+  if(P.tbl) h += kv('Tisch', esc(tblLabel(P.tbl, P.tn)));
   h += kv('Regeln', esc(rlText(P.rules, P.gps, P.stw)));
   if(goals.length){
     h += '<div class="blockh">Torschützen</div>';
@@ -732,6 +743,7 @@ async function pOpenLobbyNew(){
       p_goals_per_set:PL.cfg.gps, p_sets_to_win:PL.cfg.stw, p_group_id:pGroupId(), p_category:PL.cfg.cat,
       p_rules:rlFromCfg(PL.cfg)});
     if(error) throw error;
+    await pSetTable(data.id);
     await pOpenLobby(data.id);
   }catch(e){ toast(errText(e, 'Lobby konnte nicht geöffnet werden')) }
   finally{ pBusy = false; if(b) b.disabled = false }
@@ -761,7 +773,7 @@ async function pJoin(){
 async function pLobbyLoad(id){
   const {sb} = await pSb();
   const [m, mp] = await Promise.all([
-    sb.from('matches').select('id,host_id,mode,detail,goals_per_set,sets_to_win,state,join_code,rev,finished_at,category,win_by,win_by_scope,goal_cap,draw_at,end_req,end_req_by,end_req_at').eq('id', id).single(),
+    sb.from('matches').select('id,host_id,mode,detail,goals_per_set,sets_to_win,state,join_code,rev,finished_at,category,tbl,tbl_name,win_by,win_by_scope,goal_cap,draw_at,end_req,end_req_by,end_req_at').eq('id', id).single(),
     sb.from('match_players').select('player_id,team,position,is_host,device').eq('match_id', id)]);
   if(m.error) throw pGone(m.error); if(mp.error) throw mp.error;
   const ids = mp.data.map(x=>x.player_id);
@@ -772,7 +784,7 @@ async function pLobbyLoad(id){
   }
   L = {id, host:m.data.host_id, mode:m.data.mode, detail:m.data.detail,
        gps:m.data.goals_per_set, stw:m.data.sets_to_win, state:m.data.state,
-       code:m.data.join_code, rev:m.data.rev, finished_at:m.data.finished_at, cat:m.data.category || 'ranked',
+       code:m.data.join_code, rev:m.data.rev, finished_at:m.data.finished_at, cat:m.data.category || 'ranked', tbl:m.data.tbl || null, tn:m.data.tbl_name || '',
        rules:rlFromMatch(m.data), req:{kind:m.data.end_req, by:m.data.end_req_by, at:m.data.end_req_at},
        players:mp.data.map(x=>Object.assign({}, x, {
          nickname:(nm[x.player_id]||{}).nickname||'?',
@@ -928,6 +940,7 @@ function renderLobby(){
 
   // Aufstellung, je Team. Die Art steht dabei, damit jeder vor dem Start weiß, ob es zählt.
   h += '<div class="card"><h2>Aufstellung</h2>'
+    + (L.tbl ? kv('Tisch', esc(tblLabel(L.tbl, L.tn))) : '')
     + kv('Art', L.cat === 'casual' ? 'locker – zählt nicht für Wertungen' : 'Wertung – zählt')
     + kv(L.mode === 'single' ? 'Einzel' : 'Doppel', esc(rlShort(L.gps, L.stw, L.rules)))
     + (host && L.state === 'lobby' ? '<button class="big" id="lobRules">Einstellungen ändern</button>' : '');
@@ -1214,7 +1227,7 @@ function offStart(id, players){
   if(!PL.me || !offUid()){ toast('Offline geht erst, wenn dein Profil einmal online geladen wurde'); return }
   const c = PL.cfg, two = c.detail === 'full' && c.mode === 'double';
   const m = {id, uid:offUid(), mode:c.mode, detail:c.detail, gps:c.gps, stw:c.stw, cat:c.cat,
-    rules:rlFromCfg(c), group:pGroupId(), started:Date.now(), goals:[], err:'',
+    rules:rlFromCfg(c), group:pGroupId(), tbl:tblCur().t, tn:tblCur().t === 'other' ? tblCur().n : '', started:Date.now(), goals:[], err:'',
     players:players.map(p=>({player_id:p.player_id, team:p.team, position:two ? p.position : null,
       is_host:p.player_id === PL.me.id, nickname:pName(p.player_id),
       kind:p.player_id === PL.me.id ? 'account' : 'guest'}))};
@@ -1225,7 +1238,7 @@ function offStart(id, players){
 function offOpen(m){
   ensureAudio();
   P = {id:m.id, off:true, mode:m.mode, detail:m.detail, gps:m.gps, stw:m.stw, host:PL.me ? PL.me.id : null,
-       cat:m.cat, rules:m.rules, flip:false, players:m.players, st:offState(m), own:false};
+       cat:m.cat, tbl:m.tbl || null, tn:m.tn || '', rules:m.rules, flip:false, players:m.players, st:offState(m), own:false};
   wake(true); renderMatch(); show('match');
   if(P.st.match_done) pSummary();
 }
@@ -1255,7 +1268,7 @@ async function offUpload(){
         p_goals_per_set:m.gps, p_sets_to_win:m.stw, p_category:m.cat, p_rules:m.rules,
         p_players:m.players.map(p=>({player_id:p.player_id, team:p.team, position:p.position})),
         p_goals:snap.map(g=>({team:g.team, scorer:g.scorer, position:g.position, own:!!g.own, t:g.t})),
-        p_started_at:new Date(m.started).toISOString(), p_group_id:m.group || null});
+        p_started_at:new Date(m.started).toISOString(), p_group_id:m.group || null, p_table:m.tbl || null, p_table_name:m.tn || null});
       if(error){
         if(error.code === 'P0001' || error.code === '42501'){ m.err = errText(error); saveOFF(); continue }
         throw error;   // Netz: später erneut

@@ -30,7 +30,7 @@ function bzNorm(m){
   const mine = m.players.filter(p=>p.team === T);
   const opps = m.players.filter(p=>p.team === O);
   const meId = m.me || null;
-  return {id:m.id, at:Date.parse(m.at), mode:m.mode, detail:m.detail, cat:m.category || 'ranked',
+  return {id:m.id, at:Date.parse(m.at), mode:m.mode, detail:m.detail, cat:m.category || 'ranked', tbl:m.table || null, tn:m.table_name || '',
     state:m.state, host:!!m.host, win:!draw && sw > sl, draw, sw, sl, gf, ga, sets:m.sets, team:T,
     me:meId, partner:mine.find(p=>p.id !== meId) || null, opps, goals:m.goals || [],
     elo:m.elo == null ? null : m.elo};
@@ -303,7 +303,7 @@ function renderBilanzOpp(el, list){
     return '<div class="mrow" data-mid="' + m.id + '"><div><b class="' + (m.draw ? '' : m.win ? 'up' : 'down') + '">'
       + (m.draw ? 'U' : m.win ? 'S' : 'N') + ' ' + m.sw + ':' + m.sl + '</b><small>'
       + (m.mode === 'single' ? 'Einzel' : 'Doppel') + mit + ' · ' + sets
-      + (m.cat === 'casual' ? ' · locker' : '') + (m.state === 'finished' ? ' · ⏳ unbestätigt' : ' · ✓')
+      + (m.tbl ? ' · ' + esc(tblLabel(m.tbl, m.tn)) : '') + (m.cat === 'casual' ? ' · locker' : '') + (m.state === 'finished' ? ' · ⏳ unbestätigt' : ' · ✓')
       + (m.elo != null ? ' · Elo ' + bzSigned(m.elo) : '') + '</small></div>'
       + '<span>' + fmtDate(m.at) + '</span></div>';
   }).join('') + '</div>';

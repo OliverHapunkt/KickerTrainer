@@ -619,3 +619,7 @@ button.big small{display:block;font-size:13px;font-weight:400;opacity:.75;margin
 .ptitle .sharebtn{margin-left:auto;width:44px;height:44px;border-radius:50%;background:var(--panel);border:1px solid var(--line);color:var(--text);display:flex;align-items:center;justify-content:center;flex:none}
 .ptitle .sharebtn .ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ptitle .lvlchip + .sharebtn{margin-left:0}
+.tblline{display:block;width:100%;text-align:left;background:none;border:0;color:var(--mute);font-size:15px;padding:2px 0 10px;min-height:32px}
+.tblline b{color:var(--text);font-weight:600}
+.tblpick .pickrow small{white-space:nowrap}
+#oTblDef{justify-content:space-between;display:flex;align-items:center}

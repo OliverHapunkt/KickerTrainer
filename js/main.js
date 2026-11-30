@@ -5,6 +5,7 @@ requestAnimationFrame(drawMeters);
 setInterval(()=>{if(actx&&actx.state==='suspended'&&(mic.on||(R&&R.active)))actx.resume().catch(()=>{})},1000);
 document.body.classList.toggle('play',curMode()==='play');
 renderHome();
+tblInit();
 renderTabbar();
 go(MODES[curMode()].start);
 maybeOnboarding();

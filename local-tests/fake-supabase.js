@@ -227,7 +227,7 @@
       const at = m => m.finished_at || m.started_at || m.created_at;
       const out = DB.matches.filter(m=>ids.includes(m.id) && ['finished','confirmed','disputed'].includes(m.state))
         .sort((a,b)=>at(a)<at(b)?1:-1).map(m=>({id:m.id, me:me.id, at:at(m), mode:m.mode, detail:m.detail,
-          category:m.category||'ranked', state:m.state, host:m.host_id===me.id,
+          category:m.category||'ranked', table:m.tbl||null, table_name:m.tbl_name||null, state:m.state, host:m.host_id===me.id,
           team:DB.match_players.find(x=>x.match_id===m.id&&x.player_id===me.id).team,
           players:DB.match_players.filter(x=>x.match_id===m.id).map(x=>{const p=DB.players.find(y=>y.id===x.player_id)||{};
             const r=DB.ratings.find(y=>y.player_id===x.player_id&&y.kind===(m.mode==='single'?'single':'double'));
@@ -265,6 +265,7 @@
       const backup = JSON.stringify(DB);
       window.__fake.imports = (window.__fake.imports||0) + 1;
       if(!ex){ const r = RPC.create_match(a); if(r.error) return r }
+      if(a.p_table) RPC.set_match_table({p_match:a.p_id,p_table:a.p_table,p_name:a.p_table_name});
       for(const g of a.p_goals){
         const r = RPC.record_goal({p_match:a.p_id, p_team:g.team, p_scorer:g.scorer, p_position:g.position, p_own:g.own});
         if(r.error){ DB = JSON.parse(backup); persist(); return r }
@@ -442,6 +443,17 @@
       DB.match_players.filter(x=>x.match_id===m.id&&x.team===a.p_team&&x.position)
         .forEach(x=>{x.position=x.position==='off'?'def':'off'});
       persist(); return res(null);
+    },
+    // ---- Tisch (v3.30) ----
+    set_match_table: a => {
+      const me=DB.players.find(p=>p.user_id===UID()), m=DB.matches.find(x=>x.id===a.p_match);
+      if(!m) return res(null,{message:'Spiel nicht gefunden',code:'P0001'});
+      if(!me||m.host_id!==me.id) return res(null,{message:'Nur der Host legt den Tisch fest',code:'42501'});
+      if(!['lobby','running','finished'].includes(m.state)) return res(null,{message:'Das Spiel ist schon bestätigt',code:'P0001'});
+      if(a.p_table!=null&&!['leonhart','bonzini','garlando','roberto','tornado','fireball','warrior','rosengart','ullrich','other'].includes(a.p_table))
+        return res(null,{message:'Unbekannter Tisch',code:'P0001'});
+      m.tbl=a.p_table||null; m.tbl_name=a.p_table==='other'?(String(a.p_name||'').trim().slice(0,40)||null):null;
+      persist(); return res(m);
     },
     // ---- Gruppen (v3.28), gespiegelt aus 20261130100000_gruppen.sql ----
     create_group: a => {

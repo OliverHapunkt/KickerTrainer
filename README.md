@@ -154,6 +154,13 @@ Ein Chip „Reaktionsschießen“, darunter zwei Varianten (eigene Disziplinen `
 - Beim ersten Anmelden mit vorhandenen Gerätedaten gibt es eine Rückfrage, ob sie ins Konto übernommen werden. Bei Daten eines anderen Kontos auf dem Gerät ebenfalls
 - **Abmelden** behält alle Daten auf dem Gerät. **Konto löschen** entfernt E-Mail-Adresse und alle Daten im Konto, die Gerätedaten bleiben
 
+### Tisch (v3.30)
+- Auf welchem Tisch trainiert/gespielt wird. Liste nach ITSF: offiziell **Leonhart Tournament** (Vorgabe), Bonzini B90, Garlando, Roberto Sport, Tornado; anerkannt Fireball, Warrior, Rosengart, Ullrich Sport; dazu **Anderer** mit optionalem Namen (die letzten 5 Namen werden vorgeschlagen)
+- **Standardtisch** unter Mehr › Training; auf der Trainingsseite („Tisch: …“) und bei „Neues Spiel“ steht der aktuelle Tisch vorbelegt und ist mit einem Tipp änderbar (Training und Spiel teilen sich den aktuellen Tisch, er bleibt bis zur nächsten Änderung)
+- Training: Tisch steckt in der Konfiguration der Einheit (`cfg.tbl`, `cfg.tn`) und wird mit ihr synchronisiert. **Statistik**: Filter „Alle Tische“ / je Tisch / „Ohne Angabe“ (Altdaten), nur sichtbar bei mehr als einem Tisch; Session-Liste nennt den Tisch
+- Spiele: `matches.tbl`, `matches.tbl_name`; gesetzt über `set_match_table()` (nur Host, solange nicht bestätigt) direkt nach dem Anlegen; Offline-Spiele geben ihn an `import_match` mit. Angezeigt in Lobby, Spielauswertung, „Letzte Spiele“ und der Begegnungsliste der Bilanz
+- Quelle der Liste: ITSF (fünf offizielle Marken seit 2019, „anerkannt“ lt. ITSF-Seite/Wikipedia); Modellnamen nur bei Leonhart und Bonzini, weil dort so benannt
+
 ### App teilen (v3.29)
 - **Teilen-Symbol oben rechts** auf allen Tab-Seiten (nicht beim Zählen/Lobby): öffnet Dialog mit QR-Code und „Link teilen“
 - Zusätzlich Mehr › Hilfe: Karte **„App teilen“** mit festem QR-Code (`js/share.js`, einmal erzeugt, offline, kein Generator zur Laufzeit) und Knopf „Link teilen“ (Teilen-Menü, sonst Link kopieren). Ändert sich die Adresse, QR neu erzeugen (`APP_URL`, `APP_QR`)

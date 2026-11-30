@@ -11,7 +11,7 @@
 <title>KickerTrainer</title>
 <script>
 // Version und Datum: nur hier ändern. Hängt an CSS/JS als ?v=…, damit iOS nach einem Update keine alten Dateien mischt.
-window.KT_VER={v:'3.29.1',d:'2026-11-30'};
+window.KT_VER={v:'3.30.0',d:'2026-11-30'};
 // Kamera-Labor: aus der Live-Version genommen (Code liegt unverändert in js/lab.js). Zum Wiedereinschalten true setzen.
 window.KT_LAB=window.KT_LAB===true;
 document.write('<link rel="stylesheet" href="css/app.css?v='+KT_VER.v+'">');
@@ -26,6 +26,7 @@ document.write('<link rel="stylesheet" href="css/app.css?v='+KT_VER.v+'">');
     <div class="chips sc" id="cLvl" aria-label="Modus"></div>
     <div class="qhead tap"><h2>Aktuelle Übung</h2><button class="link pill" id="btnCfg" aria-expanded="false">Anpassen</button></div>
     <p class="qsum" id="cfgSum"></p>
+    <button type="button" class="tblline" id="cTbl"></button>
     <div id="simpleWrap" class="hidden">
       <div class="sub"><label>Übung</label><div class="chips sc" id="sDisc"></div></div>
       <div class="sub"><label>Anzahl</label><div id="sAmt"></div></div>
@@ -94,6 +95,7 @@ document.write('<link rel="stylesheet" href="css/app.css?v='+KT_VER.v+'">');
     <div class="chips scroll" id="cSDisc"></div>
     <div class="chips scroll" id="cSTech"></div>
     <div class="chips scroll" id="cSTime"></div>
+    <div class="chips scroll hidden" id="cSTbl"></div>
   </div>
   <div id="statsBody"></div>
 </section>
@@ -110,6 +112,10 @@ document.write('<link rel="stylesheet" href="css/app.css?v='+KT_VER.v+'">');
     <button type="button" class="card setrow" data-go="train"><span><b id="smTrainT">Training</b><small id="smTrain">Ansage, Eingabe, Schusserkennung, Gamification</small></span><i>›</i></button>
     <button type="button" class="card setrow" data-go="daten"><span><b>Daten &amp; Sicherung</b><small>Sichern, Importieren, Alles löschen</small></span><i>›</i></button>
     <button type="button" class="card setrow" data-go="hilfe"><span><b>Hilfe &amp; Rechtliches</b><small>App installieren, Einführung, Impressum, Datenschutz</small></span><i>›</i></button>
+  </div>
+  <div class="card" data-grp="train"><h2>Tisch</h2>
+    <button type="button" class="big" id="oTblDef"></button>
+    <p class="hint" style="margin-bottom:0">Standardtisch für Training und Spiele. Beim Training und beim Spiel steht er vorbelegt und lässt sich dort ändern.</p>
   </div>
   <div class="card" data-grp="train" data-only="train"><h2>Ansage &amp; Eingabe</h2>
     <label class="row"><span>Sprachansage <button type="button" class="tipb" data-tip-k="voiceOut" aria-label="Erklärung">ⓘ</button><small>Schuss: nur Zahl · Pass: „wall“ / „lane“</small></span><input type="checkbox" class="sw" id="oVoiceOut"></label>
@@ -316,7 +322,7 @@ document.write('<link rel="stylesheet" href="css/app.css?v='+KT_VER.v+'">');
 <div id="summary" class="overlay hidden"><div class="sheet" id="summaryBody"></div></div>
 <script>
 // Skripte in fester Reihenfolge laden (async=false), alle teilen sich denselben globalen Gültigkeitsbereich
-['core','ui','detector','sensors','home','training','reaktion','stats','gamification','learn','regeln','play','groups','share','bilanz','tools','lab','calibrate','cloud','main'].filter(f=>f!=='lab'||window.KT_LAB).forEach(f=>{const s=document.createElement('script');s.src='js/'+f+'.js?v='+KT_VER.v;s.async=false;document.body.appendChild(s)});
+['core','ui','detector','sensors','home','training','reaktion','stats','gamification','learn','regeln','tisch','play','groups','share','bilanz','tools','lab','calibrate','cloud','main'].filter(f=>f!=='lab'||window.KT_LAB).forEach(f=>{const s=document.createElement('script');s.src='js/'+f+'.js?v='+KT_VER.v;s.async=false;document.body.appendChild(s)});
 </script>
 </body>
 </html>
