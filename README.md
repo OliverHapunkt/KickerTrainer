@@ -155,7 +155,8 @@ Ein Chip „Reaktionsschießen“, darunter zwei Varianten (eigene Disziplinen `
 - **Abmelden** behält alle Daten auf dem Gerät. **Konto löschen** entfernt E-Mail-Adresse und alle Daten im Konto, die Gerätedaten bleiben
 
 ### App teilen (v3.29)
-- Mehr › Hilfe: Karte **„App teilen“** mit festem QR-Code (`js/share.js`, einmal erzeugt, offline, kein Generator zur Laufzeit) und Knopf „Link teilen“ (Teilen-Menü, sonst Link kopieren). Ändert sich die Adresse, QR neu erzeugen (`APP_URL`, `APP_QR`)
+- **Teilen-Symbol oben rechts** auf allen Tab-Seiten (nicht beim Zählen/Lobby): öffnet Dialog mit QR-Code und „Link teilen“
+- Zusätzlich Mehr › Hilfe: Karte **„App teilen“** mit festem QR-Code (`js/share.js`, einmal erzeugt, offline, kein Generator zur Laufzeit) und Knopf „Link teilen“ (Teilen-Menü, sonst Link kopieren). Ändert sich die Adresse, QR neu erzeugen (`APP_URL`, `APP_QR`)
 
 ### Gruppen (v3.28)
 - Tab **Gruppen**: Gruppe anlegen (Name, 2–40 Zeichen), mit **8-stelligem Code** beitreten (Eingabe egal ob groß/klein, mit Leerzeichen/Bindestrich), Gruppe verlassen

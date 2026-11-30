@@ -20,6 +20,7 @@ const ICP={
   stop:'<rect x="6" y="6" width="12" height="12" rx="2"/>',
   play:'<path d="M8 5v14l11-7z" class="f"/>',
   chevron:'<path d="M9 6l6 6-6 6"/>',
+  share:'<path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
   check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   // Tab-Leiste (werden über renderTabbar() in core.js eingesetzt)
   swap:'<path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/>',

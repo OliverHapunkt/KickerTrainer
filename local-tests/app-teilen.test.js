@@ -28,6 +28,18 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.evaluate(()=>{navigator.share=undefined;navigator.clipboard.writeText=async t=>{window.__clip=t}}); 
   await pg.click('#btnShareApp'); await pg.waitForTimeout(200);
   ok(await pg.evaluate(()=>window.__clip)==='https://oliverhapunkt.github.io/KickerTrainer/','Ohne Teilen-Menü: Link kopiert');
+  // Symbol oben rechts auf allen Tab-Seiten, nicht beim Zählen
+  for(const id of ['home','chal','stats','settings','play','groups','rank']){
+    await pg.evaluate(i=>go(i),id); await pg.waitForTimeout(150);
+    const r=await pg.evaluate(i=>{const b=document.querySelector('#'+i+' .sharebtn'); if(!b) return null; const x=b.getBoundingClientRect(); return {r:x.right,w:x.width,vis:x.width>0}},id);
+    ok(r&&r.vis&&r.r>=330&&r.r<=375,'Teilen-Symbol rechts oben auf '+id);
+  }
+  ok(await pg.evaluate(()=>!document.querySelector('#match .sharebtn, #mine .sharebtn, #lobby .sharebtn')),'kein Symbol auf Zähl- und Lobby-Seiten');
+  await pg.evaluate(()=>go('rank')); await pg.click('#rank .sharebtn'); await pg.waitForTimeout(250);
+  ok(await pg.isVisible('.dlg .qrbox svg'),'Antippen zeigt den QR-Code');
+  await pg.screenshot({path:'/tmp/dlg.png'});
+  await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(250);
+  ok((await pg.evaluate(()=>window.__shared)||{}).url==='https://oliverhapunkt.github.io/KickerTrainer/','Link teilen im Dialog');
   ok(errs.length===0,'Keine Browser-Fehler'+(errs.length?': '+errs[0]:''));
   await br.close(); srv.close(); console.log(fails?fails+' FEHLER':'ALLE OK'); process.exit(fails?1:0);
 })();

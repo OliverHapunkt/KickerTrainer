@@ -20,3 +20,19 @@ async function shareApp(){
     await navigator.clipboard.writeText(APP_URL); toast('Link kopiert');
   }catch(e){ if(e&&e.name==='AbortError') return; toast('Link: '+APP_URL) }
 }
+
+/* Teilen-Symbol oben rechts auf allen Tab-Seiten: öffnet den QR-Code zum Weitergeben der App.
+   Nicht auf Zähl-, Lobby- und Übungsbildschirmen – dort darf nichts versehentlich aufgehen. */
+function appShareDialog(){
+  return dlg('<h3 class="dtitle">App weitergeben</h3><div class="qrbox">'+appQrSvg()+'</div>'
+    +'<p class="dmsg" style="text-align:center">Mit der Kamera scannen. Dann „Zum Home-Bildschirm“, damit sie wie eine App läuft.</p>',
+    [{t:'Link teilen',v:()=>{shareApp();return true},cls:'primary',primary:true},{t:'Schließen',v:false,cancel:true}]);
+}
+function initShareButtons(){
+  ['home','chal','stats','settings','play','groups','rank'].forEach(id=>{
+    const h=document.querySelector('#'+id+' > header.ptitle'); if(!h||h.querySelector('.sharebtn')) return;
+    const b=document.createElement('button'); b.type='button'; b.className='sharebtn'; b.setAttribute('aria-label','App teilen');
+    b.innerHTML=icon('share'); b.onclick=appShareDialog; h.appendChild(b);
+  });
+}
+initShareButtons();

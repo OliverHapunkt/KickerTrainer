@@ -615,3 +615,7 @@ button.big small{display:block;font-size:13px;font-weight:400;opacity:.75;margin
 
 .grcode{font-size:30px;font-weight:700;letter-spacing:.12em;text-align:center;margin:6px 0 12px;font-variant-numeric:tabular-nums}
 .qrbox{width:min(70vw,240px);margin:6px auto 10px;border-radius:10px;overflow:hidden;background:#fff}
+.ptitle:has(.sharebtn){display:flex;align-items:center;gap:12px}
+.ptitle .sharebtn{margin-left:auto;width:44px;height:44px;border-radius:50%;background:var(--panel);border:1px solid var(--line);color:var(--text);display:flex;align-items:center;justify-content:center;flex:none}
+.ptitle .sharebtn .ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ptitle .lvlchip + .sharebtn{margin-left:0}
