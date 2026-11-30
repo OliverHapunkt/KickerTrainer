@@ -154,6 +154,14 @@ Ein Chip „Reaktionsschießen“, darunter zwei Varianten (eigene Disziplinen `
 - Beim ersten Anmelden mit vorhandenen Gerätedaten gibt es eine Rückfrage, ob sie ins Konto übernommen werden. Bei Daten eines anderen Kontos auf dem Gerät ebenfalls
 - **Abmelden** behält alle Daten auf dem Gerät. **Konto löschen** entfernt E-Mail-Adresse und alle Daten im Konto, die Gerätedaten bleiben
 
+### Gruppen (v3.28)
+- Tab **Gruppen**: Gruppe anlegen (Name, 2–40 Zeichen), mit **8-stelligem Code** beitreten (Eingabe egal ob groß/klein, mit Leerzeichen/Bindestrich), Gruppe verlassen
+- Beitritts-Dialog sagt vorher, was sichtbar wird: Mitglieder sehen Nickname, Wertung und Bilanz im Gruppenbereich. Nichts davon geht in die allgemeine Rangliste (die bleibt eigene Zustimmung)
+- Detail: Code zum Weitergeben, **Gruppen-Rangliste** (Einzel/Doppel/Paarungen, Elo der Mitglieder), Mitglieder mit Rolle, **Gäste der Gruppe** (gemeinsame Liste, Löschen nur Gründer/Stellvertreter und nur ohne Spiele). Gründer kann nicht austreten; Löschen nur ohne Gäste
+- Beim Spiel anlegen: Auswahl **Gruppe** (nur wenn man in einer ist). Gäste der Gruppe stehen dann zur Aufstellung; das Spiel trägt die Gruppe (auch Lobby und Offline-Spiele)
+- Gast-Elo unverändert: Wertung nur, wenn beide Seiten ein Konto haben und bestätigen; reine Gastspiele zählen nur für die Bilanz
+- Server: `group_preview`, `join_group`, `leave_group`, `my_groups`, `group_view`, `group_leaderboard`; `import_match` mit `p_group_id`. Später: Stellvertreter, Mitglieder entfernen, Besitz übertragen, Code erneuern
+
 ### Abbrechen und Löschen mit Zustimmung (v3.27)
 - **Abbrechen** (laufendes Spiel, ohne Wertung): jeder Mitspieler beantragt – Host über „Ende“, eigenes Handy über „Abbruch“, Zuschauer über „Abbruch beantragen“. Zustimmen muss jemand mit Konto aus dem anderen Team. Gegen reine Gäste entscheidet der Host allein; die offene Lobby schließt der Host sofort
 - **Löschen** (beendetes Spiel, endgültig): „Spiel löschen“ in der Ergebnisansicht, Zustimmung wie beim Abbrechen. Weg sind Spiel, Tore, Bestätigungen und der Anteil an Elo (wird neu gerechnet)

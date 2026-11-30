@@ -5,7 +5,7 @@
 (function(){
   // Schlüssel = echte Tabellennamen, sonst gehen Abfragen ins Leere
   const EMPTY = {players:[], matches:[], match_players:[], match_sets:[], goals:[], match_confirmations:[],
-                 ratings:[], team_ratings:[], rating_history:[]};
+                 ratings:[], team_ratings:[], rating_history:[], groups:[], group_members:[]};
   // Datenbank und angemeldetes Konto überleben einen Neustart der Seite. Nur so
   // lassen sich zwei Personen nacheinander in derselben Umgebung nachstellen.
   let DB, seq;
@@ -64,6 +64,11 @@
         return Promise.resolve(res(made));
       }
       if(this.upd){ const a=this._rows; a.forEach(r=>Object.assign(r,this.upd)); if(this.t==='matches') recompute(); persist(); return Promise.resolve(res(a)) }
+      if(this.del && this.t==='groups'){ const a=this._rows;
+        if(a.some(g=>DB.players.some(p=>p.group_id===g.id&&p.kind==='guest'&&!p.deleted_at)))
+          return Promise.resolve(res(null,{message:'Die Gruppe hat noch Gäste. Diese zuerst übernehmen oder löschen.',code:'P0001'}));
+        DB.groups=DB.groups.filter(g=>!a.includes(g)); DB.group_members=DB.group_members.filter(m=>!a.some(g=>g.id===m.group_id));
+        persist(); return Promise.resolve(res(a)) }
       if(this.del){ const a=this._rows; DB[this.t]=rows(this.t).filter(r=>!a.includes(r)); persist(); return Promise.resolve(res(a)) }
       // Eingebettete Unterabfrage wie select('...,match_sets(...)') nachbilden:
       // PostgREST hängt die verknüpften Zeilen an. Reicht für match_id-Beziehungen.
@@ -240,7 +245,7 @@
       if(a.p_id && DB.matches.some(x=>x.id===a.p_id)) return res(null,{message:'duplicate key',code:'23505'});
       const m={id:a.p_id||uid(),host_id:DB.players.find(p=>p.user_id===UID()).id,mode:a.p_mode,detail:a.p_detail,
         goals_per_set:a.p_goals_per_set,sets_to_win:a.p_sets_to_win,state:'running',category:a.p_category||'ranked',
-        join_code:null,started_at:new Date().toISOString(),rev:1,win_by:1,win_by_scope:'decider',goal_cap:null,draw_at:null};
+        group_id:a.p_group_id||null,join_code:null,started_at:new Date().toISOString(),rev:1,win_by:1,win_by_scope:'decider',goal_cap:null,draw_at:null};
       applyRules(m,a.p_rules);
       DB.matches.push(m);
       a.p_players.forEach(p=>DB.match_players.push({match_id:m.id,player_id:p.player_id,team:p.team,
@@ -437,6 +442,60 @@
       DB.match_players.filter(x=>x.match_id===m.id&&x.team===a.p_team&&x.position)
         .forEach(x=>{x.position=x.position==='off'?'def':'off'});
       persist(); return res(null);
+    },
+    // ---- Gruppen (v3.28), gespiegelt aus 20261130100000_gruppen.sql ----
+    create_group: a => {
+      const me=DB.players.find(p=>p.user_id===UID());
+      if(!me) return res(null,{message:'Zum Anlegen einer Gruppe wird erst ein Nickname benötigt',code:'P0001'});
+      if(String(a.p_name||'').trim().length<2) return res(null,{message:'Die Gruppe braucht einen Namen',code:'P0001'});
+      const g={id:uid(),name:a.p_name.trim(),invite_code:('GRP'+String(seq).padStart(5,'0')).slice(0,8).replace(/0/g,'2')};
+      DB.groups.push(g); DB.group_members.push({group_id:g.id,player_id:me.id,role:'owner'}); persist(); return res(g);
+    },
+    group_preview: a => {
+      const c=String(a.p_code||'').toUpperCase().replace(/[^A-Z0-9]/g,''), g=DB.groups.find(x=>x.invite_code===c);
+      if(!g) return res(null,{message:'Keine Gruppe mit diesem Code',code:'P0001'});
+      const me=DB.players.find(p=>p.user_id===UID());
+      return res({name:g.name,members:DB.group_members.filter(m=>m.group_id===g.id).length,
+        already:!!me&&DB.group_members.some(m=>m.group_id===g.id&&m.player_id===me.id)});
+    },
+    join_group: a => {
+      const me=DB.players.find(p=>p.user_id===UID());
+      if(!me) return res(null,{message:'Zum Beitreten wird erst ein Nickname benötigt',code:'P0001'});
+      const c=String(a.p_code||'').toUpperCase().replace(/[^A-Z0-9]/g,''), g=DB.groups.find(x=>x.invite_code===c);
+      if(!g) return res(null,{message:'Keine Gruppe mit diesem Code',code:'P0001'});
+      if(!DB.group_members.some(m=>m.group_id===g.id&&m.player_id===me.id)) DB.group_members.push({group_id:g.id,player_id:me.id,role:'member'});
+      persist(); return res({id:g.id,name:g.name});
+    },
+    leave_group: a => {
+      const me=DB.players.find(p=>p.user_id===UID());
+      const mine=DB.group_members.find(m=>m.group_id===a.p_group&&m.player_id===me.id);
+      if(!mine) return res(null,{message:'Du bist in dieser Gruppe nicht Mitglied',code:'P0001'});
+      if(mine.role==='owner') return res(null,{message:'Als Gründer kannst du nicht austreten.',code:'P0001'});
+      DB.group_members=DB.group_members.filter(m=>m!==mine); persist(); return res(null);
+    },
+    my_groups: () => {
+      const me=DB.players.find(p=>p.user_id===UID()); if(!me) return res([]);
+      return res(DB.group_members.filter(m=>m.player_id===me.id).map(m=>{const g=DB.groups.find(x=>x.id===m.group_id);
+        return {id:g.id,name:g.name,role:m.role,members:DB.group_members.filter(x=>x.group_id===g.id).length}}).sort((a,b)=>a.name.localeCompare(b.name,'de')));
+    },
+    group_view: a => {
+      const me=DB.players.find(p=>p.user_id===UID());
+      if(!me||!DB.group_members.some(m=>m.group_id===a.p_group&&m.player_id===me.id)) return res(null,{message:'Du bist in dieser Gruppe nicht Mitglied',code:'42501'});
+      const g=DB.groups.find(x=>x.id===a.p_group), mine=DB.group_members.find(m=>m.group_id===g.id&&m.player_id===me.id);
+      const rk=r=>r==='owner'?0:r==='admin'?1:2;
+      return res({id:g.id,name:g.name,code:g.invite_code,role:mine.role,
+        members:DB.group_members.filter(m=>m.group_id===g.id).map(m=>{const p=DB.players.find(x=>x.id===m.player_id);return {id:p.id,nick:p.nickname,role:m.role,me:p.id===me.id}})
+          .sort((x,y)=>rk(x.role)-rk(y.role)||x.nick.localeCompare(y.nick,'de')),
+        guests:DB.players.filter(p=>p.group_id===g.id&&p.kind==='guest'&&!p.deleted_at).map(p=>({id:p.id,nick:p.nickname}))});
+    },
+    group_leaderboard: a => {
+      const me=DB.players.find(p=>p.user_id===UID());
+      if(!me||!DB.group_members.some(m=>m.group_id===a.p_group&&m.player_id===me.id)) return res(null,{message:'Du bist in dieser Gruppe nicht Mitglied',code:'42501'});
+      if(!['single','double','team'].includes(a.p_kind)) return res(null,{message:'Unbekannte Wertung',code:'P0001'});
+      if(a.p_kind==='team') return res([]);
+      return res(DB.ratings.filter(r=>r.kind===a.p_kind&&r.games>=1&&DB.group_members.some(m=>m.group_id===a.p_group&&m.player_id===r.player_id))
+        .map(r=>{const p=DB.players.find(x=>x.id===r.player_id);return {id:p.id,nick:p.nickname,rating:Math.round(r.rating),games:r.games,wins:r.wins,draws:r.draws||0,me:p.id===me.id}})
+        .sort((x,y)=>y.rating-x.rating));
     },
     undo_goal: a => {
       const m=DB.matches.find(x=>x.id===a.p_match);

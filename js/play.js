@@ -145,7 +145,11 @@ async function pAddGuest(){
 }
 
 /* ---------- Aufstellung ---------- */
-function pAll(){ return (PL.me ? [PL.me] : []).concat(PL.guests) }
+function pAll(){
+  const gg = PL.cfg.group && PL.groupGuests ? PL.groupGuests : [];
+  return (PL.me ? [PL.me] : []).concat(PL.guests, gg);
+}
+function pGroupId(){ return PL.cfg.group && (PL.groups||[]).some(g=>g.id===PL.cfg.group) ? PL.cfg.group : null }
 function pName(id){ const p = pAll().find(x=>x.id===id); return p ? p.nickname : '–' }
 function pSlots(){ return PL.cfg.mode === 'single' ? [0,2] : [0,1,2,3] }
 function pSlotLabel(i){
@@ -179,15 +183,12 @@ async function pPick(slot){
 /* ---------- Spiel-Bildschirm ---------- */
 function renderPlay(id){
   if(id === 'play') return renderPlayHome();
-  const x = {groups:{t:'Gruppen',p:['Eine Gruppe ist ein Verein oder Stammtisch. Wer den Einladungscode hat, ist drin.',
-      'Gemeinsame Gästeliste, Stellvertreter, eigene Rangliste je Gruppe.']}}[id];
-  $('#'+id+'Body').innerHTML = '<div class="card">' + x.p.map(t=>'<p class="lead">'+t+'</p>').join('')
-    + '</div><p class="hint">Kommt in einem späteren Schritt. Zum Üben geht es über den Umschalter links unten.</p>';
+  if(id === 'groups') return renderGroups();
 }
 
 function pStepHint(){
   return '<p class="hint">Spiele mit Gästen erfassen, Mitspieler per Code einladen, Ergebnisse bestätigen lassen. '
-    + 'Gruppen kommen in einem späteren Schritt.</p>';
+    + 'Mit Gruppen teilst du Gäste und eine eigene Rangliste.</p>';
 }
 
 function renderPlayHome(){
@@ -240,6 +241,9 @@ function renderPlayHome(){
      + (pRulesOpen ? '<div id="pRules" class="rlbox"></div>' : '') + '</div>';
   h += '<div class="sub"><label>Art ' + tipBtn('pCat') + '</label><div class="chips sc" id="pcCat"></div>'
      + '<p class="hint" id="pcCatHint"></p></div>';
+  if((PL.groups||[]).length)
+    h += '<div class="sub"><label>Gruppe</label><div class="chips sc" id="pcGroup"></div>'
+       + '<p class="hint" id="pcGroupHint"></p></div>';
   h += '<div class="sub"><label>Mitspieler ' + tipBtn('pJoin') + '</label><div class="chips sc" id="pcInvite"></div>'
      + '<p class="hint" id="pcInviteHint"></p></div>';
   if(!c.invite)
@@ -283,6 +287,14 @@ function renderPlayHome(){
   $('#pcInviteHint').textContent = c.invite
     ? 'Die App zeigt einen Code. Wer ihn eingibt, spielt mit eigenem Konto mit. Freie Plätze kannst du mit Gästen auffüllen.'
     : 'Du trägst alle Mitspieler selbst ein, das Spiel beginnt sofort.';
+  if($('#pcGroup')){
+    chips($('#pcGroup'), [{v:null,t:'Keine'}].concat(PL.groups.map(g=>({v:g.id,t:g.name}))), v=>pGroupId()===v,
+      v=>{ c.group = v; PL.groupGuests = []; savePL(); grLoadGuestsFor(v).then(()=>{ if(curScreen()==='play') renderPlayHome() }) },
+      renderPlayHome);
+    $('#pcGroupHint').textContent = pGroupId() ? 'Das Spiel erscheint in der Gruppe, ihre Gäste stehen zur Auswahl.' : 'Ohne Gruppe sehen nur die Mitspieler das Spiel.';
+  }
+  if(GR.list === null && !GR.loading && !GR.tried){ GR.loading = true; GR.tried = true; grLoadList().then(()=>{ GR.loading = false; if(curScreen()==='play') renderPlayHome() }) }
+  if(pGroupId() && !PL.groupGuests){ PL.groupGuests = []; grLoadGuestsFor(pGroupId()).then(()=>{ if(curScreen()==='play') renderPlayHome() }) }
   $('#pJoinBtn').onclick = pJoin;
   if(c.invite){ $('#pLobby').onclick = pOpenLobbyNew; pLoadTodo(); pLoadRunning(); pLoadRecent();
     if(!pMeLoaded){ pMeLoaded = true; pLoadMe().then(()=>pLoadGuests()).then(()=>renderPlayHome()).catch(()=>{}) }
@@ -385,7 +397,7 @@ async function pStart(){
     const {data, error} = await offTimeout(sb.rpc('create_match', {
       p_mode:PL.cfg.mode, p_detail:PL.cfg.detail,
       p_goals_per_set:PL.cfg.gps, p_sets_to_win:PL.cfg.stw,
-      p_group_id:null, p_players:players, p_category:PL.cfg.cat, p_rules:rlFromCfg(PL.cfg), p_id:id}), 8000);
+      p_group_id:pGroupId(), p_players:players, p_category:PL.cfg.cat, p_rules:rlFromCfg(PL.cfg), p_id:id}), 8000);
     if(error) throw error;
     await pOpen(data.id);
   }catch(e){
@@ -717,7 +729,7 @@ async function pOpenLobbyNew(){
     const {sb} = await pSb();
     const {data, error} = await sb.rpc('create_lobby', {
       p_mode:PL.cfg.mode, p_detail:PL.cfg.detail,
-      p_goals_per_set:PL.cfg.gps, p_sets_to_win:PL.cfg.stw, p_group_id:null, p_category:PL.cfg.cat,
+      p_goals_per_set:PL.cfg.gps, p_sets_to_win:PL.cfg.stw, p_group_id:pGroupId(), p_category:PL.cfg.cat,
       p_rules:rlFromCfg(PL.cfg)});
     if(error) throw error;
     await pOpenLobby(data.id);
@@ -1202,7 +1214,7 @@ function offStart(id, players){
   if(!PL.me || !offUid()){ toast('Offline geht erst, wenn dein Profil einmal online geladen wurde'); return }
   const c = PL.cfg, two = c.detail === 'full' && c.mode === 'double';
   const m = {id, uid:offUid(), mode:c.mode, detail:c.detail, gps:c.gps, stw:c.stw, cat:c.cat,
-    rules:rlFromCfg(c), started:Date.now(), goals:[], err:'',
+    rules:rlFromCfg(c), group:pGroupId(), started:Date.now(), goals:[], err:'',
     players:players.map(p=>({player_id:p.player_id, team:p.team, position:two ? p.position : null,
       is_host:p.player_id === PL.me.id, nickname:pName(p.player_id),
       kind:p.player_id === PL.me.id ? 'account' : 'guest'}))};
@@ -1243,7 +1255,7 @@ async function offUpload(){
         p_goals_per_set:m.gps, p_sets_to_win:m.stw, p_category:m.cat, p_rules:m.rules,
         p_players:m.players.map(p=>({player_id:p.player_id, team:p.team, position:p.position})),
         p_goals:snap.map(g=>({team:g.team, scorer:g.scorer, position:g.position, own:!!g.own, t:g.t})),
-        p_started_at:new Date(m.started).toISOString()});
+        p_started_at:new Date(m.started).toISOString(), p_group_id:m.group || null});
       if(error){
         if(error.code === 'P0001' || error.code === '42501'){ m.err = errText(error); saveOFF(); continue }
         throw error;   // Netz: später erneut

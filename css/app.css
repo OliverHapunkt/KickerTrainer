@@ -612,3 +612,5 @@ button.big small{display:block;font-size:13px;font-weight:400;opacity:.75;margin
 /* Lobby: Wie zählst du? / Kennzeichen „zählt selbst“ */
 .ldev{font-size:12px;color:var(--acc);margin-left:6px;font-weight:600}
 .ptile .pdev{font-size:11px;color:var(--acc);text-transform:none;letter-spacing:0}
+
+.grcode{font-size:30px;font-weight:700;letter-spacing:.12em;text-align:center;margin:6px 0 12px;font-variant-numeric:tabular-nums}
