@@ -1,0 +1,18 @@
+# Hält die Supabase-Datenbank wach (kostenloser Plan pausiert nach 7 Tagen ohne Nutzung).
+# Montag und Donnerstag früh; per Hand startbar unter Actions › Supabase wachhalten.
+name: Supabase wachhalten
+on:
+  schedule:
+    - cron: '17 3 * * 1,4'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: ping()
+        run: |
+          r=$(curl -sS -m 30 -X POST 'https://ihbyurdtfjwhpladpmwz.supabase.co/rest/v1/rpc/ping' \
+            -H 'apikey: sb_publishable_Rdw395pb94xPIKioLD8Z-A_ryjK8qTV' \
+            -H 'Content-Type: application/json' -d '{}')
+          echo "Antwort: $r"
+          test "$r" = '"ok"'
