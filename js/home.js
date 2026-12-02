@@ -121,7 +121,7 @@ function cfgLabel(c){
   const d=DISC[c.d],wk=c.order==='weak',p=[d.n,(wk?techList(c,1).join('/'):c.tech)+(d.kind==='combo'?' + '+(wk?techList(c,2).join('/'):c.tech2):'')];
   if(hasPass(c))p.push(c.tP.map(x=>tl(x,'pass')).join('/'));
   if(hasShot(c))p.push(c.tS.map(x=>tl(x,'shot')).join(''));
-  p.push(c.order==='mix'?'gemischt':c.order==='weak'?'Schwachstellen':'Serie',d.react?rxCfgText(c):c.timing==='signal'?'Signal':'frei');
+  p.push(c.order==='mix'?'gemischt':c.order==='weak'?'Schwachstellen':'Serie'+(c.ser?' ×'+c.ser:''),d.react?rxCfgText(c):c.timing==='signal'?'Signal':'frei');
   if(hasShot(c))p.push(c.scoring==='exact'?'genau':'einfach');
   if(prOn(c))p.push('Druck '+c.pr);
   p.push(c.amt==='count'?c.count+'×':c.minutes+' min');
@@ -134,7 +134,7 @@ function cfgSummary(c){
   const p=[];
   if(hasPass(c))p.push('Pass: '+c.tP.map(x=>tl(x,'pass')).join('/'));
   if(hasShot(c))p.push((c.tS.length===1&&c.tS[0]===0)?'Tor (egal)':'Ziele '+c.tS.join(' '));
-  p.push(c.order==='mix'?'gemischt':c.order==='weak'?'Schwachstellen':'Serie',d.react?rxCfgText(c):c.timing==='signal'?'auf Signal':'freies Tempo');
+  p.push(c.order==='mix'?'gemischt':c.order==='weak'?'Schwachstellen':'Serie'+(c.ser?' ×'+c.ser:''),d.react?rxCfgText(c):c.timing==='signal'?'auf Signal':'freies Tempo');
   if(hasShot(c))p.push(c.scoring==='exact'?'genau':'einfach');
   if(prOn(c))p.push('Druck '+c.pr+' in Folge');
   p.push(c.amt==='count'?c.count+'×':c.minutes+' min');
@@ -187,6 +187,12 @@ function renderHome(){
   chips($('#cTP'),[{v:0,t:'Egal'},{v:'wall',t:'Wall'},{v:'lane',t:'Lane'}],v=>c.tP.includes(v),v=>c.tP=toggleTarget(c.tP,v));
   chips($('#cTS'),(rx?[1,2,3,4,5]:[{v:0,t:'Tor (egal)'},1,2,3,4,5]).map(x=>typeof x==='number'?{v:x,t:String(x)}:x),v=>c.tS.includes(v),v=>c.tS=toggleTarget(c.tS,v));
   chips($('#cOrder'),[{v:'mix',t:'Gemischt'},{v:'series',t:'Serie'},{v:'weak',t:'Schwachstellen'}],v=>c.order===v,v=>c.order=v);
+  $('#wSer').classList.toggle('hidden',c.order!=='series');
+  if(c.order==='series'){
+    chips($('#cSer'),[{v:0,t:'Auto'},3,5,7,10].map(x=>typeof x==='number'?{v:x,t:x+'×'}:x),v=>(c.ser||0)===v,v=>c.ser=v,renderHome);
+    $('#hSer').textContent=c.ser?'Immer '+c.ser+'× nacheinander dasselbe Ziel, dann das nächste. Bei „Anzahl“ und „Zeit“ gleich.'
+      :c.amt==='count'?'Auto: die Anzahl wird gleichmäßig auf die Ziele verteilt.':'Auto: 5× nacheinander dasselbe Ziel.';
+  }
   $('#wWeak').classList.toggle('hidden',c.order!=='weak');
   if(c.order==='weak'){
     chips($('#cWeakN'),[5,10,20].map(n=>({v:n,t:n+' Sessions'})),v=>c.weakN===v,v=>c.weakN=v);

@@ -19,7 +19,7 @@ const DISC={
 const NUM=['','Eins','Zwei','Drei','Vier','Fünf'];
 const TORDER=[0,1,2,3,4,5,'wall','lane'];
 // ready = Aufbauzeit nach jedem Versuch: 'auto' (Countdown, „Ja“/Tippen verkürzt), 'tap' (wartet auf „Ja“/Tippen), 'off' (nur bei freiem Tempo)
-const DEFCFG={d:'s3',tech:'Snake',tech2:'Snake',tP:['wall','lane'],tS:[1,2,3,4,5],order:'mix',wt:['Snake'],wt2:['Snake'],weakN:10,timing:'free',window:2,lvl:5,dyn:false,rxd:'fix',rxa:true,ready:'auto',auto:5,scoring:'exact',amt:'count',count:20,minutes:10,pr:0};
+const DEFCFG={d:'s3',tech:'Snake',tech2:'Snake',tP:['wall','lane'],tS:[1,2,3,4,5],order:'mix',wt:['Snake'],wt2:['Snake'],weakN:10,ser:0,timing:'free',window:2,lvl:5,dyn:false,rxd:'fix',rxa:true,ready:'auto',auto:5,scoring:'exact',amt:'count',count:20,minutes:10,pr:0};
 const DEF={cfg:DEFCFG,plan:[],presets:[],cfgOpen:false,mode:'train',missDir:false,lp:false,stdOn:false,voiceOut:true,voiceIn:false,mic:false,sens:3,msens:4,cal:null,det:'audio',autoCount:false,corrWin:3,simple:{d:'s3',count:20}};
 
 /* Simple-Modus: feste Übung, nur Disziplin (Schuss 3er / Pass 5er) und Anzahl sind wählbar; Technik ist immer „Frei“.

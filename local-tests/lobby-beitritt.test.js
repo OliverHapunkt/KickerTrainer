@@ -67,7 +67,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await setNick('Basti');
   ok((await txt('#playBody')).includes('Mitspielen'),'Mitspieler sieht den Beitritts-Bereich');
   await pg.click('#pJoinBtn'); await pg.waitForTimeout(250);
-  await pg.fill('.dlg .dinput','000000'); await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(600);
+  await pg.evaluate(c=>{for(const d of String(c))document.querySelector('.kp [data-k=\"'+d+'\"]').click()},'000000'); await pg.waitForTimeout(250); await pg.waitForTimeout(600);
   ok(!(await vis('lobby')),'Falscher Code führt nirgendwohin');
   const dlgTxt=(await pg.textContent('.dlg')).replace(/\s+/g,' ');
   ok(/Keine Lobby gefunden/.test(dlgTxt)&&dlgTxt.includes('000000'),'Falscher Code: klarer Dialog „Keine Lobby gefunden“');
@@ -75,7 +75,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300);
 
   await pg.click('#pJoinBtn'); await pg.waitForTimeout(250);
-  await pg.fill('.dlg .dinput',code); await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(800);
+  await pg.evaluate(c=>{for(const d of String(c))document.querySelector('.kp [data-k=\"'+d+'\"]').click()},code); await pg.waitForTimeout(250); await pg.waitForTimeout(800);
   ok(await vis('lobby'),'Mit richtigem Code in der Lobby');
   const jb=await txt('#lobBody');
   ok(jb.includes('Du bist dabei'),'Mitspieler sieht „Du bist dabei“');
@@ -148,7 +148,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   const code2=(await txt('.codecard .code')).trim();
   await asUser(GUEST2);
   await pg.click('#pJoinBtn'); await pg.waitForTimeout(250);
-  await pg.fill('.dlg .dinput',code2); await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(800);
+  await pg.evaluate(c=>{for(const d of String(c))document.querySelector('.kp [data-k=\"'+d+'\"]').click()},code2); await pg.waitForTimeout(250); await pg.waitForTimeout(800);
   ok(await vis('lobby'),'In der zweiten Lobby');
   await pg.click('#lobLeave'); await pg.waitForTimeout(250);
   await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(700);

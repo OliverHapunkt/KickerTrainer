@@ -65,6 +65,24 @@ function askText(title,o={}){
     [{t:o.ok||'Speichern',v:x=>x.querySelector('.dinput').value,cls:'primary',primary:true},{t:'Abbrechen',v:null,cancel:true}],
     x=>{const i=x.querySelector('.dinput');setTimeout(()=>{i.focus();i.select()},60)}).then(v=>typeof v==='string'?v:null);
 }
+// askCode('Titel',{len,hint,ok}) → Promise<string|null>. Eigener Ziffernblock im Dialog: keine Systemtastatur, die die Oberfläche verdeckt.
+function askCode(title,o={}){
+  const len=o.len||6;let val='';
+  const keys=['1','2','3','4','5','6','7','8','9','del','0','clr'];
+  const html='<h3 class="dtitle">'+esc(title)+'</h3>'+(o.hint?'<p class="dmsg">'+esc(o.hint)+'</p>':'')
+    +'<div class="kpdisp" aria-live="polite"></div>'
+    +'<div class="kp">'+keys.map(k=>'<button type="button" class="kpk" data-k="'+k+'" aria-label="'+(k==='del'?'Löschen':k==='clr'?'Alles löschen':k)+'">'+(k==='del'?'⌫':k==='clr'?'C':k)+'</button>').join('')+'</div>';
+  return dlg(html,[{t:o.ok||'OK',v:()=>val,cls:'primary',primary:true},{t:'Abbrechen',v:null,cancel:true}],x=>{
+    const disp=x.querySelector('.kpdisp'),ok=x.querySelector('[data-i="0"]');
+    const draw=()=>{disp.innerHTML=Array.from({length:len},(_,i)=>'<span class="'+(i<val.length?'on':'')+'">'+(val[i]||'')+'</span>').join('');ok.disabled=val.length!==len};
+    x.querySelector('.kp').addEventListener('click',e=>{
+      const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;
+      if(k==='del')val=val.slice(0,-1);else if(k==='clr')val='';else if(val.length<len)val+=k;
+      draw();if(val.length===len)setTimeout(()=>{if(x.isConnected&&val.length===len)ok.click()},180);
+    });
+    draw();
+  }).then(v=>typeof v==='string'?v:null);
+}
 function info(title,html){return dlg('<h3 class="dtitle">'+esc(title)+'</h3>'+html,[{t:'OK',v:true,cls:'primary',primary:true}])}
 
 /* ---------- Einführung beim ersten Start ---------- */

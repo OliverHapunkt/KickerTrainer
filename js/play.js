@@ -442,7 +442,7 @@ async function pOpen(id){
          st:st.data, own:false};
     // Tipps anderer Spiele bleiben stehen: pFlush schickt sie mit (früher gingen sie hier verloren)
     wake(true); renderMatch(); show('match');
-    pFlush(); pHostPoll();
+    pFlush(); pHostPoll(); pLoadLast();
   }catch(e){ toast(errText(e, 'Spiel konnte nicht geöffnet werden')) }
 }
 
@@ -474,12 +474,13 @@ function renderMatch(){
     : q + ' Tipps noch nicht gespeichert – werden nachgeholt';
   $('#mSync').classList.toggle('hidden', !q && !P.off && !rq);
 
-  const tile = p => '<button class="ptile" data-pid="' + p.player_id + '" data-team="' + p.team + '">'
+  const lg = pLastGoal();
+  const tile = p => '<button class="ptile' + (lg && lg.scorer && lg.scorer === p.player_id ? ' lastg' : '') + '" data-pid="' + p.player_id + '" data-team="' + p.team + '">'
     + '<b>' + esc(p.nickname) + '</b>' + (pSlotOf(p) ? '<small>' + pSlotOf(p) + '</small>' : '')
     + (p.device && p.player_id !== P.host ? '<small class="pdev">📱 ' + pDevText(p.device) + '</small>' : '') + '</button>';
   const teamCol = t => {
     if(P.detail === 'simple')
-      return '<div class="tcol"><button class="ptile big2" data-team="' + t + '"><b>Team ' + t + '</b>'
+      return '<div class="tcol"><button class="ptile big2' + (lg && lg.team === t ? ' lastg' : '') + '" data-team="' + t + '"><b>Team ' + t + '</b>'
         + '<small>' + pTeam(t).map(p=>esc(p.nickname)).join(' · ') + '</small>'
         + (pTeam(t).some(p=>p.device && p.player_id !== P.host) ? '<small class="pdev">📱 zählt selbst</small>' : '')
         + '</button></div>';
@@ -496,6 +497,24 @@ function renderMatch(){
 
 /* Lokale Vorhersage – dieselben Regeln wie record_goal auf dem Server.
    Sobald der Server antwortet, gilt seine Antwort. */
+/* Wer hat zuletzt getroffen? Leicht grün abgesetzt. Offline aus dem lokalen Spiel, sonst vom Server
+   (pLoadLast) und sofort aus dem eigenen Tipp. */
+function pLastGoal(){
+  if(!P) return null;
+  if(P.off){ const m = offGet(P.id), g = m && m.goals[m.goals.length-1];
+    return g ? {scorer:g.scorer||null, team:g.team} : null }
+  return P.lg || null;
+}
+async function pLoadLast(){
+  if(!P || P.off || pQueued()) return;
+  const id = P.id;
+  try{
+    const {sb} = await pSb();
+    const {data} = await sb.from('goals').select('team,scorer_id').eq('match_id', id)
+      .order('set_no', {ascending:false}).order('seq', {ascending:false}).limit(1);
+    if(P && P.id === id && !pQueued()){ P.lg = data && data[0] ? {scorer:data[0].scorer_id, team:data[0].team} : null; renderMatch() }
+  }catch(e){}
+}
 function pPredict(team){ P.st = rlPredict(P.st, P.rules, P.gps, P.stw, team) }
 
 function pGoal(team, scorer, position){
@@ -505,7 +524,7 @@ function pGoal(team, scorer, position){
   beep(own?520:880, .07, .25);
   if(P.off) return offGoal({team:credit, scorer:scorer||null, position:position||null, own, t:Date.now()});
   const prev = P.st;   // für „Rückgängig“ ohne Netz: Stand vor diesem Tipp
-  pPredict(credit);
+  pPredict(credit); P.lg = {scorer:scorer||null, team:credit};
   PL.queue.push({match:P.id, kind:'goal', team:credit, scorer:scorer||null,
                  position:position||null, own, t:Date.now(), prev});
   savePL(); renderMatch(); pFlush();
@@ -518,8 +537,8 @@ function pUndo(){
   if(qi >= 0){
     const q = PL.queue.splice(qi, 1)[0]; savePL();
     if(q.kind === 'goal' && q.prev) P.st = q.prev;   // sofort richtig, auch ohne Netz
-    pRefresh(); return }
-  PL.queue.push({match:P.id, kind:'undo', t:Date.now()}); savePL(); renderMatch(); pFlush();
+    P.lg = null; pRefresh(); pLoadLast(); return }
+  P.lg = null; PL.queue.push({match:P.id, kind:'undo', t:Date.now()}); savePL(); renderMatch(); pFlush();
 }
 
 /* Wie viele Tipps des offenen Spiels warten noch? */
@@ -554,6 +573,7 @@ async function pFlush(){
     // eine ältere Serverantwort einen neueren lokalen Stand überschreiben.
     if(P && last && !pQueued()) P.st = last;
     renderMatch();
+    if(P && !P.lg) pLoadLast();
     if(P && last && P.st.match_done) pSummary();
   }catch(e){
     renderMatch();            // Warteschlange bleibt, Kopfzeile zeigt sie an
@@ -648,12 +668,28 @@ async function pSummary(){
   let foot = '<button class="big primary" id="msumDone">Fertig</button>';
   if(P.off) foot = '<button class="big" id="msumFix">Letztes Tor zurücknehmen</button>' + foot;
   else if(left > 0) foot = '<button class="big" id="msumFix">Ergebnis korrigieren</button>' + foot;
+  const canNext = !P.off && P.host === (PL.me && PL.me.id) && ['finished','confirmed','disputed'].includes(P.state);
+  if(canNext) foot = '<button class="big primary" id="msumNext">Nächstes Spiel</button>' + foot.replace('class="big primary" id="msumDone"','class="big" id="msumDone"');
   $('#msumBody').innerHTML = '<div class="sumscroll">' + h + '</div>'
     + '<div class="sumfoot">' + foot + '</div>';
   $('#msummary').classList.remove('hidden');
   $('#msumDone').onclick = ()=>{ $('#msummary').classList.add('hidden'); pClose() };
+  if(canNext) $('#msumNext').onclick = ()=>pNext(P.id);
   const fx = $('#msumFix');
   if(fx) fx.onclick = P.off ? ()=>{ $('#msummary').classList.add('hidden'); offUndo() } : pReopen;
+}
+
+/* Nächstes Spiel in derselben Lobby: gleiche Aufstellung, Regeln und Tisch */
+async function pNext(id){
+  try{
+    const {sb} = await pSb();
+    const {data, error} = await sb.rpc('next_match', {p_prev:id});
+    if(error) throw error;
+    $('#msummary').classList.add('hidden');
+    if(P) pClose();
+    L = null; pLobbyStop();
+    await pOpenLobby(data.id);
+  }catch(e){ toast(errText(e, 'Nächstes Spiel nicht angelegt')) }
 }
 
 function pClose(){
@@ -750,8 +786,8 @@ async function pOpenLobbyNew(){
 }
 
 async function pJoin(){
-  const v = await askText('Einem Spiel beitreten',
-    {placeholder:'6-stelliger Code', max:6, ok:'Beitreten',
+  const v = await askCode('Einem Spiel beitreten',
+    {len:6, ok:'Beitreten',
      hint:'Der Code steht auf dem Gerät des Hosts. Er gilt nur, solange die Lobby offen ist.'});
   if(v === null) return;
   const code = v.replace(/\D/g, '');
@@ -801,6 +837,9 @@ async function pLobbyLoad(id){
       sb.from('match_confirmations').select('player_id,rev,decision,comment,at').eq('match_id', id)]);
     L.sets = ss.data || [];
     L.confs = (cc.data || []).filter(c=>c.rev === L.rev);
+    // Gibt es schon ein nächstes Spiel in dieser Lobby?
+    const nx = await sb.rpc('successor_of', {p_match:id});
+    L.next = nx.error ? null : (nx.data || null);
   }
   return L;
 }
@@ -864,10 +903,13 @@ function pLobbyPoll(){
       if(pIsHost() && L.state === 'running'){ const id = L.id; L = null; pLobbyStop(); return pOpen(id) }
       // Mitspieler, der selbst zählt: beim Start direkt in die eigene Zählansicht
       if(L.state === 'running' && before === 'lobby' && pMyDevice()){ pLobbyStop(); return pMineOpen(L.id) }
+      // Die Lobby bleibt bestehen: Hat der Host das nächste Spiel angelegt, geht es für alle dorthin.
+      // Wer noch etwas bestätigen soll, bleibt, bis er das erledigt hat.
+      if(!pIsHost() && L.next && !pCanConfirm()){ const n = L.next; pLobbyStop(); L = null; toast('Nächstes Spiel'); return pOpenLobby(n) }
       if(L.state !== before || true) renderLobby();
     }catch(e){ if(e && e.gone) return pGoneExit() /* sonst offline: beim nächsten Durchgang erneut */ }
     pLobbyPoll();
-  }, L.state === 'lobby' ? 3000 : L.state === 'running' && !pIsHost() ? 4000 : 15000);
+  }, L.state === 'lobby' ? 3000 : L.state === 'running' && !pIsHost() ? 4000 : !pIsHost() && !L.next ? 5000 : 15000);
 }
 
 function renderLobby(){
@@ -983,6 +1025,12 @@ function renderLobby(){
       h += '<button class="big" id="lobLeave">Spiel verlassen</button>';
     }
   } else {
+    if(['finished','confirmed','disputed'].includes(L.state) && pMyTeam()){
+      if(L.next) h += '<button class="big primary" id="lobGoNext">Zur neuen Lobby</button>'
+        + '<p class="hint">Die Lobby geht weiter: Das nächste Spiel steht schon bereit.</p>';
+      else if(pIsHost()) h += '<button class="big primary" id="lobNext">Nächstes Spiel</button>'
+        + '<p class="hint">Gleiche Spieler, Teams, Regeln und Tisch. In der neuen Lobby tauschst du Plätze.</p>';
+    }
     if(pIsHost() && ['finished','confirmed','disputed'].includes(L.state)){
       const left = pFixLeft();
       if(left > 0){
@@ -1009,6 +1057,8 @@ function renderLobby(){
   on('lobOk', ()=>pConfirm('ok'));
   on('lobNo', ()=>pConfirm('reject'));
   on('lobFix', pReopen);
+  on('lobNext', ()=>pNext(L.id));
+  on('lobGoNext', ()=>{ const n = L.next; pLobbyStop(); L = null; pOpenLobby(n) });
   on('lobRules', pEditRulesLobby);
   on('lobCount', ()=>pMineOpen(L.id));
   on('lobAbort', ()=>pEndRequest(L.id, 'cancel', L));
@@ -1378,7 +1428,7 @@ function pHostPoll(){
         const was = P.st.match_done;
         P.st = st.data;
         (mp.data||[]).forEach(x=>{ const p = P.players.find(y=>y.player_id === x.player_id); if(p){ p.position = x.position; p.device = x.device } });
-        renderMatch();
+        renderMatch(); pLoadLast();
         if(!was && P.st.match_done) pSummary();
         else pReqPrompt(P);
       }
@@ -1541,6 +1591,38 @@ function pApprovers(o){
 }
 async function pEndRequest(id, kind, ctx){
   const who = pApprovers(ctx), del = kind === 'delete';
+  // Der Host entscheidet selbst; Beantragen bleibt als Option
+  if(who.length && ctx && PL.me && ctx.host === PL.me.id){
+    const v = await dlg('<h3 class="dtitle">' + (del ? 'Spiel löschen' : 'Spiel abbrechen') + '</h3>'
+      + '<p class="dmsg">' + (del ? 'Das Spiel ist danach für alle endgültig weg, auch aus Bilanz und Wertung.' : 'Das Spiel wird nicht gewertet.')
+      + ' Als Host kannst du das allein entscheiden oder die Gegenseite (' + esc(who.join(' oder ')) + ') um Zustimmung bitten.</p>',
+      [{t:del ? 'Jetzt löschen' : 'Jetzt abbrechen', v:'now', cls:'primary danger', primary:true},
+       {t:'Beantragen', v:'ask'}, {t:'Zurück', v:null, cancel:true}]);
+    if(!v) return;
+    if(v === 'now'){
+      try{
+        const {sb} = await pSb();
+        const {data, error} = await sb.rpc('host_end', {p_match:id, p_kind:kind});
+        if(error){
+          // Gewertetes Spiel: hier muss die Gegenseite zustimmen
+          if(/Gegenseite zustimmen/.test(error.message || '')){
+            toast('Gewertetes Spiel: die Gegenseite muss zustimmen');
+            const {data:d2, error:e2} = await sb.rpc('request_end', {p_match:id, p_kind:kind});
+            if(e2) throw e2;
+            return pEndAfter(id, d2, kind);
+          }
+          throw error;
+        }
+        return pEndAfter(id, data, kind);
+      }catch(e){ return toast(errText(e)) }
+    }
+    try{
+      const {sb} = await pSb();
+      const {data, error} = await sb.rpc('request_end', {p_match:id, p_kind:kind});
+      if(error) throw error;
+      return pEndAfter(id, data, kind);
+    }catch(e){ return toast(errText(e)) }
+  }
   const body = (del ? 'Das Spiel ist danach für alle endgültig weg, auch aus Bilanz und Wertung.' : 'Das Spiel wird nicht gewertet.')
     + (who.length ? ' ' + who.join(' oder ') + ' muss zustimmen.' : '');
   if(!await ask(body, {title:(del ? 'Spiel löschen' : 'Spiel abbrechen') + (who.length ? ' beantragen?' : '?'),

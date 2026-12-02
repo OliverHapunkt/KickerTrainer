@@ -47,7 +47,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   };
   const join=async(code)=>{
     await pg.click('#pJoinBtn'); await pg.waitForTimeout(250);
-    await pg.fill('.dlg .dinput',code); await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(800);
+    await pg.evaluate(c=>{for(const d of String(c))document.querySelector('.kp [data-k=\"'+d+'\"]').click()},code); await pg.waitForTimeout(250); await pg.waitForTimeout(800);
   };
   // Aufruf als anderes Handy (anderes Konto), danach wieder als ich
   const asOther=(uid,fn,args)=>pg.evaluate(async([u,me,fn,args])=>{
@@ -131,7 +131,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
 
   console.log('== Host beantragt, zieht zurück, beantragt erneut ==');
   await pg.click('#mEnd'); await pg.waitForTimeout(300);
-  ok((await txt('.dlg')).includes('Basti oder Dani muss zustimmen'),'Host braucht jetzt auch die Gegenseite');
+  ok((await txt('.dlg')).includes('Basti oder Dani')&&(await txt('.dlg')).includes('Jetzt abbrechen'),'Host braucht jetzt auch die Gegenseite');
   await dlgBtn('Beantragen'); await pg.waitForTimeout(800);
   ok((await lastState())==='running/cancel'&&(await txt('#mSync')).includes('wartet auf Zustimmung'),'Beantragt, Kopfzeile wartet');
   await pg.click('#mEnd'); await pg.waitForTimeout(300);
@@ -188,6 +188,30 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await asUser(B);
   await pg.evaluate(id=>pOpenLobby(id), gid); await pg.waitForTimeout(800);
   ok(!(await vis('lobby')),'Gelöschtes Spiel öffnet nicht');
+
+  console.log('== Host entscheidet allein ==');
+  await asUser(H);
+  await DB(()=>{ const D=__fake.DB, o=D.players.find(x=>x.nickname==='Olli'), b=D.players.find(x=>x.nickname==='Basti');
+    const mk=(id,state,rated)=>{ D.matches.push({id,host_id:o.id,mode:'single',detail:'simple',goals_per_set:3,sets_to_win:1,state,category:'ranked',rev:1,
+        win_by:1,win_by_scope:'decider',goal_cap:null,draw_at:null,rated:!!rated,created_at:new Date().toISOString(),finished_at:state==='running'?null:new Date().toISOString()});
+      D.match_players.push({match_id:id,player_id:o.id,team:1,is_host:true},{match_id:id,player_id:b.id,team:2,is_host:false});
+      D.match_sets.push({match_id:id,set_no:1,score1:state==='running'?1:3,score2:state==='running'?1:0,winner_team:state==='running'?null:1}) };
+    mk('zz000001-0000-4000-8000-000000000001','running'); mk('zz000001-0000-4000-8000-000000000002','finished'); mk('zz000001-0000-4000-8000-000000000003','confirmed',true) });
+  await pg.evaluate(()=>pOpen('zz000001-0000-4000-8000-000000000001')); await pg.waitForTimeout(700);
+  await pg.click('#mEnd'); await pg.waitForTimeout(300);
+  ok((await txt('.dlg')).includes('Jetzt abbrechen')&&(await txt('.dlg')).includes('Beantragen'),'Host sieht „Jetzt abbrechen“ und „Beantragen“');
+  await dlgBtn('Jetzt abbrechen'); await pg.waitForTimeout(700);
+  ok(await DB(()=>__fake.DB.matches.find(m=>m.id==='zz000001-0000-4000-8000-000000000001').state)==='cancelled','Ohne Zustimmung abgebrochen');
+  ok(await vis('play'),'Zurück auf der Spielen-Seite');
+  await pg.evaluate(()=>pOpenLobby('zz000001-0000-4000-8000-000000000002')); await pg.waitForTimeout(700);
+  await pg.click('#lobDel'); await pg.waitForTimeout(300);
+  ok((await txt('.dlg')).includes('Jetzt löschen'),'Beendetes Spiel: „Jetzt löschen“');
+  await dlgBtn('Jetzt löschen'); await pg.waitForTimeout(700);
+  ok(await DB(()=>!__fake.DB.matches.some(m=>m.id==='zz000001-0000-4000-8000-000000000002')),'Ohne Zustimmung gelöscht');
+  await pg.evaluate(()=>pOpenLobby('zz000001-0000-4000-8000-000000000003')); await pg.waitForTimeout(700);
+  await pg.click('#lobDel'); await pg.waitForTimeout(300); await dlgBtn('Jetzt löschen'); await pg.waitForTimeout(800);
+  ok(await DB(()=>{const m=__fake.DB.matches.find(m=>m.id==='zz000001-0000-4000-8000-000000000003');return !!m&&m.end_req==='delete'}),'Gewertetes Spiel: bleibt, Löschen wird beantragt');
+  ok((await toasts()).includes('Gegenseite'),'Hinweis: Gegenseite muss zustimmen');
 
   ok(errs.length===0,'Keine Fehler in der Konsole'+(errs.length?': '+errs.join(' / '):''));
   await br.close(); srv.close();
