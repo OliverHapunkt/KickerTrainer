@@ -154,6 +154,13 @@ Ein Chip „Reaktionsschießen“, darunter zwei Varianten (eigene Disziplinen `
 - Beim ersten Anmelden mit vorhandenen Gerätedaten gibt es eine Rückfrage, ob sie ins Konto übernommen werden. Bei Daten eines anderen Kontos auf dem Gerät ebenfalls
 - **Abmelden** behält alle Daten auf dem Gerät. **Konto löschen** entfernt E-Mail-Adresse und alle Daten im Konto, die Gerätedaten bleiben
 
+### v3.31
+- **Nächstes Spiel**: `next_match(p_prev)` legt aus einem beendeten Spiel eine neue Lobby an (gleiche Spieler, Teams, Regeln, Tisch, Gruppe; `matches.prev_match_id`). `successor_of` lässt die anderen Handys mitwechseln. Plätze tauscht der Host wie gewohnt.
+- **Host entscheidet**: `host_end(p_match,p_kind)` bricht ab/löscht ohne Zustimmung. Ausnahme: bestätigtes, gewertetes Spiel (`rated`) braucht die Gegenseite. `request_end` bleibt als Option.
+- **Sprache**: Ansage und Spracheingabe wechseln sich ab (`voicePause/voiceResume`), Mikrofon wird nach der Ansage geprüft und bei Bedarf neu geöffnet (`micRevive`).
+- **Serienlänge** (`cfg.ser`: 0 = Auto, 3/5/7/10) für „Serie“ bei Anzahl und Zeit.
+- Letzter Torschütze leicht grün markiert (`.ptile.lastg`).
+
 ### Tisch (v3.30)
 - Auf welchem Tisch trainiert/gespielt wird. Liste nach ITSF: offiziell **Leonhart Tournament** (Vorgabe), Bonzini B90, Garlando, Roberto Sport, Tornado; anerkannt Fireball, Warrior, Rosengart, Ullrich Sport; dazu **Anderer** mit optionalem Namen (die letzten 5 Namen werden vorgeschlagen)
 - **Standardtisch** unter Mehr › Training; auf der Trainingsseite („Tisch: …“) und bei „Neues Spiel“ steht der aktuelle Tisch vorbelegt und ist mit einem Tipp änderbar (Training und Spiel teilen sich den aktuellen Tisch, er bleibt bis zur nächsten Änderung)
