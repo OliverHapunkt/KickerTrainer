@@ -23,7 +23,7 @@ function missEl(m,md){return md?(m==='seg'?$(md==='l'?'#btnMissL':'#btnMissR'):$
 function inputMode(){return curKind()==='shot'&&R.cfg.scoring==='exact'?'seg':'simple'}
 function deckKey(){return curKind()==='shot'?'deckS':'deckP'}
 function makeDeck(t){
-  const per=R.cfg.amt==='count'?Math.ceil(R.cfg.count/t.length):5,d=[];
+  const per=R.cfg.order==='series'&&R.cfg.ser>0?R.cfg.ser:R.cfg.amt==='count'?Math.ceil(R.cfg.count/t.length):5,d=[];
   t.forEach(x=>{for(let i=0;i<per;i++)d.push(x)});
   return R.cfg.order==='mix'?shuffle(d):d;
 }

@@ -7,12 +7,24 @@ function beep(f=880,d=.12,v=.4){if(!actx)return;const o=actx.createOscillator(),
 let voices=[],ttsBusy=false,ttsT=0;
 function loadVoices(){voices=speechSynthesis.getVoices()}
 if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+/* Ansage und Mikrofon wechseln sich ab: iOS unterdrückt die Ausgabe, solange die Spracheingabe lauscht, und
+   schaltet das Mikrofon der Tonerkennung während der Ansage stumm. Darum: Spracheingabe vor der Ansage anhalten,
+   nach dem Ende neu starten; danach prüfen, ob das Mikrofon wieder da ist, und es sonst neu öffnen. */
+let ttsId=0,ttsFail=0;
 function speak(t,lang='de-DE',force){
   if((!S.voiceOut&&!force)||!('speechSynthesis' in window))return;
+  const id=++ttsId;
+  voicePause();
   speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=lang;
   const v=voices.find(x=>x.lang&&x.lang.toLowerCase().startsWith(lang.slice(0,2).toLowerCase()));if(v)u.voice=v;
   u.rate=1.1;quietUntil=performance.now()+3000;ttsBusy=true;clearTimeout(ttsT);ttsT=setTimeout(()=>ttsBusy=false,2500);
-  u.onend=u.onerror=()=>{quietUntil=performance.now()+1200;clearTimeout(ttsT);ttsT=setTimeout(()=>ttsBusy=false,150)};
+  const done=()=>{
+    if(id!==ttsId)return; // eine neuere Ansage hat übernommen
+    clearTimeout(ttsFail);quietUntil=performance.now()+1200;clearTimeout(ttsT);ttsT=setTimeout(()=>ttsBusy=false,150);
+    setTimeout(()=>{if(id===ttsId)voiceResume()},350);
+  };
+  u.onend=u.onerror=done;
+  clearTimeout(ttsFail);ttsFail=setTimeout(done,Math.min(12000,2000+String(t).length*150)); // iOS meldet das Ende manchmal nicht
   speechSynthesis.speak(u);
 }
 
@@ -42,6 +54,16 @@ async function micStart(){
       :e.name==='NotFoundError'?'Kein Mikrofon gefunden':(e.message||e.name||'unbekannter Fehler');
     micErr=m;toast('Mikrofon: '+m);const v=$('#micVerdict');if(v){v.textContent=m;v.style.color='var(--miss)'}
     return false}
+}
+/* Nach einer Ansage: Mikrofon wieder da? iOS gibt es oft von selbst zurück; sonst nach ca. 2 s neu öffnen */
+function micRevive(n){
+  if(!S.mic||!useAudio()||!mic.on||mic.reviving)return;
+  const t=mic.stream&&mic.stream.getAudioTracks()[0];
+  const bad=!t||t.readyState==='ended'||t.muted||(actx&&actx.state!=='running');
+  if(!bad)return;
+  if(n<3){if(actx&&actx.state!=='running')actx.resume();setTimeout(()=>micRevive(n+1),600);return}
+  mic.reviving=true;
+  Promise.resolve().then(()=>{micStop();return micStart()}).catch(()=>{}).then(()=>{mic.reviving=false});
 }
 function micStop(){if(mic.stream)mic.stream.getTracks().forEach(t=>t.stop());mic.on=false;cancelAnimationFrame(mic.raf)}
 /* Schwelle Ton: kalibriert (feste Zahl) oder – ohne Kalibrierung – Umgebungspegel × Regler, wie bisher */
@@ -146,7 +168,7 @@ const WORDS={ja:'yes',jo:'yes',jep:'yes',bereit:'ready',los:'ready',
   eins:1,'1':1,zwei:2,zwo:2,'2':2,drei:3,'3':3,vier:4,'4':4,'fünf':5,'5':5,
   treffer:'hit',tor:'hit',gefangen:'hit',
   miss:0,mis:0,mist:0,mies:0,daneben:0,verloren:0,nein:0,vorbei:0,links:'ml',rechts:'mr'};
-const rec={r:null,want:false,seen:{},gen:0,onText:null,netT:0};
+const rec={r:null,want:false,hold:false,seen:{},gen:0,onText:null,netT:0};
 let voiceLast=0; // Zeitpunkt des letzten angenommenen Befehls (Wortgruppen wie „links daneben“ zählen nur einmal)
 function recStart(){
   if(!SR)return false;
@@ -165,17 +187,22 @@ function recStart(){
         if(res.isFinal)rec.seen[key]=words.length;
       }
     };
-    r.onend=()=>{if(rec.want)setTimeout(()=>{try{rec.gen++;rec.seen={};r.start()}catch(e){}},200)};
+    r.onend=()=>{if(rec.want&&!rec.hold)setTimeout(()=>{if(rec.want&&!rec.hold)try{rec.gen++;rec.seen={};r.start()}catch(e){}},200)};
     r.onerror=e=>{
       if(e.error==='not-allowed'||e.error==='service-not-allowed'){rec.want=false;toast('Spracherkennung nicht erlaubt – evtl. iOS-Diktierfunktion prüfen (Einstellungen › Allgemein › Tastatur). Tippen geht weiter')}
       else if(e.error==='network'){const n=Date.now();if(n-rec.netT>15000){rec.netT=n;toast('Spracherkennung braucht Internet – bitte tippen')}}
     };
     rec.r=r;
   }
-  try{rec.r.start()}catch(e){}
+  if(!rec.hold)try{rec.r.start()}catch(e){} // läuft gerade eine Ansage: voiceResume() startet danach
   return true;
 }
-function recStop(){rec.want=false;if(rec.r)try{rec.r.stop()}catch(e){}}
+function recStop(){rec.want=false;rec.hold=false;if(rec.r)try{rec.r.stop()}catch(e){}}
+function voicePause(){if(rec.want&&rec.r&&!rec.hold){rec.hold=true;try{rec.r.abort()}catch(e){}}}
+function voiceResume(){
+  if(rec.hold){rec.hold=false;if(rec.want&&rec.r){try{rec.gen++;rec.seen={};rec.r.start()}catch(e){}}}
+  micRevive(0);
+}
 function onVoice(v,word){
   const now=performance.now();
   if(now<quietUntil||(window.speechSynthesis&&speechSynthesis.speaking))return; // eigene Ansage ignorieren
