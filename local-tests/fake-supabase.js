@@ -432,6 +432,14 @@
       if(!approvers(m.id,me.id).length){ endExec(m,a.p_kind); return res('done') }
       m.end_req=a.p_kind; m.end_req_by=me.id; m.end_req_at=new Date().toISOString(); persist(); return res('requested');
     },
+    host_end: a => {
+      const me=DB.players.find(p=>p.user_id===UID()), m=DB.matches.find(x=>x.id===a.p_match);
+      if(!m) return res(null,{message:'Spiel nicht gefunden',code:'P0001'});
+      if(!me||m.host_id!==me.id) return res(null,{message:'Das entscheidet der Host',code:'42501'});
+      if(!endFits(m.state,a.p_kind)) return res(null,{message:'Abbrechen geht nur, solange das Spiel läuft. Ein beendetes Spiel kannst du löschen',code:'P0001'});
+      if(a.p_kind==='delete'&&m.state==='confirmed'&&m.rated) return res(null,{message:'Ein bestätigtes Wertungsspiel ändert die Wertung der anderen: Hier muss die Gegenseite zustimmen. Beantrage das Löschen',code:'P0001'});
+      endExec(m,a.p_kind); return res('done');
+    },
     answer_end: a => {
       const me=DB.players.find(p=>p.user_id===UID()), m=DB.matches.find(x=>x.id===a.p_match);
       if(!m) return res(null,{message:'Spiel nicht gefunden',code:'P0001'});

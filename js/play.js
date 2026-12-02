@@ -1591,6 +1591,38 @@ function pApprovers(o){
 }
 async function pEndRequest(id, kind, ctx){
   const who = pApprovers(ctx), del = kind === 'delete';
+  // Der Host entscheidet selbst; Beantragen bleibt als Option
+  if(who.length && ctx && PL.me && ctx.host === PL.me.id){
+    const v = await dlg('<h3 class="dtitle">' + (del ? 'Spiel löschen' : 'Spiel abbrechen') + '</h3>'
+      + '<p class="dmsg">' + (del ? 'Das Spiel ist danach für alle endgültig weg, auch aus Bilanz und Wertung.' : 'Das Spiel wird nicht gewertet.')
+      + ' Als Host kannst du das allein entscheiden oder die Gegenseite (' + esc(who.join(' oder ')) + ') um Zustimmung bitten.</p>',
+      [{t:del ? 'Jetzt löschen' : 'Jetzt abbrechen', v:'now', cls:'primary danger', primary:true},
+       {t:'Beantragen', v:'ask'}, {t:'Zurück', v:null, cancel:true}]);
+    if(!v) return;
+    if(v === 'now'){
+      try{
+        const {sb} = await pSb();
+        const {data, error} = await sb.rpc('host_end', {p_match:id, p_kind:kind});
+        if(error){
+          // Gewertetes Spiel: hier muss die Gegenseite zustimmen
+          if(/Gegenseite zustimmen/.test(error.message || '')){
+            toast('Gewertetes Spiel: die Gegenseite muss zustimmen');
+            const {data:d2, error:e2} = await sb.rpc('request_end', {p_match:id, p_kind:kind});
+            if(e2) throw e2;
+            return pEndAfter(id, d2, kind);
+          }
+          throw error;
+        }
+        return pEndAfter(id, data, kind);
+      }catch(e){ return toast(errText(e)) }
+    }
+    try{
+      const {sb} = await pSb();
+      const {data, error} = await sb.rpc('request_end', {p_match:id, p_kind:kind});
+      if(error) throw error;
+      return pEndAfter(id, data, kind);
+    }catch(e){ return toast(errText(e)) }
+  }
   const body = (del ? 'Das Spiel ist danach für alle endgültig weg, auch aus Bilanz und Wertung.' : 'Das Spiel wird nicht gewertet.')
     + (who.length ? ' ' + who.join(' oder ') + ' muss zustimmen.' : '');
   if(!await ask(body, {title:(del ? 'Spiel löschen' : 'Spiel abbrechen') + (who.length ? ' beantragen?' : '?'),
