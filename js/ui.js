@@ -191,5 +191,16 @@ const TIPS={
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-tip-k]');if(!b)return;
   e.preventDefault();e.stopPropagation();
-  const x=TIPS[b.dataset.tipK];if(x)info(x.t,typeof x.h==='function'?x.h():x.h);
+  const x=TIPS[b.dataset.tipK];if(!x)return;
+  const h=typeof x.h==='function'?x.h():x.h;
+  // In einem offenen Dialog nicht per zweitem Dialog erklären (der würde den ersten schließen), sondern aufklappen
+  const d=b.closest('.dlg');
+  if(d){
+    const host=b.closest('.sub,.row,label')||b.parentNode;
+    const open=host.nextElementSibling&&host.nextElementSibling.classList.contains('tipinline')?host.nextElementSibling:null;
+    if(open){open.remove();return}
+    const box=document.createElement('div');box.className='tipinline';box.innerHTML='<b>'+esc(x.t)+'</b>'+h;
+    box.addEventListener('click',()=>box.remove());host.after(box);return;
+  }
+  info(x.t,h);
 });

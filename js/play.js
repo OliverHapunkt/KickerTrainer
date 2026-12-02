@@ -708,6 +708,7 @@ async function pNext(id){
 }
 
 function pClose(){
+  $('#msummary').classList.add('hidden');   // sonst bleibt das Ergebnis ohne Spiel dahinter stehen
   wake(false); P = null; clearTimeout(hostTimer);
   go('play');
 }
