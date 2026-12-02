@@ -442,7 +442,7 @@ async function pOpen(id){
          st:st.data, own:false};
     // Tipps anderer Spiele bleiben stehen: pFlush schickt sie mit (früher gingen sie hier verloren)
     wake(true); renderMatch(); show('match');
-    pFlush(); pHostPoll();
+    pFlush(); pHostPoll(); pLoadLast();
   }catch(e){ toast(errText(e, 'Spiel konnte nicht geöffnet werden')) }
 }
 
@@ -474,12 +474,13 @@ function renderMatch(){
     : q + ' Tipps noch nicht gespeichert – werden nachgeholt';
   $('#mSync').classList.toggle('hidden', !q && !P.off && !rq);
 
-  const tile = p => '<button class="ptile" data-pid="' + p.player_id + '" data-team="' + p.team + '">'
+  const lg = pLastGoal();
+  const tile = p => '<button class="ptile' + (lg && lg.scorer && lg.scorer === p.player_id ? ' lastg' : '') + '" data-pid="' + p.player_id + '" data-team="' + p.team + '">'
     + '<b>' + esc(p.nickname) + '</b>' + (pSlotOf(p) ? '<small>' + pSlotOf(p) + '</small>' : '')
     + (p.device && p.player_id !== P.host ? '<small class="pdev">📱 ' + pDevText(p.device) + '</small>' : '') + '</button>';
   const teamCol = t => {
     if(P.detail === 'simple')
-      return '<div class="tcol"><button class="ptile big2" data-team="' + t + '"><b>Team ' + t + '</b>'
+      return '<div class="tcol"><button class="ptile big2' + (lg && lg.team === t ? ' lastg' : '') + '" data-team="' + t + '"><b>Team ' + t + '</b>'
         + '<small>' + pTeam(t).map(p=>esc(p.nickname)).join(' · ') + '</small>'
         + (pTeam(t).some(p=>p.device && p.player_id !== P.host) ? '<small class="pdev">📱 zählt selbst</small>' : '')
         + '</button></div>';
@@ -496,6 +497,24 @@ function renderMatch(){
 
 /* Lokale Vorhersage – dieselben Regeln wie record_goal auf dem Server.
    Sobald der Server antwortet, gilt seine Antwort. */
+/* Wer hat zuletzt getroffen? Leicht grün abgesetzt. Offline aus dem lokalen Spiel, sonst vom Server
+   (pLoadLast) und sofort aus dem eigenen Tipp. */
+function pLastGoal(){
+  if(!P) return null;
+  if(P.off){ const m = offGet(P.id), g = m && m.goals[m.goals.length-1];
+    return g ? {scorer:g.scorer||null, team:g.team} : null }
+  return P.lg || null;
+}
+async function pLoadLast(){
+  if(!P || P.off || pQueued()) return;
+  const id = P.id;
+  try{
+    const {sb} = await pSb();
+    const {data} = await sb.from('goals').select('team,scorer_id').eq('match_id', id)
+      .order('set_no', {ascending:false}).order('seq', {ascending:false}).limit(1);
+    if(P && P.id === id && !pQueued()){ P.lg = data && data[0] ? {scorer:data[0].scorer_id, team:data[0].team} : null; renderMatch() }
+  }catch(e){}
+}
 function pPredict(team){ P.st = rlPredict(P.st, P.rules, P.gps, P.stw, team) }
 
 function pGoal(team, scorer, position){
@@ -505,7 +524,7 @@ function pGoal(team, scorer, position){
   beep(own?520:880, .07, .25);
   if(P.off) return offGoal({team:credit, scorer:scorer||null, position:position||null, own, t:Date.now()});
   const prev = P.st;   // für „Rückgängig“ ohne Netz: Stand vor diesem Tipp
-  pPredict(credit);
+  pPredict(credit); P.lg = {scorer:scorer||null, team:credit};
   PL.queue.push({match:P.id, kind:'goal', team:credit, scorer:scorer||null,
                  position:position||null, own, t:Date.now(), prev});
   savePL(); renderMatch(); pFlush();
@@ -518,8 +537,8 @@ function pUndo(){
   if(qi >= 0){
     const q = PL.queue.splice(qi, 1)[0]; savePL();
     if(q.kind === 'goal' && q.prev) P.st = q.prev;   // sofort richtig, auch ohne Netz
-    pRefresh(); return }
-  PL.queue.push({match:P.id, kind:'undo', t:Date.now()}); savePL(); renderMatch(); pFlush();
+    P.lg = null; pRefresh(); pLoadLast(); return }
+  P.lg = null; PL.queue.push({match:P.id, kind:'undo', t:Date.now()}); savePL(); renderMatch(); pFlush();
 }
 
 /* Wie viele Tipps des offenen Spiels warten noch? */
@@ -554,6 +573,7 @@ async function pFlush(){
     // eine ältere Serverantwort einen neueren lokalen Stand überschreiben.
     if(P && last && !pQueued()) P.st = last;
     renderMatch();
+    if(P && !P.lg) pLoadLast();
     if(P && last && P.st.match_done) pSummary();
   }catch(e){
     renderMatch();            // Warteschlange bleibt, Kopfzeile zeigt sie an
@@ -1408,7 +1428,7 @@ function pHostPoll(){
         const was = P.st.match_done;
         P.st = st.data;
         (mp.data||[]).forEach(x=>{ const p = P.players.find(y=>y.player_id === x.player_id); if(p){ p.position = x.position; p.device = x.device } });
-        renderMatch();
+        renderMatch(); pLoadLast();
         if(!was && P.st.match_done) pSummary();
         else pReqPrompt(P);
       }

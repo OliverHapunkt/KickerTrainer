@@ -418,6 +418,7 @@ body.play{--acc:#1fb8a6}
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;padding:6px}
 .ptile b{font-size:clamp(20px,5.5vw,34px);font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ptile small{font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.ptile.lastg{border-color:#3fb950;background:color-mix(in srgb,#3fb950 18%,var(--panel))}
 .ptile:active{background:var(--acc);border-color:var(--acc);color:#111}
 .ptile:active small{color:#111}
 .ptile.big2 b{font-size:clamp(26px,7vw,44px)}
