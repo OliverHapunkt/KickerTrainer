@@ -53,7 +53,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#pStart'); await pg.waitForTimeout(700);
   await tap(0); await tap(0); await tap(0); await pg.waitForTimeout(900);
   ok(await vis('msummary'),'Ergebnis erscheint nach dem letzten Tor');
-  ok((await txt('#msumBody')).includes('Zurück zur Lobby')&&(await txt('#msumBody')).includes('Lobby schließen'),'Ergebnis bietet „Zurück zur Lobby“ und „Lobby schließen“');
+  ok((await txt('#msumBody')).includes('Nächstes Spiel')&&(await txt('#msumBody')).includes('Fertig'),'Direktspiel: „Nächstes Spiel“ und „Fertig“');
   ok(await pg.evaluate(()=>document.querySelector('#msumNext').classList.contains('primary')),'„Nächstes Spiel“ ist die Hauptaktion');
   await pg.click('#msumNext'); await pg.waitForTimeout(900);
   ok(await vis('lobby'),'Neue Lobby geöffnet');
@@ -68,7 +68,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   console.log('== Plätze tauschen ==');
   await pg.evaluate(()=>pOpenLobby(window.__fake.DB.matches[1].id)); await pg.waitForTimeout(700);
   await pg.click('#lobBody [data-rm]'); await pg.waitForTimeout(500);
-  ok((await txt('#lobBody')).includes('Noch frei')&&!(await txt('#lobBody')).includes('Jan'),'Spieler entfernt, Platz frei');
+  ok((await txt('#lobBody')).includes('Noch frei')&&(await txt('#lobBody [data-seat]').catch(()=>'')).includes('Team'),'Spieler auf die Bank, Platz frei');
   ok(await pg.evaluate(()=>document.querySelector('#lobStart').disabled),'Ohne zweiten Spieler kein Start');
   await pg.click('#lobBody [data-guest]'); await pg.waitForTimeout(300);
   await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300);
@@ -82,10 +82,11 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#msumNext'); await pg.waitForTimeout(900);
   ok(await pg.evaluate(()=>window.__fake.DB.matches.length)===3,'Drittes Spiel angelegt');
   ok((await txt('#lobBody')).includes('Mia'),'Mia ist weiter dabei');
-  await pg.click('#lobCancel'); await pg.waitForTimeout(400);
-  if(await pg.$('.dlg .dbtns')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(600) }
+  ok(await pg.evaluate(()=>__fake.DB.lobbies.length)===1,'Alles in einer Lobby');
+  await pg.click('#lobClose'); await pg.waitForTimeout(400);
+  await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(600);
   await pg.evaluate(()=>pOpenLobby(window.__fake.DB.matches[1].id)); await pg.waitForTimeout(700);
-  ok((await txt('#lobBody')).includes('Zurück zur Lobby'),'Nach Abbruch der neuen Lobby kann man erneut „Nächstes Spiel“');
+  ok(!(await txt('#lobBody')).includes('Zurück zur Lobby')&&(await txt('#lobBody')).includes('geschlossen'),'Geschlossene Lobby: kein weiteres Spiel');
 
   ok(errs.length===0,'Keine Browser-Fehler'+(errs.length?': '+errs[0]:''));
   await br.close(); srv.close(); console.log(fails?fails+' FEHLER':'ALLE OK'); process.exit(fails?1:0);

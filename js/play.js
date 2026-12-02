@@ -326,8 +326,18 @@ async function pMyMatchIds(sb){
 async function pLoadRunning(){
   try{
     const {sb} = await pSb();
-    const ids = await pMyMatchIds(sb);
     const el = $('#pRunning'); if(!el) return;
+    // Offene Lobby (auch wenn ich gerade auf der Bank sitze) geht vor
+    const ml = await sb.rpc('my_lobby');
+    if(!ml.error && ml.data && ml.data.match){
+      const mine = ml.data.host === PL.me.id;
+      el.innerHTML = '<div class="card"><h2>' + (mine ? 'Deine Lobby ist offen' : 'Du bist in einer Lobby') + '</h2>'
+        + '<p class="lead">Die Lobby läuft den Abend über. Spieler kommen und gehen.</p>'
+        + '<button class="big primary" id="pResume">Zur Lobby</button></div>';
+      $('#pResume').onclick = ()=>pOpenLobby(ml.data.match);
+      return;
+    }
+    const ids = await pMyMatchIds(sb);
     if(!ids.length){ el.innerHTML=''; return }
     const {data} = await sb.from('matches')
       .select('id,host_id,mode,detail,state,started_at,created_at')
@@ -434,7 +444,7 @@ async function pOpen(id){
     const nm = {}; (names||[]).forEach(p=>nm[p.id]=p);
     P = {id, mode:m.data.mode, detail:m.data.detail, gps:m.data.goals_per_set, stw:m.data.sets_to_win,
          host:m.data.host_id, rev:m.data.rev, finished_at:m.data.finished_at, cat:m.data.category || 'ranked', tbl:m.data.tbl || null, tn:m.data.tbl_name || '',
-         rules:rlFromMatch(m.data), flip:!!(P && P.id === id && P.flip), state:m.data.state,
+         rules:rlFromMatch(m.data), flip:!!(P && P.id === id && P.flip), state:m.data.state, lobby:m.data.lobby_id || null,
          req:{kind:m.data.end_req, by:m.data.end_req_by, at:m.data.end_req_at},
          players:mp.data.map(x=>Object.assign({}, x, {
            nickname:(nm[x.player_id]||{}).nickname||'?',
@@ -669,13 +679,15 @@ async function pSummary(){
   if(P.off) foot = '<button class="big" id="msumFix">Letztes Tor zurücknehmen</button>' + foot;
   else if(left > 0) foot = '<button class="big" id="msumFix">Ergebnis korrigieren</button>' + foot;
   const canNext = !P.off && P.host === (PL.me && PL.me.id) && ['finished','confirmed','disputed'].includes(P.state);
-  if(canNext) foot = '<button class="big primary" id="msumNext">Zurück zur Lobby</button>'
+  if(canNext && P.lobby) foot = '<button class="big primary" id="msumNext">Zurück zur Lobby</button>'
     + foot.replace('<button class="big primary" id="msumDone">Fertig</button>','<button class="big danger" id="msumDone">Lobby schließen</button>');
+  else if(canNext) foot = '<button class="big primary" id="msumNext">Nächstes Spiel</button>'
+    + foot.replace('class="big primary" id="msumDone"','class="big" id="msumDone"');
   $('#msumBody').innerHTML = '<div class="sumscroll">' + h + '</div>'
     + '<div class="sumfoot">' + foot + '</div>';
   $('#msummary').classList.remove('hidden');
   $('#msumDone').onclick = async ()=>{
-    if(canNext && !await pAskCloseLobby()) return;
+    if(canNext && P.lobby){ await pLobClose(P.lobby); return }
     $('#msummary').classList.add('hidden'); pClose() };
   if(canNext) $('#msumNext').onclick = ()=>pNext(P.id);
   const fx = $('#msumFix');
@@ -798,9 +810,10 @@ async function pJoin(){
   if(!PL.me){ toast('Lege zuerst einen Nickname fest'); return }
   try{
     const {sb} = await pSb();
-    const {data, error} = await sb.rpc('join_match_by_code', {p_code:code});
+    const {data, error} = await sb.rpc('join_lobby', {p_code:code});
     if(error) throw error;
-    await pOpenLobby(data);
+    if(data && data.lobby && data.seated === false) toast('Du sitzt auf der Bank – der Host setzt dich ein');
+    await pOpenLobby(data.match);
   }catch(e){
     if(e && e.code === 'P0001' && /Kein offenes Spiel/i.test(e.message||''))
       info('Keine Lobby gefunden', '<p class="dmsg">Zum Code <b>' + esc(code) + '</b> gibt es keine offene Lobby.</p>'
@@ -812,7 +825,7 @@ async function pJoin(){
 async function pLobbyLoad(id){
   const {sb} = await pSb();
   const [m, mp] = await Promise.all([
-    sb.from('matches').select('id,host_id,mode,detail,goals_per_set,sets_to_win,state,join_code,rev,finished_at,category,tbl,tbl_name,win_by,win_by_scope,goal_cap,draw_at,end_req,end_req_by,end_req_at').eq('id', id).single(),
+    sb.from('matches').select('id,host_id,mode,detail,goals_per_set,sets_to_win,state,join_code,rev,finished_at,category,tbl,tbl_name,win_by,win_by_scope,goal_cap,draw_at,end_req,end_req_by,end_req_at,lobby_id').eq('id', id).single(),
     sb.from('match_players').select('player_id,team,position,is_host,device').eq('match_id', id)]);
   if(m.error) throw pGone(m.error); if(mp.error) throw mp.error;
   const ids = mp.data.map(x=>x.player_id);
@@ -828,6 +841,12 @@ async function pLobbyLoad(id){
        players:mp.data.map(x=>Object.assign({}, x, {
          nickname:(nm[x.player_id]||{}).nickname||'?',
          kind:(nm[x.player_id]||{}).kind, deleted_at:(nm[x.player_id]||{}).deleted_at}))};
+  // Lobby-Abend: Code, Mitglieder (Bank), aktuelles Spiel, gespielte Spiele des Abends
+  L.lobby = null;
+  if(m.data.lobby_id){
+    const lv = await sb.rpc('lobby_view', {p_lobby:m.data.lobby_id});
+    if(!lv.error && lv.data) L.lobby = lv.data;
+  }
   // Läuft das Spiel und ich zähle nicht: Spielstand live mitlesen
   if(L.state === 'running'){
     const st = await sb.rpc('match_state', {p_match:id});
@@ -841,8 +860,8 @@ async function pLobbyLoad(id){
     L.sets = ss.data || [];
     L.confs = (cc.data || []).filter(c=>c.rev === L.rev);
     // Gibt es schon ein nächstes Spiel in dieser Lobby?
-    const nx = await sb.rpc('successor_of', {p_match:id});
-    L.next = nx.error ? null : (nx.data || null);
+    if(L.lobby) L.next = L.lobby.current && L.lobby.current !== id ? L.lobby.current : null;
+    else { const nx = await sb.rpc('successor_of', {p_match:id}); L.next = nx.error ? null : (nx.data || null) }
   }
   return L;
 }
@@ -889,6 +908,7 @@ async function pOpenLobby(id){
   try{
     await pLobbyLoad(id);
     if(L.state === 'running' && !pIsHost() && pMyDevice()) return pMineOpen(id);
+    if(L.state === 'running' && pIsHost()){ L = null; return pOpen(id) }   // Host zählt: direkt ins Spiel
     renderLobby(); show('lobby'); pLobbyPoll();
   }catch(e){ toast(e && e.gone ? 'Das Spiel wurde gelöscht' : errText(e, 'Lobby konnte nicht geöffnet werden')) }
 }
@@ -909,6 +929,9 @@ function pLobbyPoll(){
       // Die Lobby bleibt bestehen: Hat der Host das nächste Spiel angelegt, geht es für alle dorthin.
       // Wer noch etwas bestätigen soll, bleibt, bis er das erledigt hat.
       if(!pIsHost() && L.next && !pCanConfirm()){ const n = L.next; pLobbyStop(); L = null; toast('Nächstes Spiel'); return pOpenLobby(n) }
+      // Lobby: neues Spiel angelegt (auch wenn ich nicht im alten war, z. B. von der Bank aus)
+      if(L.lobby && L.lobby.current && L.lobby.current !== L.id && !pCanConfirm() && !(pIsHost() && L.state === 'running')){
+        const n = L.lobby.current; pLobbyStop(); L = null; return pOpenLobby(n) }
       if(L.state !== before || true) renderLobby();
     }catch(e){ if(e && e.gone) return pGoneExit() /* sonst offline: beim nächsten Durchgang erneut */ }
     pLobbyPoll();
@@ -929,7 +952,15 @@ function renderLobby(){
       : rq.mine ? '<p class="hint">Wartet auf die Zustimmung der Gegenseite.</p><button class="big" id="lobReqBack">Anfrage zurückziehen</button>'
       : '<p class="hint">Darüber entscheidet die Gegenseite.</p>') + '</div>';
 
-  if(L.state === 'lobby'){
+  const lob = L.lobby, lhost = pLobHost();
+  if(L.state === 'lobby' && lob){
+    if(lob.code) h += '<div class="card codecard"><h2>Lobby-Code</h2><div class="code">' + esc(lob.code) + '</div>'
+      + '<p class="hint">Gilt den ganzen Abend. Neue Spieler tippen auf „Einem Spiel beitreten“ und geben ihn ein.</p>'
+      + (lhost ? '<button class="big" id="lobNewCode">Neuen Code erzeugen</button>' : '') + '</div>';
+    if(!host) h += pMyTeam()
+      ? '<div class="card"><h2>Du bist dabei</h2><p class="lead">Der Host stellt die Teams zusammen und startet.</p></div>'
+      : '<div class="card"><h2>Du sitzt auf der Bank</h2><p class="lead">Der Host setzt dich ins nächste Spiel.</p></div>';
+  } else if(L.state === 'lobby'){
     if(host && L.code)
       h += '<div class="card codecard"><h2>Code zum Beitreten</h2><div class="code">' + esc(L.code) + '</div>'
         + '<p class="hint">Die anderen öffnen die App, tippen auf „Einem Spiel beitreten“ und geben diesen Code ein. '
@@ -1012,6 +1043,7 @@ function renderLobby(){
     }
   }
   h += '</div>';
+  if(lob) h += pBenchCard() + pEveningCard();
 
   if(L.state === 'lobby'){
     const full = [1,2].every(t=>L.players.filter(p=>p.team===t).length === need);
@@ -1023,15 +1055,15 @@ function renderLobby(){
       h += '<button class="big primary" id="lobStart"' + (full && posOk ? '' : ' disabled') + '>Spiel starten</button>';
       if(!full) h += '<p class="hint">Es fehlen noch Mitspieler. Du kannst freie Plätze auch mit Gästen auffüllen.</p>';
       else if(!posOk) h += '<p class="hint">Je Team werden einmal Sturm und einmal Abwehr gebraucht.</p>';
-      h += '<button class="big danger" id="lobCancel">Lobby abbrechen</button>';
-    } else {
-      h += '<button class="big" id="lobLeave">Spiel verlassen</button>';
+      h += lob ? '' : '<button class="big danger" id="lobCancel">Lobby abbrechen</button>';
+    } else if(pMyTeam()){
+      h += '<button class="big" id="lobLeave">' + (lob ? 'Auf die Bank' : 'Spiel verlassen') + '</button>';
     }
   } else {
-    if(['finished','confirmed','disputed'].includes(L.state) && pMyTeam()){
-      if(L.next) h += '<button class="big primary" id="lobGoNext">Zur neuen Lobby</button>'
+    if(['finished','confirmed','disputed'].includes(L.state) && (pMyTeam() || L.lobby) && !(L.lobby && !L.lobby.open)){
+      if(L.next) h += '<button class="big primary" id="lobGoNext">Zum nächsten Spiel</button>'
         + '<p class="hint">Die Lobby geht weiter: Das nächste Spiel steht schon bereit.</p>';
-      else if(pIsHost()) h += '<button class="big primary" id="lobNext">Zurück zur Lobby</button>'
+      else if(pLobHost()) h += '<button class="big primary" id="lobNext">Zurück zur Lobby</button>'
         + '<p class="hint">Gleiche Spieler, Teams, Regeln und Tisch. In der neuen Lobby tauschst du Plätze.</p>';
     }
     if(pIsHost() && ['finished','confirmed','disputed'].includes(L.state)){
@@ -1048,18 +1080,28 @@ function renderLobby(){
       if(L.state === 'running' && !host) h += '<button class="big" id="lobAbort">Abbruch beantragen</button>';
       if(['finished','confirmed','disputed'].includes(L.state)) h += '<button class="big danger" id="lobDel">Spiel löschen</button>';
     }
-    h += pIsHost() && ['finished','confirmed','disputed'].includes(L.state) && !L.next
+    h += !lob && pIsHost() && ['finished','confirmed','disputed'].includes(L.state) && !L.next
       ? '<button class="big danger" id="lobBack">Lobby schließen</button>'
       : '<button class="big" id="lobBack">Zurück</button>';
   }
+  if(lob && lob.open){
+    if(lhost && L.state !== 'running' && lob.members.some(m=>m.present && m.kind === 'account' && m.player_id !== PL.me.id))
+      h += '<button class="big" id="lobHostTo">Host übergeben</button>';
+    if(lhost) h += '<button class="big danger" id="lobClose">Lobby schließen</button>';
+    else if(!(L.state === 'running' && pMyTeam())) h += '<button class="big" id="lobGone">Ich bin weg</button>';
+  } else if(lob) h += '<p class="hint center">Diese Lobby ist geschlossen.</p>';
   $('#lobBody').innerHTML = h;
 
   const on = (id, fn)=>{ const e = $('#'+id); if(e) e.onclick = fn };
   on('lobStart', pStartMatch);
   on('lobCancel', pCancelLobby);
   on('lobLeave', pLeaveMatch);
+  on('lobNewCode', pLobNewCode);
+  on('lobHostTo', pLobHostTo);
+  on('lobClose', ()=>pLobClose(L.lobby.id));
+  on('lobGone', pLobGone);
   on('lobBack', async ()=>{
-    if(pIsHost() && ['finished','confirmed','disputed'].includes(L.state) && !L.next && !await pAskCloseLobby()) return;
+    if(!L.lobby && pIsHost() && ['finished','confirmed','disputed'].includes(L.state) && !L.next && !await pAskCloseLobby()) return;
     L = null; pLobbyStop(); go('play') });
   on('lobOk', ()=>pConfirm('ok'));
   on('lobNo', ()=>pConfirm('reject'));
@@ -1088,6 +1130,25 @@ async function pEditRulesLobby(){
 }
 
 $('#lobBody').addEventListener('click', async e=>{
+  const bb = e.target.closest('[data-seat],[data-out],[data-ban]');
+  if(bb && L && L.lobby && pLobHost()){
+    try{
+      const {sb} = await pSb();
+      let r;
+      if(bb.dataset.seat) r = await sb.rpc('lobby_seat', {p_match:L.id, p_player:bb.dataset.seat, p_team:+bb.dataset.st});
+      else {
+        const pid = bb.dataset.out || bb.dataset.ban, ban = !!bb.dataset.ban;
+        const nm = (L.lobby.members.find(m=>m.player_id === pid) || {}).nickname || '';
+        if(!await ask(ban ? nm + ' fliegt raus und kommt mit diesem Code nicht wieder rein. Erzeuge danach am besten einen neuen Code.'
+                          : nm + ' ist dann nicht mehr in der Lobby. Mit dem Code kann er jederzeit wiederkommen.',
+          {title: ban ? 'Sperren?' : 'Aus der Lobby nehmen?', ok: ban ? 'Sperren' : 'Rausnehmen', danger:ban})) return;
+        r = await sb.rpc('lobby_remove', {p_lobby:L.lobby.id, p_player:pid, p_ban:ban});
+      }
+      if(r.error) throw r.error;
+      await pLobbyLoad(L.id); renderLobby();
+    }catch(err){ toast(errText(err, 'Nicht möglich')) }
+    return;
+  }
   const b = e.target.closest('[data-team],[data-pos],[data-rm],[data-guest]');
   if(!b || !L || !pIsHost() || L.state !== 'lobby') return;
   try{
@@ -1152,13 +1213,104 @@ async function pStartMatch(){
   finally{ pBusy = false }
 }
 
-/* Warnung vor dem Schließen nach einem Lobby-Spiel */
+/* Warnung vor dem Schließen */
 function pAskCloseLobby(){
-  return ask('Danach geht es mit diesen Spielern nicht mehr weiter. Für ein neues Spiel legst du eine neue Lobby an, alle müssen dann neu beitreten. Das Ergebnis bleibt erhalten.',
+  return ask('Die Lobby ist dann für alle zu, der Code gilt nicht mehr. Für den nächsten Abend legst du eine neue an. Gespielte Spiele und die Abend-Statistik bleiben erhalten.',
     {title:'Lobby schließen?', ok:'Lobby schließen', cancel:'Zurück', danger:true});
+}
+
+/* ---------- Lobby-Abend ---------- */
+function pLobHost(){ return !!(L && PL.me && (L.lobby ? L.lobby.host === PL.me.id : L.host === PL.me.id)) }
+function pBenchCard(){
+  const lob = L.lobby, lhost = pLobHost(), need = L.mode === 'single' ? 1 : 2;
+  const inGame = id => L.players.some(p=>p.player_id === id);
+  const bench = lob.members.filter(m=>m.present && !inGame(m.player_id));
+  const free = t => L.players.filter(p=>p.team === t).length < need;
+  const here = lob.members.filter(m=>m.present).length;
+  let h = '<div class="card"><h2>Lobby · ' + here + ' da</h2>';
+  if(lob.code && L.state !== 'lobby') h += kv('Code', esc(lob.code));
+  h += '<div class="blockh">Bank</div>';
+  if(!bench.length) h += '<p class="hint">Niemand auf der Bank.</p>';
+  for(const m of bench){
+    h += '<div class="lrow"><b>' + esc(m.nickname) + (m.player_id === lob.host ? ' <small>Host</small>' : '')
+      + (m.kind === 'guest' ? ' <small>Gast</small>' : '') + '</b>';
+    if(lhost){
+      if(L.state === 'lobby') for(const t of [1,2]) if(free(t))
+        h += '<button class="lbtn" data-seat="' + m.player_id + '" data-st="' + t + '">→ Team ' + t + '</button>';
+      if(m.player_id !== lob.host){
+        if(m.kind === 'account') h += '<button class="lbtn" data-ban="' + m.player_id + '">Sperren</button>';
+        h += '<button class="lbtn del" data-out="' + m.player_id + '" aria-label="Aus der Lobby nehmen">✕</button>';
+      }
+    }
+    h += '</div>';
+  }
+  if(lhost && L.state === 'lobby') h += '<p class="hint">✕ im Spiel setzt jemanden auf die Bank. ✕ auf der Bank nimmt ihn aus der Lobby.</p>';
+  return h + '</div>';
+}
+/* Abend-Tabelle: aus den gespielten Spielen der Lobby gerechnet */
+function pEveningStats(lob){
+  const st = {}, name = id => ((lob.members.find(m=>m.player_id === id) || {}).nickname) || '?';
+  for(const g of lob.games){
+    const w1 = g.sets.filter(s=>s.w === 1).length, w2 = g.sets.filter(s=>s.w === 2).length;
+    const g1 = g.sets.reduce((a,s)=>a + s.s1, 0), g2 = g.sets.reduce((a,s)=>a + s.s2, 0);
+    for(const p of g.players){
+      const r = st[p.id] || (st[p.id] = {id:p.id, n:name(p.id), g:0, w:0, d:0, l:0, f:0, a:0, run:0, best:0});
+      const mine = p.team === 1 ? w1 : w2, oth = p.team === 1 ? w2 : w1;
+      r.g++; r.f += p.team === 1 ? g1 : g2; r.a += p.team === 1 ? g2 : g1;
+      if(mine > oth){ r.w++; r.run++; r.best = Math.max(r.best, r.run) } else { mine === oth ? r.d++ : r.l++; r.run = 0 }
+    }
+  }
+  return Object.values(st).sort((a,b)=>b.w - a.w || (b.f - b.a) - (a.f - a.a) || a.l - b.l || a.n.localeCompare(b.n));
+}
+function pEveningCard(){
+  const lob = L.lobby; if(!lob.games.length) return '';
+  const rows = pEveningStats(lob), top = rows[0];
+  const streak = rows.slice().sort((a,b)=>b.best - a.best)[0];
+  let h = '<div class="card"><h2>Abend · ' + lob.games.length + ' Spiel' + (lob.games.length === 1 ? '' : 'e') + '</h2>';
+  if(top && top.w) h += '<p class="lead">👑 ' + esc(top.n) + ' führt mit ' + top.w + ' Sieg' + (top.w === 1 ? '' : 'en') + '</p>';
+  h += '<div class="evtab"><div class="evh"><span>Spieler</span><span>S-U-N</span><span>Tore</span></div>';
+  for(const r of rows) h += '<div class="evr"><span>' + esc(r.n) + '</span><span>' + r.w + '-' + r.d + '-' + r.l + '</span><span>'
+    + r.f + ':' + r.a + '</span></div>';
+  h += '</div>';
+  if(streak && streak.best >= 2) h += '<p class="hint">Längste Siegesserie: ' + esc(streak.n) + ' (' + streak.best + ' in Folge)</p>';
+  return h + '</div>';
+}
+async function pLobNewCode(){
+  if(!await ask('Der alte Code gilt sofort nicht mehr. Wer schon drin ist, bleibt drin.', {title:'Neuen Code erzeugen?', ok:'Neuer Code'})) return;
+  try{ const {sb} = await pSb(); const r = await sb.rpc('lobby_new_code', {p_lobby:L.lobby.id}); if(r.error) throw r.error;
+    await pLobbyLoad(L.id); renderLobby(); toast('Neuer Code: ' + r.data) }
+  catch(e){ toast(errText(e, 'Nicht möglich')) }
+}
+async function pLobHostTo(){
+  const list = L.lobby.members.filter(m=>m.present && m.kind === 'account' && m.player_id !== PL.me.id);
+  let chosen = null;
+  await dlg('<h3 class="dtitle">Host übergeben</h3><p class="dmsg">Wer übernimmt? Der neue Host stellt die Spiele zusammen und zählt. Du bleibst in der Lobby und kannst danach gehen.</p><div class="picklist">'
+    + list.map(m=>'<button class="pickrow" data-pid="' + m.player_id + '">' + esc(m.nickname) + '</button>').join('') + '</div>',
+    [{t:'Abbrechen', v:null, cancel:true}],
+    o => o.addEventListener('click', ev=>{ const b = ev.target.closest('[data-pid]'); if(!b) return;
+      chosen = b.dataset.pid; o.querySelector('.dbtns [data-i="0"]').click() }));
+  if(!chosen) return;
+  try{ const {sb} = await pSb(); const r = await sb.rpc('lobby_set_host', {p_lobby:L.lobby.id, p_player:chosen}); if(r.error) throw r.error;
+    toast('Host übergeben'); await pLobbyLoad(L.id); renderLobby() }
+  catch(e){ toast(errText(e, 'Nicht möglich')) }
+}
+async function pLobClose(lobbyId){
+  if(!await pAskCloseLobby()) return false;
+  try{ const {sb} = await pSb(); const r = await sb.rpc('lobby_close', {p_lobby:lobbyId}); if(r.error) throw r.error }
+  catch(e){ toast(errText(e, 'Nicht möglich')); return false }
+  toast('Lobby geschlossen'); $('#msummary').classList.add('hidden');
+  if(P) pClose(); L = null; pLobbyStop(); go('play'); return true;
+}
+async function pLobGone(){
+  if(!await ask('Du bist dann nicht mehr in der Lobby und wirst nicht mehr eingesetzt. Mit dem Code kommst du jederzeit wieder rein.',
+    {title:'Ich bin weg?', ok:'Ich bin weg'})) return;
+  try{ const {sb} = await pSb(); const r = await sb.rpc('lobby_remove', {p_lobby:L.lobby.id}); if(r.error) throw r.error }
+  catch(e){ return toast(errText(e, 'Nicht möglich')) }
+  toast('Bis zum nächsten Mal'); L = null; pLobbyStop(); go('play');
 }
 async function pCancelLobby(){
   if(!L) return;
+  if(L.lobby) return pLobClose(L.lobby.id);
   if(!await ask('Die Lobby wird geschlossen, der Code gilt nicht mehr. Beigetretene Mitspieler sind wieder raus.',
     {title:'Lobby schließen?', ok:'Lobby schließen', cancel:'Zurück', danger:true})) return;
   try{ const {sb} = await pSb(); const r = await sb.rpc('request_end', {p_match:L.id, p_kind:'cancel'}); if(r.error) throw r.error }
@@ -1168,9 +1320,12 @@ async function pCancelLobby(){
 
 async function pLeaveMatch(){
   if(!L) return;
-  if(!await ask('Du bist dann nicht mehr Teil dieses Spiels.', {title:'Spiel verlassen?', ok:'Verlassen'})) return;
+  const lob = !!L.lobby;
+  if(!await ask(lob ? 'Du setzt dieses Spiel aus und bleibst in der Lobby.' : 'Du bist dann nicht mehr Teil dieses Spiels.',
+    {title: lob ? 'Auf die Bank?' : 'Spiel verlassen?', ok: lob ? 'Auf die Bank' : 'Verlassen'})) return;
   try{ const {sb} = await pSb(); const {error} = await sb.rpc('leave_match', {p_match:L.id}); if(error) throw error }
   catch(e){ toast(errText(e, 'Nicht möglich')); return }
+  if(lob){ await pLobbyLoad(L.id).catch(()=>{}); renderLobby(); toast('Du sitzt auf der Bank'); return }
   L = null; pLobbyStop(); go('play');
 }
 

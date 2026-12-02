@@ -154,6 +154,12 @@ Ein Chip „Reaktionsschießen“, darunter zwei Varianten (eigene Disziplinen `
 - Beim ersten Anmelden mit vorhandenen Gerätedaten gibt es eine Rückfrage, ob sie ins Konto übernommen werden. Bei Daten eines anderen Kontos auf dem Gerät ebenfalls
 - **Abmelden** behält alle Daten auf dem Gerät. **Konto löschen** entfernt E-Mail-Adresse und alle Daten im Konto, die Gerätedaten bleiben
 
+### v3.32 – Lobby-Abend
+- Tabellen `lobbies` (fester Code, Host, offen/zu) und `lobby_members` (anwesend/weg, gesperrt); `matches.lobby_id`. Zugriff nur über Funktionen.
+- `create_lobby` legt Lobby + erstes Spiel an; `join_lobby(code)` (Platz frei → mitspielen, sonst Bank; ohne Lobby altes `join_match_by_code`), `lobby_view`, `my_lobby`, `lobby_seat`, `lobby_remove` (gehen / rausnehmen / sperren), `lobby_new_code`, `lobby_set_host` (nur ohne laufendes Spiel), `lobby_close`. `next_match` hängt an der Lobby, macht aus einem Direktspiel eine Lobby, übernimmt nur Anwesende.
+- Lobby gilt 12 h nach dem letzten Spiel als zu (`lobby_live`). Mitglieder sehen Spiele und Namen der Lobby (`can_see_match`, `players_select`).
+- Abend-Tabelle wird im Client aus `lobby_view.games` gerechnet (S-U-N, Tore, Führender, Siegesserie).
+
 ### v3.31
 - **Nächstes Spiel**: `next_match(p_prev)` legt aus einem beendeten Spiel eine neue Lobby an (gleiche Spieler, Teams, Regeln, Tisch, Gruppe; `matches.prev_match_id`). `successor_of` lässt die anderen Handys mitwechseln. Plätze tauscht der Host wie gewohnt.
 - **Host entscheidet**: `host_end(p_match,p_kind)` bricht ab/löscht ohne Zustimmung. Ausnahme: bestätigtes, gewertetes Spiel (`rated`) braucht die Gegenseite. `request_end` bleibt als Option.

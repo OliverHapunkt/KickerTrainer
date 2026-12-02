@@ -632,3 +632,10 @@ button.big small{display:block;font-size:13px;font-weight:400;opacity:.75;margin
 .kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .kpk{min-height:54px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit;font-size:24px;font-weight:700;touch-action:manipulation}
 .kpk:active{background:var(--acc);border-color:var(--acc);color:#111}
+
+/* Abend-Tabelle der Lobby */
+.evtab{margin-top:6px}
+.evh,.evr{display:grid;grid-template-columns:1fr 70px 60px;gap:6px;padding:6px 2px;border-bottom:1px solid var(--line)}
+.evh{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+.evr span:not(:first-child),.evh span:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.evr span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}

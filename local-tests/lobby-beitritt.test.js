@@ -60,7 +60,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(/^\d{6}$/.test(code),'Sechsstelliger Code wird angezeigt: '+code);
   ok((await txt('#lobBody')).includes('Noch frei'),'Freie Plätze sind ausgewiesen');
   ok(await pg.isDisabled('#lobStart'),'Start gesperrt, solange Plätze frei sind');
-  ok(await pg.isVisible('#lobCancel'),'Host kann abbrechen');
+  ok(await pg.isVisible('#lobClose'),'Host kann die Lobby schließen');
 
   console.log('== Mitspieler tritt bei ==');
   await asUser(GUEST2);
@@ -99,7 +99,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   console.log('== Host ordnet zu und füllt mit Gästen auf ==');
   // Basti landete in Team 2 – Team wechseln und wieder zurück
   const t2before=await pg.$$eval('#lobBody .blockh',e=>e.map(x=>x.textContent));
-  ok(t2before.join()==='Team 1,Team 2','Beide Teams werden gezeigt');
+  ok(t2before.filter(x=>x.startsWith('Team')).join()==='Team 1,Team 2','Beide Teams werden gezeigt');
   await pg.click('#lobBody [data-team] >> nth=1'); await pg.waitForTimeout(600);
   ok((await pg.$$eval('#lobBody .lrow b',b=>b.map(x=>x.textContent))).length===4,'Vier Zeilen (zwei besetzt, zwei frei)');
   await pg.click('#lobBody [data-team] >> nth=1'); await pg.waitForTimeout(600);
@@ -152,18 +152,18 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(await vis('lobby'),'In der zweiten Lobby');
   await pg.click('#lobLeave'); await pg.waitForTimeout(250);
   await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(700);
-  ok(await vis('play'),'Nach dem Verlassen zurück auf dem Spiel-Bildschirm');
+  ok(await vis('lobby')&&(await txt('#lobBody')).includes('Du sitzt auf der Bank'),'Nach „Auf die Bank“ bleibt man in der Lobby');
   ok(await pg.evaluate(()=>__fake.DB.match_players.filter(p=>p.match_id===__fake.DB.matches.slice(-1)[0].id).length===1),
      'Nur noch der Host in der Lobby');
 
-  console.log('== Lobby abbrechen ==');
+  console.log('== Lobby schließen ==');
   await asUser(HOST);
   await pg.click('#pResume'); await pg.waitForTimeout(800);
-  await pg.click('#lobCancel'); await pg.waitForTimeout(250);
+  await pg.click('#lobClose'); await pg.waitForTimeout(250);
   await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(700);
-  ok(await vis('play'),'Nach dem Abbruch zurück');
-  ok(await pg.evaluate(()=>__fake.DB.matches.slice(-1)[0].state==='cancelled'),'Lobby ist abgebrochen');
-  ok(await pg.evaluate(()=>__fake.DB.matches.slice(-1)[0].join_code===null),'Code ist entwertet');
+  ok(await vis('play'),'Nach dem Schließen zurück');
+  ok(await pg.evaluate(()=>__fake.DB.matches.slice(-1)[0].state==='cancelled'),'Offenes Spiel ist abgebrochen');
+  ok(await pg.evaluate(()=>__fake.DB.lobbies.slice(-1)[0].state==='closed'&&__fake.DB.lobbies.slice(-1)[0].code===null),'Lobby zu, Code entwertet');
 
   console.log(errs.length?'\nFEHLER IM BROWSER:\n'+errs.join('\n'):'\nKeine Browser-Fehler');
   console.log(fails?'FEHLGESCHLAGEN: '+fails:'ALLE OK');
