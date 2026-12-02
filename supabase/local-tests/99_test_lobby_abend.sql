@@ -158,7 +158,6 @@ select gtst('Dani mit neuem Code', :'D', $$select join_lobby((select code from t
 -- Spiel, nächstes Spiel, wer gegangen ist, fällt raus
 select gtst('Start', :'H', $$select start_match((select v from tl where k='M1'))$$, 'ok');
 select gmsg('Spielende Cleo kann nicht gehen', :'C', $$select lobby_remove((select v from tl where k='L'))$$, 'Spielt gerade');
-select gmsg('Host-Wechsel: erst Spiel beenden', :'H', $$select lobby_set_host((select v from tl where k='L'),(select id from t3 where name='Basti'))$$, 'laufende Spiel');
 select gtst('Tor', :'H', $$select record_goal((select v from tl where k='M1'),1::smallint)$$, 'ok');
 select gtst('Tor', :'H', $$select record_goal((select v from tl where k='M1'),1::smallint)$$, 'ok');
 select gtst('Tor (Ende)', :'H', $$select record_goal((select v from tl where k='M1'),1::smallint)$$, 'ok');
@@ -167,7 +166,6 @@ select gtst('Cleo geht', :'C', $$select lobby_remove((select v from tl where k='
 select gtst('Cleo sieht die Lobby weiter (Statistik)', :'C', $$select lobby_view((select v from tl where k='L'))$$, 'ok');
 select gtxt('…aber nicht mehr als anwesend', :'C', $$select (select x->>'present' from jsonb_array_elements(lobby_view((select v from tl where k='L'))->'members') x where x->>'nickname'='Cleo')$$, 'false');
 select gtxt('my_lobby leer für Cleo', :'C', $$select coalesce(my_lobby()::text,'null')$$, 'null');
-select gmsg('Host kann nicht einfach gehen', :'H', $$select lobby_remove((select v from tl where k='L'))$$, 'übergibt');
 select gtst('Nächstes Spiel', :'H', $$select next_match((select v from tl where k='M1'))$$, 'ok');
 insert into tl select 'M2', id from matches where prev_match_id=(select v from tl where k='M1');
 select gnum('Cleo ist nicht mehr in der Aufstellung', 'super', $$select count(*) from match_players where match_id=(select v from tl where k='M2') and player_id=(select id from t3 where name='Cleo')$$, 0);

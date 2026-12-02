@@ -960,8 +960,9 @@ function pLobbyPoll(d){
   lobTimer = setTimeout(async ()=>{
     if(!L || $('#lobby').classList.contains('hidden')) return;
     try{
-      const before = L.state;
+      const before = L.state, hostBefore = L.lobby && L.lobby.host;
       await pLobbyLoad(L.id);
+      if(hostBefore && L.lobby && L.lobby.host !== hostBefore) pHostChanged(L.lobby);
       // Host: sobald es läuft, direkt ins Zählen
       if(pIsHost() && L.state === 'running'){ const id = L.id; L = null; pLobbyStop(); return pOpen(id) }
       // Mitspieler, der selbst zählt: beim Start direkt in die eigene Zählansicht
@@ -1125,10 +1126,21 @@ function renderLobby(){
       : '<button class="big" id="lobBack">Zurück</button>';
   }
   if(lob && lob.open){
-    if(lhost && L.state !== 'running' && lob.members.some(m=>m.present && m.kind === 'account' && m.player_id !== PL.me.id))
+    const cl = lob.claim, meAcc = PL.me && lob.members.some(m=>m.player_id === PL.me.id && m.present && m.kind === 'account');
+    if(cl){
+      const mine = PL.me && cl.by === PL.me.id;
+      h += '<div class="card todo"><h2>' + (mine ? 'Dein Antrag läuft' : esc(cl.nickname) + ' möchte Host werden') + '</h2>'
+        + (lhost ? '<p class="lead">Ohne Antwort wechselt die Rolle in ca. ' + cl.left + ' s.</p>'
+                   + '<div class="two"><button class="big primary" id="lobClaimOk">Übergeben</button><button class="big" id="lobClaimNo">Ablehnen</button></div>'
+          : mine ? '<p class="lead">In ca. ' + cl.left + ' s bist du Host, wenn niemand ablehnt.</p><button class="big" id="lobClaimBack">Zurückziehen</button>'
+          : '<p class="hint">Der Host kann ablehnen. Sonst wechselt die Rolle in ca. ' + cl.left + ' s.</p>') + '</div>';
+      if(mine) setTimeout(()=>{ if(L && L.lobby && L.lobby.claim) pLobbyPoll(0) }, (cl.left + 1) * 1000);
+    }
+    if(lhost && lob.members.some(m=>m.present && m.kind === 'account' && m.player_id !== PL.me.id))
       h += '<button class="big" id="lobHostTo">Host übergeben</button>';
+    if(!lhost && meAcc && !cl) h += '<button class="big" id="lobClaim">Host übernehmen</button>';
     if(lhost) h += '<button class="big danger" id="lobClose">Lobby schließen</button>';
-    else if(!(L.state === 'running' && pMyTeam())) h += '<button class="big" id="lobGone">Ich bin weg</button>';
+    if(!(L.state === 'running' && pMyTeam())) h += '<button class="big" id="lobGone">Ich bin weg</button>';
   } else if(lob) h += '<p class="hint center">Diese Lobby ist geschlossen.</p>';
   $('#lobBody').innerHTML = h;
 
@@ -1140,6 +1152,10 @@ function renderLobby(){
   on('lobHostTo', pLobHostTo);
   on('lobClose', ()=>pLobClose(L.lobby.id));
   on('lobGone', pLobGone);
+  on('lobClaim', pLobClaim);
+  on('lobClaimOk', ()=>pLobClaimAnswer(true));
+  on('lobClaimNo', ()=>pLobClaimAnswer(false));
+  on('lobClaimBack', ()=>pLobClaimAnswer(false));
   on('lobBack', async ()=>{
     if(!L.lobby && pIsHost() && ['finished','confirmed','disputed'].includes(L.state) && !L.next && !await pAskCloseLobby()) return;
     L = null; pLobbyStop(); go('play') });
@@ -1341,8 +1357,42 @@ async function pLobClose(lobbyId){
   toast('Lobby geschlossen'); $('#msummary').classList.add('hidden');
   if(P) pClose(); L = null; pLobbyStop(); go('play'); return true;
 }
+function pHostChanged(lob){
+  const m = lob.members.find(x=>x.player_id === lob.host);
+  toast(PL.me && lob.host === PL.me.id ? 'Du bist jetzt Host' : (m ? m.nickname : 'Jemand') + ' ist jetzt Host');
+}
+async function pLobClaim(lobbyId){
+  const id = typeof lobbyId === 'string' ? lobbyId : L.lobby.id;
+  if(!await ask('Der Host bekommt eine Nachricht und kann ablehnen. Antwortet er nicht, bist du nach 60 Sekunden Host – auch mitten im Spiel, dann zählst du weiter.',
+    {title:'Host übernehmen?', ok:'Beantragen'})) return;
+  try{ const {sb} = await pSb(); const r = await sb.rpc('lobby_claim', {p_lobby:id}); if(r.error) throw r.error;
+    toast('Beantragt – in 60 s bist du Host, wenn niemand ablehnt') }
+  catch(e){ return toast(errText(e, 'Nicht möglich')) }
+  if(L){ await pLobbyLoad(L.id).catch(()=>{}); if(!$('#mine').classList.contains('hidden')) renderMine(); else renderLobby() }
+}
+async function pLobClaimAnswer(ok, lobbyId){
+  const id = lobbyId || (L && L.lobby && L.lobby.id);
+  try{ const {sb} = await pSb(); const r = await sb.rpc('lobby_claim_answer', {p_lobby:id, p_ok:ok}); if(r.error) throw r.error;
+    toast(r.data === 'done' ? 'Host übergeben' : r.data === 'rejected' ? 'Abgelehnt – du bleibst Host' : r.data === 'withdrawn' ? 'Antrag zurückgezogen' : 'Schon erledigt') }
+  catch(e){ return toast(errText(e, 'Nicht möglich')) }
+  if(L && !$('#lobby').classList.contains('hidden')){ await pLobbyLoad(L.id).catch(()=>{}); renderLobby() }
+}
+/* Host zählt gerade: Antrag als Dialog; hat er die Rolle verloren, zur Lobby */
+let pClaimSeen = '';
+async function pHostLobbyCheck(lob){
+  if(!P || !lob || !PL.me) return;
+  if(lob.host !== PL.me.id){ pHostChanged(lob); const n = lob.current || P.id; pClose(); return pOpenLobby(n) }
+  const cl = lob.claim; if(!cl){ pClaimSeen = ''; return }
+  const key = cl.by + ':' + P.id; if(pClaimSeen === key) return; pClaimSeen = key;
+  const v = await dlg('<h3 class="dtitle">' + esc(cl.nickname) + ' möchte Host werden</h3><p class="dmsg">Ohne Antwort wechselt die Rolle in ca. ' + cl.left + ' s. Der neue Host zählt dann weiter.</p>',
+    [{t:'Ablehnen', v:'no', cls:'primary', primary:true}, {t:'Übergeben', v:'ok'}, {t:'Später', v:null, cancel:true}]);
+  if(v) await pLobClaimAnswer(v === 'ok', lob.id);
+}
+
 async function pLobGone(){
-  if(!await ask('Du bist dann nicht mehr in der Lobby und wirst nicht mehr eingesetzt. Mit dem Code kommst du jederzeit wieder rein.',
+  const lh = pLobHost();
+  if(!await ask((lh ? 'Die Host-Rolle geht an den, der am längsten in der Lobby ist. Ist niemand mehr da, schließt die Lobby. ' : '')
+      + 'Du bist dann nicht mehr in der Lobby und wirst nicht mehr eingesetzt. Mit dem Code kommst du jederzeit wieder rein.',
     {title:'Ich bin weg?', ok:'Ich bin weg'})) return;
   try{ const {sb} = await pSb(); const r = await sb.rpc('lobby_remove', {p_lobby:L.lobby.id}); if(r.error) throw r.error }
   catch(e){ return toast(errText(e, 'Nicht möglich')) }
@@ -1619,15 +1669,17 @@ function miTeamHtml(t, n, label, me){
 let hostTimer = 0;
 function pHostPoll(d){
   clearTimeout(hostTimer);
-  if(!P || P.off || !P.players.some(p=>p.kind === 'account' && p.player_id !== P.host)) return;
+  if(!P || P.off || (!P.lobby && !P.players.some(p=>p.kind === 'account' && p.player_id !== P.host))) return;
   rtWatch(['match:' + P.id, P.lobby && 'lobby:' + P.lobby]);
   hostTimer = setTimeout(async ()=>{
     if(!P || $('#match').classList.contains('hidden')) return;
     if(!pFlushing && !pQueued()) try{
       const {sb} = await pSb(); const id = P.id;
-      const [st, mp, mm] = await Promise.all([sb.rpc('match_state', {p_match:id}),
+      const [st, mp, mm, lv] = await Promise.all([sb.rpc('match_state', {p_match:id}),
         sb.from('match_players').select('player_id,position,device').eq('match_id', id),
-        sb.from('matches').select('state,end_req,end_req_by,end_req_at').eq('id', id).maybeSingle()]);
+        sb.from('matches').select('state,end_req,end_req_by,end_req_at').eq('id', id).maybeSingle(),
+        P.lobby ? sb.rpc('lobby_view', {p_lobby:P.lobby}) : Promise.resolve({data:null})]);
+      if(P && P.id === id && lv.data && lv.data.host && PL.me && lv.data.host !== PL.me.id){ pHostLobbyCheck(lv.data); return }
       if(P && P.id === id && !mm.error && (!mm.data || mm.data.state === 'cancelled')){
         toast(mm.data ? 'Das Spiel wurde abgebrochen' : 'Das Spiel wurde gelöscht'); return pClose();
       }
@@ -1638,6 +1690,7 @@ function pHostPoll(d){
         (mp.data||[]).forEach(x=>{ const p = P.players.find(y=>y.player_id === x.player_id); if(p){ p.position = x.position; p.device = x.device } });
         renderMatch(); pLoadLast();
         if(!was && P.st.match_done) pSummary();
+        else if(lv.data && lv.data.claim) pHostLobbyCheck(lv.data);
         else pReqPrompt(P);
       }
     }catch(e){ /* kein Netz: nächster Versuch */ }
@@ -1664,6 +1717,7 @@ function miPoll(d){
     if(!L || $('#mine').classList.contains('hidden')) return;
     try{
       await pLobbyLoad(L.id); miNet = true;
+      if(L.state === 'running' && pIsHost()){ wake(false); miStop(); toast('Du bist jetzt Host'); const n = L.id; L = null; return pOpen(n) }
       if(L.state !== 'running' || !pMyDevice()){ wake(false); miStop(); return pOpenLobby(L.id) }
     }catch(e){ if(e && e.gone){ wake(false); return pGoneExit() } miNet = false }
     renderMine(); pReqPrompt(L); miPoll();
@@ -1702,6 +1756,7 @@ function renderMine(){
   $('#miFoot').innerHTML = '<button id="miUndo"' + dis + '>' + icon('undo') + '<small>Rückgängig</small></button>'
     + (pos ? '<button id="miSwap"' + dis + '>' + icon('swap') + '<small>' + swapT + '</small></button>' : '')
     + (full ? '<button id="miOwn"' + dis + '>Eigentor<small>vom Gegner</small></button>' : '')
+    + (L.lobby && L.lobby.open && L.lobby.host !== PL.me.id && !L.lobby.claim ? '<button id="miClaim"' + dis + '>' + icon('swap') + '<small>Host werden</small></button>' : '')
     + '<button id="miEnd"' + (on ? '' : ' disabled') + '>' + icon('stop') + '<small>Abbruch</small></button>';
   const rq = pReq(L);
   if(rq && on && !miBusy) $('#miSync').textContent = rq.mine ? 'Abbruch beantragt – wartet auf die Gegenseite' : rq.who + ' möchte abbrechen';
@@ -1744,6 +1799,7 @@ $('#miFoot').addEventListener('click', async e=>{
     return pEndRequest(L.id, 'cancel', L);
   }
   if(b.id === 'miUndo') miSend(sb=>sb.rpc('undo_goal', {p_match:L.id}));
+  if(b.id === 'miClaim' && L.lobby) pLobClaim(L.lobby.id);
   else if(b.id === 'miSwap') miSend(sb=>sb.rpc('swap_positions', {p_match:L.id, p_team:miTeam()}));
   else if(b.id === 'miOwn'){
     const opp = L.players.filter(p=>p.team !== miTeam());
