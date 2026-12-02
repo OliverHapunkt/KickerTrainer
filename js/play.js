@@ -648,12 +648,28 @@ async function pSummary(){
   let foot = '<button class="big primary" id="msumDone">Fertig</button>';
   if(P.off) foot = '<button class="big" id="msumFix">Letztes Tor zurücknehmen</button>' + foot;
   else if(left > 0) foot = '<button class="big" id="msumFix">Ergebnis korrigieren</button>' + foot;
+  const canNext = !P.off && P.host === (PL.me && PL.me.id) && ['finished','confirmed','disputed'].includes(P.state);
+  if(canNext) foot = '<button class="big primary" id="msumNext">Nächstes Spiel</button>' + foot.replace('class="big primary" id="msumDone"','class="big" id="msumDone"');
   $('#msumBody').innerHTML = '<div class="sumscroll">' + h + '</div>'
     + '<div class="sumfoot">' + foot + '</div>';
   $('#msummary').classList.remove('hidden');
   $('#msumDone').onclick = ()=>{ $('#msummary').classList.add('hidden'); pClose() };
+  if(canNext) $('#msumNext').onclick = ()=>pNext(P.id);
   const fx = $('#msumFix');
   if(fx) fx.onclick = P.off ? ()=>{ $('#msummary').classList.add('hidden'); offUndo() } : pReopen;
+}
+
+/* Nächstes Spiel in derselben Lobby: gleiche Aufstellung, Regeln und Tisch */
+async function pNext(id){
+  try{
+    const {sb} = await pSb();
+    const {data, error} = await sb.rpc('next_match', {p_prev:id});
+    if(error) throw error;
+    $('#msummary').classList.add('hidden');
+    if(P) pClose();
+    L = null; pLobbyStop();
+    await pOpenLobby(data.id);
+  }catch(e){ toast(errText(e, 'Nächstes Spiel nicht angelegt')) }
 }
 
 function pClose(){
@@ -801,6 +817,9 @@ async function pLobbyLoad(id){
       sb.from('match_confirmations').select('player_id,rev,decision,comment,at').eq('match_id', id)]);
     L.sets = ss.data || [];
     L.confs = (cc.data || []).filter(c=>c.rev === L.rev);
+    // Gibt es schon ein nächstes Spiel in dieser Lobby?
+    const nx = await sb.rpc('successor_of', {p_match:id});
+    L.next = nx.error ? null : (nx.data || null);
   }
   return L;
 }
@@ -864,10 +883,13 @@ function pLobbyPoll(){
       if(pIsHost() && L.state === 'running'){ const id = L.id; L = null; pLobbyStop(); return pOpen(id) }
       // Mitspieler, der selbst zählt: beim Start direkt in die eigene Zählansicht
       if(L.state === 'running' && before === 'lobby' && pMyDevice()){ pLobbyStop(); return pMineOpen(L.id) }
+      // Die Lobby bleibt bestehen: Hat der Host das nächste Spiel angelegt, geht es für alle dorthin.
+      // Wer noch etwas bestätigen soll, bleibt, bis er das erledigt hat.
+      if(!pIsHost() && L.next && !pCanConfirm()){ const n = L.next; pLobbyStop(); L = null; toast('Nächstes Spiel'); return pOpenLobby(n) }
       if(L.state !== before || true) renderLobby();
     }catch(e){ if(e && e.gone) return pGoneExit() /* sonst offline: beim nächsten Durchgang erneut */ }
     pLobbyPoll();
-  }, L.state === 'lobby' ? 3000 : L.state === 'running' && !pIsHost() ? 4000 : 15000);
+  }, L.state === 'lobby' ? 3000 : L.state === 'running' && !pIsHost() ? 4000 : !pIsHost() && !L.next ? 5000 : 15000);
 }
 
 function renderLobby(){
@@ -983,6 +1005,12 @@ function renderLobby(){
       h += '<button class="big" id="lobLeave">Spiel verlassen</button>';
     }
   } else {
+    if(['finished','confirmed','disputed'].includes(L.state) && pMyTeam()){
+      if(L.next) h += '<button class="big primary" id="lobGoNext">Zur neuen Lobby</button>'
+        + '<p class="hint">Die Lobby geht weiter: Das nächste Spiel steht schon bereit.</p>';
+      else if(pIsHost()) h += '<button class="big primary" id="lobNext">Nächstes Spiel</button>'
+        + '<p class="hint">Gleiche Spieler, Teams, Regeln und Tisch. In der neuen Lobby tauschst du Plätze.</p>';
+    }
     if(pIsHost() && ['finished','confirmed','disputed'].includes(L.state)){
       const left = pFixLeft();
       if(left > 0){
@@ -1009,6 +1037,8 @@ function renderLobby(){
   on('lobOk', ()=>pConfirm('ok'));
   on('lobNo', ()=>pConfirm('reject'));
   on('lobFix', pReopen);
+  on('lobNext', ()=>pNext(L.id));
+  on('lobGoNext', ()=>{ const n = L.next; pLobbyStop(); L = null; pOpenLobby(n) });
   on('lobRules', pEditRulesLobby);
   on('lobCount', ()=>pMineOpen(L.id));
   on('lobAbort', ()=>pEndRequest(L.id, 'cancel', L));

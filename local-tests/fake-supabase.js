@@ -355,6 +355,27 @@
         position:(a.p_detail==='full'&&a.p_mode==='double')?'off':null,is_host:true});
       persist(); return res(m);
     },
+    next_match: a => {
+      const me = DB.players.find(p=>p.user_id===UID());
+      const p = DB.matches.find(x=>x.id===a.p_prev);
+      if(!p) return res(null,{message:'Spiel nicht gefunden',code:'P0001'});
+      if(!me || p.host_id!==me.id) return res(null,{message:'Nur der Host startet das nächste Spiel',code:'42501'});
+      if(!['finished','confirmed','disputed'].includes(p.state)) return res(null,{message:'Das Spiel ist noch nicht beendet',code:'P0001'});
+      let m = DB.matches.find(x=>x.prev_match_id===p.id && x.state!=='cancelled');
+      if(m) return res(m);
+      m = Object.assign({}, p, {id:uid(), state:'lobby', join_code:String(Math.floor(Math.random()*1e6)).padStart(6,'0'),
+        created_at:new Date().toISOString(), finished_at:null, started_at:null, rev:1, rated:false,
+        end_req:null,end_req_by:null,end_req_at:null, prev_match_id:p.id});
+      DB.matches.push(m);
+      DB.match_players.filter(x=>x.match_id===p.id).forEach(x=>DB.match_players.push(Object.assign({},x,{match_id:m.id})));
+      persist(); return res(m);
+    },
+    successor_of: a => {
+      const me = DB.players.find(p=>p.user_id===UID());
+      const m = DB.matches.find(x=>x.prev_match_id===a.p_match && ['lobby','running'].includes(x.state)
+        && me && DB.match_players.some(y=>y.match_id===x.id && y.player_id===me.id));
+      return res(m ? m.id : null);
+    },
     join_match_by_code: a => {
       const me = DB.players.find(p=>p.user_id===UID());
       if(!me) return res(null,{message:'Zum Mitspielen wird erst ein Nickname benötigt',code:'P0001'});
