@@ -115,7 +115,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(sum.includes('2 : 0'),'Satzergebnis 2:0');
   ok(sum.includes('Torschützen'),'Torschützen aufgeführt');
   ok(sum.includes('Tore je Position'),'Tore je Position aufgeführt');
-  await pg.click('#msumDone'); await pg.waitForTimeout(500);
+  await pg.click('#msumDone'); await pg.waitForTimeout(250); if(await pg.$('.dlg .dtitle:has-text("Lobby schließen")')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) } await pg.waitForTimeout(500);
   ok(await vis('play'),'Zurück auf dem Spiel-Bildschirm');
   ok((await txt('#playBody')).includes('Letzte Spiele'),'Spiel steht in der Liste');
 

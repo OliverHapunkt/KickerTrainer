@@ -85,7 +85,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#pStart'); await pg.waitForTimeout(600);
   for(let i=0;i<3;i++){ await pg.click('#mArea .ptile >> nth=0'); await pg.waitForTimeout(250) }
   await pg.waitForTimeout(500);
-  await pg.click('#msumDone'); await pg.waitForTimeout(600);
+  await pg.click('#msumDone'); await pg.waitForTimeout(250); if(await pg.$('.dlg .dtitle:has-text("Lobby schließen")')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) } await pg.waitForTimeout(600);
   ok((await txt('#pRecent')).includes('Letzte Spiele'),'Spiel in „Letzte Spiele“');
   await pg.click('#pRecent .mrow >> nth=0'); await pg.waitForTimeout(700);
   ok(await pg.isVisible('#lobDel'),'Knopf „Spiel löschen“');
@@ -162,7 +162,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#lobStart'); await pg.waitForTimeout(900);
   for(let i=0;i<3;i++){ await pg.click('#mArea .ptile >> nth=0'); await pg.waitForTimeout(300) }
   await pg.waitForTimeout(600);
-  await pg.click('#msumDone'); await pg.waitForTimeout(500);
+  await pg.click('#msumDone'); await pg.waitForTimeout(250); if(await pg.$('.dlg .dtitle:has-text("Lobby schließen")')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) } await pg.waitForTimeout(500);
   const gid=await DB(()=>__fake.DB.matches.slice(-1)[0].id);
   await asUser(B);
   await pg.click('#pTodo [data-conf]'); await pg.waitForTimeout(800);

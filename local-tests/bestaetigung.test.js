@@ -79,7 +79,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(await pg.isVisible('#msumFix'),'Host kann aus der Auswertung heraus korrigieren');
   ok(await dbState()==='finished','Zustand ist beendet, nicht bestätigt');
   ok(await dbRev()===1,'rev ist 1');
-  await pg.click('#msumDone'); await pg.waitForTimeout(600);
+  await pg.click('#msumDone'); await pg.waitForTimeout(250); if(await pg.$('.dlg .dtitle:has-text("Lobby schließen")')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) } await pg.waitForTimeout(600);
   ok(!(await pg.$('#pTodo .card')),'Der Host hat selbst nichts zu bestätigen');
 
   console.log('== Mitspieler widerspricht ==');
@@ -131,7 +131,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(await vis('msummary'),'Auswertung der neuen Fassung');
   ok((await txt('#msumBody')).includes('wartet auf Bestätigung'),'Wieder offen – die alte Bestätigung verfällt');
   ok(await dbState()==='finished','Zustand beendet');
-  await pg.click('#msumDone'); await pg.waitForTimeout(600);
+  await pg.click('#msumDone'); await pg.waitForTimeout(250); if(await pg.$('.dlg .dtitle:has-text("Lobby schließen")')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) } await pg.waitForTimeout(600);
 
   console.log('== Mitspieler bestätigt die neue Fassung ==');
   await asUser(MIT);
@@ -144,7 +144,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await dlgOk();
   ok(await dbState()==='confirmed','Spiel ist bestätigt');
   ok((await txt('#lobBody')).includes('Du hast bestätigt'),'Eigene Zustimmung wird gezeigt');
-  await pg.click('#lobBack'); await pg.waitForTimeout(700);
+  await pg.click('#lobBack'); await pg.waitForTimeout(250); if(await pg.$('.dlg .dtitle:has-text("Lobby schließen")')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) } await pg.waitForTimeout(700);
   ok(!(await pg.$('#pTodo .card')),'Die Aufforderung ist weg');
   ok((await txt('#pRecent')).includes('bestätigt'),'Die Liste zeigt „bestätigt“');
 
@@ -157,7 +157,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok((await txt('#lobBody')).includes('endgültig'),'Das wird auch gesagt');
 
   console.log('== Host und Gäste: zählt sofort ==');
-  await pg.click('#lobBack'); await pg.waitForTimeout(700);
+  await pg.click('#lobBack'); await pg.waitForTimeout(250); if(await pg.$('.dlg .dtitle:has-text("Lobby schließen")')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) } await pg.waitForTimeout(700);
   // Der Kontowechsel setzt die gespeicherten Einstellungen zurück – neu wählen
   await pg.click('#pcMode button:has-text("Einzel")'); await pg.waitForTimeout(150);
   await pg.click('#pcDetail button:has-text("Einfach")'); await pg.waitForTimeout(150);

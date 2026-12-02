@@ -669,11 +669,14 @@ async function pSummary(){
   if(P.off) foot = '<button class="big" id="msumFix">Letztes Tor zurücknehmen</button>' + foot;
   else if(left > 0) foot = '<button class="big" id="msumFix">Ergebnis korrigieren</button>' + foot;
   const canNext = !P.off && P.host === (PL.me && PL.me.id) && ['finished','confirmed','disputed'].includes(P.state);
-  if(canNext) foot = '<button class="big primary" id="msumNext">Nächstes Spiel</button>' + foot.replace('class="big primary" id="msumDone"','class="big" id="msumDone"');
+  if(canNext) foot = '<button class="big primary" id="msumNext">Zurück zur Lobby</button>'
+    + foot.replace('<button class="big primary" id="msumDone">Fertig</button>','<button class="big danger" id="msumDone">Lobby schließen</button>');
   $('#msumBody').innerHTML = '<div class="sumscroll">' + h + '</div>'
     + '<div class="sumfoot">' + foot + '</div>';
   $('#msummary').classList.remove('hidden');
-  $('#msumDone').onclick = ()=>{ $('#msummary').classList.add('hidden'); pClose() };
+  $('#msumDone').onclick = async ()=>{
+    if(canNext && !await pAskCloseLobby()) return;
+    $('#msummary').classList.add('hidden'); pClose() };
   if(canNext) $('#msumNext').onclick = ()=>pNext(P.id);
   const fx = $('#msumFix');
   if(fx) fx.onclick = P.off ? ()=>{ $('#msummary').classList.add('hidden'); offUndo() } : pReopen;
@@ -1028,7 +1031,7 @@ function renderLobby(){
     if(['finished','confirmed','disputed'].includes(L.state) && pMyTeam()){
       if(L.next) h += '<button class="big primary" id="lobGoNext">Zur neuen Lobby</button>'
         + '<p class="hint">Die Lobby geht weiter: Das nächste Spiel steht schon bereit.</p>';
-      else if(pIsHost()) h += '<button class="big primary" id="lobNext">Nächstes Spiel</button>'
+      else if(pIsHost()) h += '<button class="big primary" id="lobNext">Zurück zur Lobby</button>'
         + '<p class="hint">Gleiche Spieler, Teams, Regeln und Tisch. In der neuen Lobby tauschst du Plätze.</p>';
     }
     if(pIsHost() && ['finished','confirmed','disputed'].includes(L.state)){
@@ -1045,7 +1048,9 @@ function renderLobby(){
       if(L.state === 'running' && !host) h += '<button class="big" id="lobAbort">Abbruch beantragen</button>';
       if(['finished','confirmed','disputed'].includes(L.state)) h += '<button class="big danger" id="lobDel">Spiel löschen</button>';
     }
-    h += '<button class="big" id="lobBack">Zurück</button>';
+    h += pIsHost() && ['finished','confirmed','disputed'].includes(L.state) && !L.next
+      ? '<button class="big danger" id="lobBack">Lobby schließen</button>'
+      : '<button class="big" id="lobBack">Zurück</button>';
   }
   $('#lobBody').innerHTML = h;
 
@@ -1053,7 +1058,9 @@ function renderLobby(){
   on('lobStart', pStartMatch);
   on('lobCancel', pCancelLobby);
   on('lobLeave', pLeaveMatch);
-  on('lobBack', ()=>{ L = null; pLobbyStop(); go('play') });
+  on('lobBack', async ()=>{
+    if(pIsHost() && ['finished','confirmed','disputed'].includes(L.state) && !L.next && !await pAskCloseLobby()) return;
+    L = null; pLobbyStop(); go('play') });
   on('lobOk', ()=>pConfirm('ok'));
   on('lobNo', ()=>pConfirm('reject'));
   on('lobFix', pReopen);
@@ -1145,10 +1152,15 @@ async function pStartMatch(){
   finally{ pBusy = false }
 }
 
+/* Warnung vor dem Schließen nach einem Lobby-Spiel */
+function pAskCloseLobby(){
+  return ask('Danach geht es mit diesen Spielern nicht mehr weiter. Für ein neues Spiel legst du eine neue Lobby an, alle müssen dann neu beitreten. Das Ergebnis bleibt erhalten.',
+    {title:'Lobby schließen?', ok:'Lobby schließen', cancel:'Zurück', danger:true});
+}
 async function pCancelLobby(){
   if(!L) return;
   if(!await ask('Die Lobby wird geschlossen, der Code gilt nicht mehr. Beigetretene Mitspieler sind wieder raus.',
-    {title:'Lobby abbrechen?', ok:'Abbrechen', danger:true})) return;
+    {title:'Lobby schließen?', ok:'Lobby schließen', cancel:'Zurück', danger:true})) return;
   try{ const {sb} = await pSb(); const r = await sb.rpc('request_end', {p_match:L.id, p_kind:'cancel'}); if(r.error) throw r.error }
   catch(e){ toast(errText(e, 'Nicht möglich')); return }
   L = null; pLobbyStop(); go('play');

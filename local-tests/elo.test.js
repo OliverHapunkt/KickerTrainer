@@ -56,7 +56,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
     await pg.click('#pStart'); await pg.waitForTimeout(500);
     for(let i=0;i<3;i++){ await pg.click('#mArea [data-team="'+team+'"] >> nth=0'); await pg.waitForTimeout(350) }
     await pg.waitForSelector('#msumDone',{state:'visible',timeout:5000}); await pg.waitForTimeout(200);
-    await pg.click('#msumDone'); await pg.waitForTimeout(500);
+    await pg.click('#msumDone'); await pg.waitForTimeout(250); if(await pg.$('.dlg .dtitle:has-text("Lobby schließen")')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) } await pg.waitForTimeout(500);
   };
   const tab=async(id)=>{ await pg.click('#tabbar [data-tab="'+id+'"]'); await pg.waitForTimeout(700) };
 
@@ -84,7 +84,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(!sum.includes('Deine Wertung'),'…aber keine Elo-Änderung');
   ok(sum.includes('Zählt nicht für die Wertung'),'Auswertung erklärt, warum nicht');
   ok((await myElo('single'))===null,'Keine Wertung entstanden');
-  await pg.click('#msumDone'); await pg.waitForTimeout(500);
+  await pg.click('#msumDone'); await pg.waitForTimeout(250); if(await pg.$('.dlg .dtitle:has-text("Lobby schließen")')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) } await pg.waitForTimeout(500);
 
   console.log('== Konto gegen Konto: zählt nach Bestätigung ==');
   await pg.click('#pcInvite button:has-text("Per Code")'); await pg.waitForTimeout(250);
@@ -101,7 +101,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.waitForSelector('#msumDone',{state:'visible',timeout:5000}); await pg.waitForTimeout(400);
   sum=(await txt('#msumBody')).replace(/\s+/g,' ');
   ok(sum.includes('wartet auf Bestätigung')&&!sum.includes('Deine Wertung'),'Vor der Bestätigung: noch kein Elo');
-  await pg.click('#msumDone'); await pg.waitForTimeout(500);
+  await pg.click('#msumDone'); await pg.waitForTimeout(250); if(await pg.$('.dlg .dtitle:has-text("Lobby schließen")')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) } await pg.waitForTimeout(500);
   await asUser(BB);
   await pg.waitForSelector('#pTodo .card',{timeout:5000});
   await pg.click('#pTodo [data-conf]'); await pg.waitForTimeout(900);

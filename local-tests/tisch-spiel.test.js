@@ -79,7 +79,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await net(false);
   await pg.click('#pStart'); await pg.waitForTimeout(500);
   await tap(0); await tap(0); await tap(0); await pg.waitForTimeout(300);
-  await pg.click('#msumDone'); await pg.waitForTimeout(400);
+  await pg.click('#msumDone'); await pg.waitForTimeout(250); if(await pg.$('.dlg .dtitle:has-text("Lobby schließen")')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) } await pg.waitForTimeout(400);
   ok((await DBm()).length===1,'Offline: Server kennt das Spiel noch nicht');
   await net(true); await pg.waitForTimeout(1500);
   const ms=await DBm();
