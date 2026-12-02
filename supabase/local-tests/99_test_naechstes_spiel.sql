@@ -121,7 +121,7 @@ select gtst('Ohne Anmeldung gesperrt', null, $$select next_match('11111111-0000-
 select gtst('Host legt Folgespiel an', :'H', $$select next_match('11111111-0000-4000-8000-000000000001')$$, 'ok');
 select gnum('Genau ein Folgespiel', 'super', $$select count(*) from matches where prev_match_id='11111111-0000-4000-8000-000000000001'$$, 1);
 select gtxt('Folgespiel ist Lobby', 'super', $$select state from matches where prev_match_id='11111111-0000-4000-8000-000000000001'$$, 'lobby');
-select gnum('Folgespiel hat Code', 'super', $$select count(*) from matches where prev_match_id='11111111-0000-4000-8000-000000000001' and join_code is not null$$, 1);
+select gnum('Folgespiel hängt an einer Lobby mit Code', 'super', $$select count(*) from matches m join lobbies l on l.id=m.lobby_id where m.prev_match_id='11111111-0000-4000-8000-000000000001' and l.code is not null$$, 1);
 select gnum('Regeln übernommen', 'super', $$select count(*) from matches where prev_match_id='11111111-0000-4000-8000-000000000001' and win_by=2 and goal_cap=8 and goals_per_set=5 and sets_to_win=1 and category='casual' and tbl='leonhart'$$, 1);
 select gnum('Aufstellung übernommen', 'super', $$select count(*) from match_players where match_id=(select id from matches where prev_match_id='11111111-0000-4000-8000-000000000001')$$, 2);
 select gnum('Teams gleich', 'super', $$select count(*) from match_players a join match_players b on a.player_id=b.player_id and a.team=b.team where a.match_id='11111111-0000-4000-8000-000000000001' and b.match_id=(select id from matches where prev_match_id='11111111-0000-4000-8000-000000000001')$$, 2);
@@ -136,8 +136,8 @@ select gnum('Cleo (nicht dabei) findet nichts', :'C', $$select count(*) from (se
 -- Platz tauschen in der neuen Lobby: Basti raus, Cleo rein per Code
 select gtst('Host entfernt Basti', :'H', $$delete from match_players where match_id=(select id from matches where prev_match_id='11111111-0000-4000-8000-000000000001') and player_id=(select id from t3 where name='Basti')$$, 'ok');
 select gnum('Basti findet nach Entfernen nichts mehr', :'B', $$select count(*) from (select successor_of('11111111-0000-4000-8000-000000000001') s) x where s is not null$$, 0);
-insert into t3c select 'code', join_code from matches where prev_match_id='11111111-0000-4000-8000-000000000001';
-select gtst('Cleo tritt per Code bei', :'C', $$select join_match_by_code((select code from t3c where name='code'))$$, 'ok');
+insert into t3c select 'code', l.code from matches m join lobbies l on l.id=m.lobby_id where m.prev_match_id='11111111-0000-4000-8000-000000000001';
+select gtst('Cleo tritt per Code bei', :'C', $$select join_lobby((select code from t3c where name='code'))$$, 'ok');
 select gnum('Cleo findet das Folgespiel', :'C', $$select count(*) from matches where id = successor_of('11111111-0000-4000-8000-000000000001')$$, 1);
 
 -- Kette: Folgespiel beendet, daraus das nächste
