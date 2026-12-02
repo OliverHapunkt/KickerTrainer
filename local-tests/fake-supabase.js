@@ -14,13 +14,16 @@
   catch(e){ DB = JSON.parse(JSON.stringify(EMPTY)); seq = 0 }
   for(const k of Object.keys(EMPTY)) if(!DB[k]) DB[k] = [];
   DB.lobbies = DB.lobbies || []; DB.lobby_members = DB.lobby_members || [];
-  function persist(){ try{ localStorage.setItem('__fakedb', JSON.stringify({db:DB, seq})) }catch(e){} }
+  const RTCH = [];
+  function rtEmit(){ if(!(window.__fake&&window.__fake.rt)) return; setTimeout(()=>RTCH.slice().forEach(c=>c.h&&c.h({event:'chg'})),30) }
+  function persist(){ rtEmit(); try{ localStorage.setItem('__fakedb', JSON.stringify({db:DB, seq})) }catch(e){} }
   const uid = () => { seq++; persist(); return 'id-' + seq };
   // Konto bei JEDEM Zugriff frisch lesen, nicht einmal beim Laden: Im Test werden
   // die Startskripte in fester Reihenfolge ausgeführt, und das Konto wird danach gesetzt.
   const UID = () => { try{ return localStorage.getItem('__fakeuid') ||
     '11111111-0000-4000-8000-000000000001' }catch(e){ return '11111111-0000-4000-8000-000000000001' } };
   window.__fake = {get DB(){return DB}, offline:false, calls:[], persist, recompute:()=>{recompute();persist()},
+    rt:false, channels:RTCH, emit:rtEmit, drop(){ RTCH.forEach(c=>c.cb&&c.cb('CLOSED')) },
     setUid(u){ try{ localStorage.setItem('__fakeuid', u) }catch(e){} },
     reset(){ DB = JSON.parse(JSON.stringify(EMPTY)); DB.lobbies=[]; DB.lobby_members=[]; seq = 0; persist() }};
 
@@ -690,6 +693,12 @@
   const ME = () => { let e=null; try{ e=localStorage.getItem('__fakeemail') }catch(x){}
     return {id:UID(), email:e||UID().slice(0,4)+'@example.org'} };
   window.supabase = {createClient(){ return {
+    realtime:{ setAuth:async()=>{} },
+    channel(topic){ const c = {topic, h:null,
+        on(type, f, cb){ c.h = cb; return c },
+        subscribe(cb){ c.cb = cb; RTCH.push(c); setTimeout(()=>cb && cb(window.__fake.rt ? 'SUBSCRIBED' : 'CHANNEL_ERROR'), 20); return c } };
+      return c },
+    removeChannel(c){ const i = RTCH.indexOf(c); if(i >= 0) RTCH.splice(i, 1) },
     auth:{
       getSession:()=>Promise.resolve(res({session:{access_token:'fake|'+UID()+'|'+ME().email,user:ME()}})),
       onAuthStateChange(){}, signOut(){return Promise.resolve(res(null))},

@@ -913,10 +913,49 @@ async function pOpenLobby(id){
   }catch(e){ toast(e && e.gone ? 'Das Spiel wurde gelöscht' : errText(e, 'Lobby konnte nicht geöffnet werden')) }
 }
 
+/* ---------- Realtime als Türklingel ----------
+   Die Datenbank schickt bei jeder Änderung an Spiel oder Lobby ein leeres „chg“ an den privaten Kanal
+   match:<id> bzw. lobby:<id>. Dann wird sofort nachgeladen. Steht die Verbindung, fragt die App nur noch
+   alle 20 s nach (Sicherheitsnetz); fällt sie aus, wieder im alten Takt. */
+const RT = {ch:{}, ok:{}, key:'', live:false};
+async function rtWatch(topics){
+  topics = topics.filter(Boolean);
+  const key = topics.join(',');
+  if(RT.key === key) return;
+  RT.key = key; RT.live = false;
+  let sb; try{ ({sb} = await pSb()) }catch(e){ return }
+  if(!sb || !sb.channel || RT.key !== key) return;
+  for(const t of Object.keys(RT.ch)) if(!topics.includes(t)){ try{ sb.removeChannel(RT.ch[t]) }catch(e){} delete RT.ch[t]; delete RT.ok[t] }
+  try{ if(sb.realtime && sb.realtime.setAuth) await sb.realtime.setAuth() }catch(e){}
+  const upd = ()=>{ RT.live = RT.key === key && topics.every(t=>RT.ok[t]) };
+  for(const t of topics) if(!RT.ch[t]){
+    try{
+      const c = sb.channel(t, {config:{private:true}});
+      c.on('broadcast', {event:'chg'}, ()=>rtNudge());
+      c.subscribe(st=>{ RT.ok[t] = st === 'SUBSCRIBED'; upd(); if(st === 'SUBSCRIBED') rtNudge() });
+      RT.ch[t] = c;
+    }catch(e){}
+  }
+  upd();
+}
+let rtT = 0;
+function rtNudge(){
+  clearTimeout(rtT);
+  rtT = setTimeout(()=>{
+    if(L && !$('#lobby').classList.contains('hidden')) pLobbyPoll(0);
+    else if(L && !$('#mine').classList.contains('hidden')) miPoll(0);
+    else if(P && !$('#match').classList.contains('hidden')) pHostPoll(0);
+  }, 150);
+}
+function rtSlow(ms){ return RT.live ? 20000 : ms }
+// iPad aus dem Standby: sofort nachsehen, die Verbindung baut sich im Hintergrund neu auf
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState === 'visible') rtNudge() });
+
 function pLobbyStop(){ clearTimeout(lobTimer); lobTimer = 0 }
-function pLobbyPoll(){
+function pLobbyPoll(d){
   pLobbyStop();
   if(!L || $('#lobby').classList.contains('hidden')) return;
+  rtWatch(['match:' + L.id, L.lobby && 'lobby:' + L.lobby.id]);
   lobTimer = setTimeout(async ()=>{
     if(!L || $('#lobby').classList.contains('hidden')) return;
     try{
@@ -935,7 +974,7 @@ function pLobbyPoll(){
       if(L.state !== before || true) renderLobby();
     }catch(e){ if(e && e.gone) return pGoneExit() /* sonst offline: beim nächsten Durchgang erneut */ }
     pLobbyPoll();
-  }, L.state === 'lobby' ? 3000 : L.state === 'running' && !pIsHost() ? 4000 : !pIsHost() && !L.next ? 5000 : 15000);
+  }, d != null ? d : rtSlow(L.state === 'lobby' ? 3000 : L.state === 'running' && !pIsHost() ? 4000 : !pIsHost() && !L.next ? 5000 : 15000));
 }
 
 function renderLobby(){
@@ -1577,9 +1616,10 @@ function miTeamHtml(t, n, label, me){
 /* Host: Andere zählen mit → regelmäßig den Stand vom Server holen. Nur wenn nichts
    aussteht, sonst überschriebe die Antwort die eigene Vorhersage. */
 let hostTimer = 0;
-function pHostPoll(){
+function pHostPoll(d){
   clearTimeout(hostTimer);
   if(!P || P.off || !P.players.some(p=>p.kind === 'account' && p.player_id !== P.host)) return;
+  rtWatch(['match:' + P.id, P.lobby && 'lobby:' + P.lobby]);
   hostTimer = setTimeout(async ()=>{
     if(!P || $('#match').classList.contains('hidden')) return;
     if(!pFlushing && !pQueued()) try{
@@ -1601,7 +1641,7 @@ function pHostPoll(){
       }
     }catch(e){ /* kein Netz: nächster Versuch */ }
     pHostPoll();
-  }, 3000);
+  }, d != null ? d : rtSlow(3000));
 }
 
 /* ---------- Zählansicht „eigenes Handy“ ---------- */
@@ -1616,8 +1656,9 @@ async function pMineOpen(id){
   }catch(e){ toast(errText(e, 'Spiel konnte nicht geöffnet werden')) }
 }
 function miStop(){ clearTimeout(miTimer); miTimer = 0 }
-function miPoll(){
+function miPoll(d){
   miStop();
+  if(L) rtWatch(['match:' + L.id, L.lobby && 'lobby:' + L.lobby.id]);
   miTimer = setTimeout(async ()=>{
     if(!L || $('#mine').classList.contains('hidden')) return;
     try{
@@ -1625,7 +1666,7 @@ function miPoll(){
       if(L.state !== 'running' || !pMyDevice()){ wake(false); miStop(); return pOpenLobby(L.id) }
     }catch(e){ if(e && e.gone){ wake(false); return pGoneExit() } miNet = false }
     renderMine(); pReqPrompt(L); miPoll();
-  }, 2500);
+  }, d != null ? d : rtSlow(2500));
 }
 function miOnline(){ return miNet && navigator.onLine }
 function renderMine(){
