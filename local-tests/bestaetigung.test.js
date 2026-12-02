@@ -62,7 +62,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await asUser(MIT);
   await setNick('Basti');
   await pg.click('#pJoinBtn'); await pg.waitForTimeout(250);
-  await pg.fill('.dlg .dinput',code); await dlgOk();
+  await pg.evaluate(c=>{for(const d of String(c))document.querySelector('.kp [data-k="'+d+'"]').click()},code); await pg.waitForTimeout(900);
   ok(await vis('lobby'),'Mitspieler ist beigetreten');
 
   await asUser(HOST);

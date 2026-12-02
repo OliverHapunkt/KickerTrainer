@@ -624,3 +624,11 @@ button.big small{display:block;font-size:13px;font-weight:400;opacity:.75;margin
 .tblline b{color:var(--text);font-weight:600}
 .tblpick .pickrow small{white-space:nowrap}
 #oTblDef{justify-content:space-between;display:flex;align-items:center}
+
+/* Ziffernblock im Dialog (askCode): ersetzt die Systemtastatur */
+.kpdisp{display:flex;gap:8px;justify-content:center;margin:10px 0 14px}
+.kpdisp span{width:42px;height:54px;border-radius:12px;border:2px solid var(--line);background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800}
+.kpdisp span.on{border-color:var(--acc)}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.kpk{min-height:54px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit;font-size:24px;font-weight:700;touch-action:manipulation}
+.kpk:active{background:var(--acc);border-color:var(--acc);color:#111}

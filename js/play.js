@@ -786,8 +786,8 @@ async function pOpenLobbyNew(){
 }
 
 async function pJoin(){
-  const v = await askText('Einem Spiel beitreten',
-    {placeholder:'6-stelliger Code', max:6, ok:'Beitreten',
+  const v = await askCode('Einem Spiel beitreten',
+    {len:6, ok:'Beitreten',
      hint:'Der Code steht auf dem Gerät des Hosts. Er gilt nur, solange die Lobby offen ist.'});
   if(v === null) return;
   const code = v.replace(/\D/g, '');

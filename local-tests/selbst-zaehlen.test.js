@@ -47,7 +47,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   };
   const join=async(code)=>{
     await pg.click('#pJoinBtn'); await pg.waitForTimeout(250);
-    await pg.fill('.dlg .dinput',code); await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(800);
+    await pg.evaluate(c=>{for(const d of String(c))document.querySelector('.kp [data-k=\"'+d+'\"]').click()},code); await pg.waitForTimeout(250); await pg.waitForTimeout(800);
   };
   // Aufruf als anderes Handy (anderes Konto), danach wieder als ich
   const asOther=(uid,fn,args)=>pg.evaluate(async([u,me,fn,args])=>{

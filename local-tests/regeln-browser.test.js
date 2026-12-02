@@ -170,7 +170,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok((await pg.$$('#lobBody .lrow.empty')).length===1,'Nur noch ein freier Platz');
   await asUser(BB);
   await pg.click('#pJoinBtn'); await pg.waitForTimeout(250);
-  await pg.fill('.dlg .dinput',code); await dlgOk();
+  await pg.evaluate(c=>{for(const d of String(c))document.querySelector('.kp [data-k="'+d+'"]').click()},code); await pg.waitForTimeout(900);
   ok((await txt('#lobBody')).includes('Einzel'),'Basti sieht Einzel und die Regeln');
   await asUser(HOST);
   await pg.click('#pResume'); await pg.waitForTimeout(800);
