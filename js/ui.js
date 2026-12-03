@@ -85,21 +85,34 @@ function askCode(title,o={}){
 }
 function info(title,html){return dlg('<h3 class="dtitle">'+esc(title)+'</h3>'+html,[{t:'OK',v:true,cls:'primary',primary:true}])}
 
+/* ---------- Hinweise: verschwinden erst mit Haken „Nicht mehr anzeigen“ ----------
+   Ohne Haken kommt der Hinweis beim nächsten App-Start wieder (je Start höchstens einmal).
+   Alles bleibt unter Mehr › Hilfe und über das „?“ oben erreichbar. */
+const NOMORE='<label class="nomore"><input type="checkbox" class="nomorecb"> Nicht mehr anzeigen</label>';
+function nomoreOf(o){const c=o&&o.querySelector('.nomorecb');return!!(c&&c.checked)}
+function hintShownThisStart(k){try{if(sessionStorage.getItem('kt_hint_'+k))return true;sessionStorage.setItem('kt_hint_'+k,'1')}catch(e){}return false}
+
 /* ---------- Einführung beim ersten Start ---------- */
 const ONB=[
   ['target','Zielen und eintragen','Die App sagt ein Ziel an und lässt es aufleuchten. Nach dem Schuss tippst du <b>Treffer</b> oder <b>Daneben</b> (bei „Genau“ das Segment, in dem der Ball landete, oder links/rechts neben dem Tor).<br><br><b>Segment 1 = links aus Sicht des Schützen.</b> Das ⓘ im Training erklärt alle Eingaben.'],
   ['repeat','Übung wählen','Unter <b>Training</b> siehst du die aktuelle Übung. Mit „Anpassen“ wählst du Disziplin, Technik, Ziele, Tempo und Umfang. Gute Kombinationen speicherst du als eigene Übung.'],
   ['trophy','Fortschritt','<b>Statistik</b> zeigt deine Schwachstellen, <b>Challenges</b> geben dir Ziele. Ein Konto ist freiwillig – ohne Konto bleibt alles auf diesem Gerät.<br><br>Tipp: App über „Teilen › Zum Home-Bildschirm“ hinzufügen.'],
 ];
-function onboarding(){
+function onboarding(fromHelp){
   let i=0;
+  return new Promise(done=>{
   const step=()=>{
-    const [ic,t,b]=ONB[i],last=i===ONB.length-1;
-    dlg('<div class="onbico">'+icon(ic)+'</div><h3 class="dtitle" style="text-align:center">'+t+'</h3><p class="dmsg">'+b+'</p><div class="onbdots">'+ONB.map((_,k)=>'<i'+(k===i?' class="on"':'')+'></i>').join('')+'</div>',
-      [{t:last?'Los geht’s':'Weiter',v:'next',cls:'primary',primary:true}].concat(last?[]:[{t:'Überspringen',v:'skip',cancel:true}])
-    ).then(v=>{if(v==='next'&&!last){i++;step()}else{S.onb=true;saveS()}});
+    const [ic,t,b]=ONB[i],last=i===ONB.length-1;let box=null;
+    dlg('<div class="onbico">'+icon(ic)+'</div><h3 class="dtitle" style="text-align:center">'+t+'</h3><p class="dmsg">'+b+'</p><div class="onbdots">'+ONB.map((_,k)=>'<i'+(k===i?' class="on"':'')+'></i>').join('')+'</div>'
+      +(fromHelp||S.onb?'':NOMORE),
+      [{t:last?'Los geht’s':'Weiter',v:'next',cls:'primary',primary:true}].concat(last?[]:[{t:'Überspringen',v:'skip',cancel:true}]),o=>{box=o}
+    ).then(v=>{
+      if(!fromHelp&&nomoreOf(box)){S.onb=true;saveS()}
+      if(v==='next'&&!last){i++;step()}else done();
+    });
   };
   step();
+  });
 }
 /* ---------- Web-App: Hinweis zum Installieren ---------- */
 // Im Browser (nicht vom Home-Bildschirm gestartet) einmal beim ersten Aufruf, danach unter Optionen › Hilfe.
@@ -120,16 +133,40 @@ function pwaHelpHtml(){
   return'<p class="dmsg">KickerTrainer ist eine <b>Web-App</b>: Sie läuft im Browser, ganz ohne App Store. Legst du sie auf den Home-Bildschirm, startet sie wie eine normale App im Vollbild, läuft auch offline und das Handy löscht ihre Daten nicht nach ein paar Tagen ohne Besuch.</p>'
     +order.map((k,i)=>'<div class="pwahow'+(i?'':' on')+'"><b>'+PWA_HOW[k][0]+'</b><span>'+PWA_HOW[k][1]+'</span></div>').join('')
     +'<p class="dmsg pwawarn"><b>Erst installieren, dann anmelden.</b> Auf iPhone und iPad haben Safari und die App vom Home-Bildschirm getrennte Speicher: Was du in Safari anmeldest oder trainierst, ist in der App nicht da.</p>'}
-function pwaHint(){
+function pwaHint(fromHelp){
   const btns=[{t:'Verstanden',v:true,cls:'primary',primary:true}];
   if(pwaPrompt)btns.unshift({t:'Jetzt installieren',v:'install',cls:'primary'});
-  return dlg('<h3 class="dtitle">App auf den Home-Bildschirm</h3>'+pwaHelpHtml(),btns).then(v=>{
+  let box=null;
+  return dlg('<h3 class="dtitle">App auf den Home-Bildschirm</h3>'+pwaHelpHtml()+(fromHelp||S.pwa?'':NOMORE),btns,o=>{box=o}).then(v=>{
+    if(!fromHelp&&nomoreOf(box)){S.pwa=true;saveS()}
     if(v==='install'&&pwaPrompt){const e=pwaPrompt;pwaPrompt=null;try{e.prompt()}catch(x){}}})}
-function maybeOnboarding(){
-  if(!S.pwa&&!isStandalone()){setTimeout(()=>pwaHint().then(()=>{S.pwa=true;saveS();maybeOnboarding()}),400);return}
+/* Beim Start: erst der Installations-Hinweis (nur im Browser), dann die Einführung.
+   Beide kommen bei jedem App-Start wieder, bis „Nicht mehr anzeigen“ angehakt wurde. */
+async function maybeOnboarding(){
+  if(!S.pwa&&!isStandalone()&&!hintShownThisStart('pwa')){await new Promise(r=>setTimeout(r,400));await pwaHint()}
   if(S.onb)return;
   if(D.shots.length){S.onb=true;saveS();return} // bestehende Nutzer: nicht mehr zeigen
-  setTimeout(onboarding,400);
+  if(hintShownThisStart('onb'))return;
+  setTimeout(()=>onboarding(),400);
+}
+
+/* ---------- „?“ oben: Kurzanleitung zum Reiter ---------- */
+const HELP={
+  home:['Training','<p class="dmsg">Oben steht die <b>aktuelle Übung</b>. „Anpassen“ ändert Disziplin, Technik, Ziele und Umfang; gute Kombinationen speicherst du als eigene Übung.</p><p class="dmsg"><b>Start</b> beginnt die Übung. Die App sagt Ziele an, du trägst Treffer oder Daneben ein – per Tippen, Sprache oder Mikrofon.</p><p class="dmsg">Das <b>ⓘ</b> neben einer Einstellung erklärt sie.</p>'],
+  chal:['Challenges','<p class="dmsg">Feste Ziele zum Abhaken. Fortschritt zählt aus deinen Trainings automatisch mit.</p>'],
+  stats:['Statistik','<p class="dmsg">Deine Trainings ausgewertet: Trefferquoten je Ziel und Technik, Verlauf, Schwachstellen. Die Filter oben grenzen ein. Tippen auf eine Einheit öffnet sie.</p>'],
+  settings:['Mehr','<p class="dmsg">Profil und Konto, Trainings-Einstellungen, Daten &amp; Sicherung sowie <b>Hilfe</b> (Einführung, App installieren) und Rechtliches.</p>'],
+  play:['Spiel','<p class="dmsg"><b>Lobby öffnen</b>: Du bist Host, die anderen treten mit dem 6-stelligen Code bei. Der Host stellt Teams zusammen, startet und zählt. Die Lobby bleibt den Abend über offen.</p><p class="dmsg"><b>Einem Spiel beitreten</b>: Code eintippen. In der Lobby wählst du, ob du auf dem eigenen Handy mitzählst.</p><p class="dmsg"><b>Im Spiel</b>: Spieler antippen = Tor. Die <b>Zeit oben</b> antippen = Pause/weiter. Nach dem Spiel bestätigt die Gegenseite das Ergebnis – offene Bestätigungen stehen oben im orangenen Streifen.</p>'],
+  groups:['Gruppen','<p class="dmsg">Feste Runden, mit denen du regelmäßig spielst. Spiele einer Gruppe lassen sich gemeinsam auswerten.</p>'],
+  rank:['Bilanz','<p class="dmsg"><b>Mein Bereich</b>: Elo (antippen für den Verlauf je Spiel), Übersicht, Tore, Spielverhalten, Spielzeit.</p><p class="dmsg"><b>Spiele</b>: alle deine Spiele je Tag, antippen für die Details mit Zeitleiste. <b>Gegner</b>: Bilanz gegen jeden, Direktvergleich. <b>Rangliste</b>: nur mit deiner Zustimmung.</p><p class="dmsg">Der <b>Filter</b> oben gilt für alle Unterreiter außer der Rangliste.</p>'],
+};
+function helpDialog(id){
+  const h=HELP[id]||HELP.home;
+  return dlg('<h3 class="dtitle">'+h[0]+'</h3>'+h[1]
+    +'<div class="blockh">Hinweise erneut ansehen</div><div class="two eq"><button class="big" data-hh="intro">Einführung</button><button class="big" data-hh="pwa">App installieren</button></div>',
+    [{t:'Schließen',v:true,cls:'primary',primary:true}],o=>{
+      o.querySelectorAll('[data-hh]').forEach(b=>b.onclick=()=>{const k=b.dataset.hh;dlgOpen&&dlgOpen(null);setTimeout(()=>k==='intro'?onboarding(true):pwaHint(true),50)});
+    });
 }
 
 /* ---------- Erklärungen (ⓘ) ---------- */

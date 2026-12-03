@@ -154,6 +154,12 @@ Ein Chip „Reaktionsschießen“, darunter zwei Varianten (eigene Disziplinen `
 - Beim ersten Anmelden mit vorhandenen Gerätedaten gibt es eine Rückfrage, ob sie ins Konto übernommen werden. Bei Daten eines anderen Kontos auf dem Gerät ebenfalls
 - **Abmelden** behält alle Daten auf dem Gerät. **Konto löschen** entfernt E-Mail-Adresse und alle Daten im Konto, die Gerätedaten bleiben
 
+### v3.39 – Hinweise mit Haken, „?“-Hilfe, Tor-Effekt
+- **Hinweise** (App auf den Home-Bildschirm, Einführung): verschwinden erst mit Haken **„Nicht mehr anzeigen“**; ohne Haken kommen sie beim nächsten App-Start wieder (je Start höchstens einmal). Aus der Hilfe aufgerufen ohne Haken.
+- **„?“ neben dem Teilen-Symbol** auf jedem Reiter: Kurzanleitung zum Reiter, dazu „Einführung“ und „App installieren“ zum erneuten Ansehen (`HELP`, `helpDialog`).
+- **Tor-Effekt** (Host-Zählansicht und eigenes Handy): Zahl der Torseite springt, die Seite leuchtet einmal in der Teamfarbe auf, kurze Vibration (wo das Gerät es kann; iPhone-Safari vibriert nicht). Nicht bei Rückgängig; respektiert „Bewegung reduzieren“.
+- Tests: `hinweise.test.js`, Tor-Effekt in `spielzeit.test.js`.
+
 ### v3.38 – Löschen nur durch den Host
 - Beendete Spiele löschen (sofort oder beantragen) kann nur noch der Host des Spiels; `request_end(…,'delete')` lehnt Mitspieler ab, der Knopf „Spiel löschen“ erscheint nur beim Host. Mitspieler widersprechen mit „Stimmt nicht“.
 - Bestätigte Wertungsspiele: Host beantragt, Gegenseite stimmt zu (wie bisher). Abbruch laufender Spiele bleibt beantragbar.

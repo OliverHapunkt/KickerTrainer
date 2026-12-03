@@ -319,9 +319,9 @@ $('#acLink').onclick=async()=>{
     if(data&&data.user){CL.user=data.user;SY.email=data.user.email||null;saveSY()}
     renderAcct();toast('E-Mail hinzugefügt')
   }catch(e){toast(codeErr(e,'E-Mail konnte nicht hinzugefügt werden'))}};
-$('#btnPwa').onclick=()=>pwaHint();
+$('#btnPwa').onclick=()=>pwaHint(true);
 {const as=$('#appShare'); if(as){ as.outerHTML=appShareCard().replace('<div class="card"','<div id="appShare" class="card"'); $('#btnShareApp').onclick=shareApp }}
-$('#btnIntro').onclick=()=>onboarding();
+$('#btnIntro').onclick=()=>onboarding(true);
 async function cloudBoot(){
   let raw=null;try{raw=localStorage.getItem(SB_AUTH)}catch(e){}
   if(!raw){renderAcct();return} // nie angemeldet: nichts laden, nichts senden

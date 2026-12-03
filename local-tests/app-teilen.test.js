@@ -31,11 +31,11 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   // Symbol oben rechts auf allen Tab-Seiten, nicht beim Zählen
   for(const id of ['home','chal','stats','settings','play','groups','rank']){
     await pg.evaluate(i=>go(i),id); await pg.waitForTimeout(150);
-    const r=await pg.evaluate(i=>{const b=document.querySelector('#'+i+' .sharebtn'); if(!b) return null; const x=b.getBoundingClientRect(); return {r:x.right,w:x.width,vis:x.width>0}},id);
+    const r=await pg.evaluate(i=>{const b=document.querySelector('#'+i+' .sharebtn:not(.helpbtn)'); if(!b) return null; const x=b.getBoundingClientRect(); return {r:x.right,w:x.width,vis:x.width>0}},id);
     ok(r&&r.vis&&r.r>=330&&r.r<=375,'Teilen-Symbol rechts oben auf '+id);
   }
   ok(await pg.evaluate(()=>!document.querySelector('#match .sharebtn, #mine .sharebtn, #lobby .sharebtn')),'kein Symbol auf Zähl- und Lobby-Seiten');
-  await pg.evaluate(()=>go('rank')); await pg.click('#rank .sharebtn'); await pg.waitForTimeout(250);
+  await pg.evaluate(()=>go('rank')); await pg.click('#rank .sharebtn:not(.helpbtn)'); await pg.waitForTimeout(250);
   ok(await pg.isVisible('.dlg .qrbox svg'),'Antippen zeigt den QR-Code');
   await pg.screenshot({path:'/tmp/dlg.png'});
   await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(250);

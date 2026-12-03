@@ -679,3 +679,21 @@ button.big small{display:block;font-size:13px;font-weight:400;opacity:.75;margin
 .mclock.ro{cursor:default}
 @keyframes clkp{0%,100%{box-shadow:0 0 0 0 rgba(224,160,48,.55)}50%{box-shadow:0 0 0 7px rgba(224,160,48,0)}}
 @media (prefers-reduced-motion:reduce){.mclock.paused{animation:none}}
+
+/* Hilfe „?“ neben Teilen; „Nicht mehr anzeigen“ */
+.ptitle .helpbtn{font-size:20px;font-weight:700;color:var(--mute)}
+.ptitle .helpbtn + .sharebtn{margin-left:0}
+.ptitle .lvlchip + .helpbtn{margin-left:0}
+.nomore{display:flex;align-items:center;gap:10px;margin:14px 0 2px;font-size:15px;color:var(--mute);cursor:pointer;user-select:none}
+.nomore input{width:22px;height:22px;accent-color:var(--acc);margin:0}
+
+/* Tor-Effekt: Zahl springt, Torseite leuchtet einmal auf (Teamfarbe), dezent */
+.gpop{animation:gpop .55s cubic-bezier(.2,1.6,.4,1)}
+@keyframes gpop{0%{transform:scale(1)}35%{transform:scale(1.28)}100%{transform:scale(1)}}
+#match,#mine{--gfc:31,184,166}
+#match.gft2,#mine.gft2{--gfc:224,160,48}
+#match::after,#mine::after{content:'';position:fixed;top:0;bottom:0;width:50%;pointer-events:none;opacity:0;z-index:4}
+#match.gfl0::after,#mine.gfl0::after{left:0;background:linear-gradient(90deg,rgba(var(--gfc),.28),rgba(var(--gfc),0) 85%);animation:gflash .85s ease-out}
+#match.gfl1::after,#mine.gfl1::after{right:0;background:linear-gradient(270deg,rgba(var(--gfc),.28),rgba(var(--gfc),0) 85%);animation:gflash .85s ease-out}
+@keyframes gflash{0%{opacity:0}18%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.gpop{animation:none}#match::after,#mine::after{animation:none!important}}

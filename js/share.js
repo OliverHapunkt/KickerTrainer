@@ -32,6 +32,8 @@ function initShareButtons(){
   ['home','chal','stats','settings','play','groups','rank'].forEach(id=>{
     const h=document.querySelector('#'+id+' > header.ptitle'); if(!h||h.querySelector('.sharebtn')) return;
     const b=document.createElement('button'); b.type='button'; b.className='sharebtn'; b.setAttribute('aria-label','App teilen');
+    const q=document.createElement('button'); q.type='button'; q.className='sharebtn helpbtn'; q.setAttribute('aria-label','Hilfe zu diesem Reiter');
+    q.textContent='?'; q.onclick=()=>helpDialog(id); h.appendChild(q);
     b.innerHTML=icon('share'); b.onclick=appShareDialog; h.appendChild(b);
   });
 }

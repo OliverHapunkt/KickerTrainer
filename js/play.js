@@ -475,7 +475,9 @@ function renderMatch(){
                      : '<span>Satz bis ' + P.gps + '</span>'))
     + (done || P.off ? '' : clkHtml(P.id, true))
     + '</div><button class="mhbtn" id="mRules" aria-label="Regeln">⚙ <small>' + esc('bis ' + P.gps) + '</small></button>';
-  $('#mScore').innerHTML = '<b>' + sc(L1) + '</b><i>:</i><b>' + sc(R1) + '</b>';
+  { const ms = $('#mScore'), hs = '<b>' + sc(L1) + '</b><i>:</i><b>' + sc(R1) + '</b>';
+    if(ms.dataset.h !== hs){ ms.innerHTML = hs; ms.dataset.h = hs } }   // gleich bleibend nicht neu zeichnen: sonst bricht der Tor-Effekt ab
+  goalFx('match', P.id, s.score1, s.score2, s.set_no, t=>t === L1 ? 0 : 1, $('#mScore'));
   $('#mFlip').onclick = ()=>{ P.flip = !P.flip; renderMatch() };
   $('#mRules').onclick = pEditRulesMatch;
   const q = pQueued();
@@ -597,6 +599,26 @@ function clkRedraw(){
 }
 document.addEventListener('click', e=>{ const b = e.target.closest('[data-clk]'); if(b) clkSet(b.dataset.clk, !CLK.since) });
 setInterval(()=>{ if(!CLK.since) return; const t = clkFmt(clkNow()); document.querySelectorAll('[data-clkt]').forEach(x=>{ if(x.textContent !== t) x.textContent = t }) }, 1000);
+
+/* ---------- Tor-Effekt ----------
+   Dezent: Die Zahl der Torseite springt kurz, die Seite leuchtet einmal in der Teamfarbe auf, das Handy vibriert kurz.
+   Nur wenn ein Stand steigt (nicht bei Rückgängig, nicht beim ersten Anzeigen, nicht beim Satzwechsel). */
+const GFX = {};
+function goalFx(where, id, s1, s2, set, side, box, sel){
+  const k = where + ':' + id, prev = GFX[k];
+  GFX[k] = {s1, s2, set};
+  if(!prev || prev.set !== set || !box) return;
+  const t = s1 > prev.s1 ? 1 : s2 > prev.s2 ? 2 : 0;
+  if(!t) return;
+  const i = side(t), nums = box.querySelectorAll(sel || ':scope > b');
+  const n = nums[i]; if(n){ n.classList.remove('gpop'); void n.offsetWidth; n.classList.add('gpop') }
+  const scr = box.closest('section'); if(scr){
+    scr.classList.remove('gfl0', 'gfl1', 'gft1', 'gft2'); void scr.offsetWidth;
+    scr.classList.add('gfl' + i, 'gft' + t);
+    clearTimeout(scr._gfx); scr._gfx = setTimeout(()=>scr.classList.remove('gfl0', 'gfl1', 'gft1', 'gft2'), 900);
+  }
+  try{ if(navigator.vibrate) navigator.vibrate(35) }catch(e){}
+}
 
 /* Wie viele Tipps des offenen Spiels warten noch? */
 function pQueued(){ return P ? PL.queue.filter(q=>q.match === P.id).length : 0 }
@@ -1919,8 +1941,9 @@ function renderMine(){
     : '<span>Satz bis ' + L.gps + '</span>';
   $('#miSets').insertAdjacentHTML('beforeend', clkHtml(L.id, true));
   const key = sc(t) + ':' + sc(o) + ':' + s.set_no;
-  $('#miScore').innerHTML = miTeamHtml(t, sc(t), dbl ? 'Ihr' : 'Du', true) + '<i>:</i>' + miTeamHtml(o, sc(o), 'Gegner', false);
-  if(miLast && miLast !== key){ const e = $('#miScore'); e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump') }
+  { const ms = $('#miScore'), hs = miTeamHtml(t, sc(t), dbl ? 'Ihr' : 'Du', true) + '<i>:</i>' + miTeamHtml(o, sc(o), 'Gegner', false);
+    if(ms.dataset.h !== hs){ ms.innerHTML = hs; ms.dataset.h = hs } }
+  goalFx('mine', L.id, s.score1, s.score2, s.set_no, x=>x === t ? 0 : 1, $('#miScore'), '.miteam b');
   miLast = key;
   const on = miOnline();
   $('#miSync').textContent = !on ? 'Verbindung weg – Tippen gesperrt, der Host zählt weiter'

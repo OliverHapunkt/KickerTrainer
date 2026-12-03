@@ -52,7 +52,11 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#mHead .mclock'); await pg.waitForTimeout(500);
   ok((await clk()).p,'Wieder Pause');
   // Tor während der Pause: Uhr läuft weiter
-  await pg.click('#mArea .ptile[data-team="1"]'); await pg.waitForTimeout(900);
+  await pg.click('#mArea .ptile[data-team="1"]'); await pg.waitForTimeout(150);
+  ok(await pg.evaluate(()=>{const b=document.querySelectorAll('#mScore > b');return b[0].classList.contains('gpop')&&!b[1].classList.contains('gpop')}),'Tor-Effekt: Zahl der Torseite springt');
+  ok(await pg.evaluate(()=>document.querySelector('#match').classList.contains('gfl0')&&document.querySelector('#match').classList.contains('gft1')),'Tor-Effekt: linke Seite leuchtet in Teamfarbe');
+  await pg.waitForTimeout(1000);
+  ok(await pg.evaluate(()=>!document.querySelector('#match').classList.contains('gfl0')),'Leuchten verschwindet wieder');
   ok(await pg.evaluate(()=>!!__fake.DB.matches[0].run_since),'Tor in der Pause: Uhr läuft weiter');
   await pg.click('#mArea .ptile[data-team="1"]'); await pg.waitForTimeout(1200);
   ok(await pg.evaluate(()=>['finished','confirmed'].includes(__fake.DB.matches[0].state)&&!__fake.DB.matches[0].run_since&&__fake.DB.matches[0].played_ms>60000),'Spielende: Uhr steht, Zeit gespeichert');
