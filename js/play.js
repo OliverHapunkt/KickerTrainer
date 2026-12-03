@@ -33,6 +33,7 @@ let P = null;        // laufendes Spiel: {id,mode,detail,gps,stw,players,st}
 let pBusy = false;
 let pMeLoaded = false;   // wurde schon einmal nachgefragt, ob es ein Profil gibt?
 let L = null;            // offene Lobby bzw. Spiel, in dem ich nicht der Host bin
+let PDET = {id:null, back:'play'};   // Spieldetail (nur lesen) aus Liste/Bilanz: welches Spiel, wohin zurück
 let lobTimer = 0;
 
 /* ---------- Zugang zum Konto ---------- */
@@ -391,7 +392,7 @@ async function pLoadRecent(){
         + '</small>' + pStateBadge(m.state) + '</div>'
         + '<span>' + (m.finished_at ? fmtDate(Date.parse(m.finished_at), true) : '') + '</span></div>';
     }).join('') + '</div>';
-    el.querySelectorAll('[data-mid]').forEach(r=>r.onclick = ()=>pOpenLobby(r.dataset.mid));
+    el.querySelectorAll('[data-mid]').forEach(r=>r.onclick = ()=>pOpenMatch(r.dataset.mid));
   }catch(e){ /* offline */ }
 }
 
@@ -826,7 +827,7 @@ async function pJoin(){
 async function pLobbyLoad(id){
   const {sb} = await pSb();
   const [m, mp] = await Promise.all([
-    sb.from('matches').select('id,host_id,mode,detail,goals_per_set,sets_to_win,state,join_code,rev,finished_at,category,tbl,tbl_name,win_by,win_by_scope,goal_cap,draw_at,end_req,end_req_by,end_req_at,lobby_id').eq('id', id).single(),
+    sb.from('matches').select('id,host_id,mode,detail,goals_per_set,sets_to_win,state,join_code,rev,finished_at,started_at,category,tbl,tbl_name,win_by,win_by_scope,goal_cap,draw_at,end_req,end_req_by,end_req_at,lobby_id').eq('id', id).single(),
     sb.from('match_players').select('player_id,team,position,is_host,device').eq('match_id', id)]);
   if(m.error) throw pGone(m.error); if(mp.error) throw mp.error;
   const ids = mp.data.map(x=>x.player_id);
@@ -837,7 +838,7 @@ async function pLobbyLoad(id){
   }
   L = {id, host:m.data.host_id, mode:m.data.mode, detail:m.data.detail,
        gps:m.data.goals_per_set, stw:m.data.sets_to_win, state:m.data.state,
-       code:m.data.join_code, rev:m.data.rev, finished_at:m.data.finished_at, cat:m.data.category || 'ranked', tbl:m.data.tbl || null, tn:m.data.tbl_name || '',
+       code:m.data.join_code, rev:m.data.rev, finished_at:m.data.finished_at, started_at:m.data.started_at, det:PDET.id === id, cat:m.data.category || 'ranked', tbl:m.data.tbl || null, tn:m.data.tbl_name || '',
        rules:rlFromMatch(m.data), req:{kind:m.data.end_req, by:m.data.end_req_by, at:m.data.end_req_at},
        players:mp.data.map(x=>Object.assign({}, x, {
          nickname:(nm[x.player_id]||{}).nickname||'?',
@@ -859,6 +860,11 @@ async function pLobbyLoad(id){
       sb.from('match_sets').select('set_no,score1,score2,winner_team').eq('match_id', id).order('set_no'),
       sb.from('match_confirmations').select('player_id,rev,decision,comment,at').eq('match_id', id)]);
     L.sets = ss.data || [];
+    L.goals = [];
+    if(m.data.detail === 'full'){
+      const gg = await sb.from('goals').select('set_no,seq,team,scorer_id,scorer_position,own_goal,t').eq('match_id', id).order('set_no').order('seq');
+      L.goals = gg.data || [];
+    }
     L.confs = (cc.data || []).filter(c=>c.rev === L.rev);
     // Gibt es schon ein nächstes Spiel in dieser Lobby?
     if(L.lobby) L.next = L.lobby.current && L.lobby.current !== id ? L.lobby.current : null;
@@ -905,9 +911,16 @@ function pStateText(st){
     : st === 'cancelled' ? 'abgebrochen' : st;
 }
 
+/* Beendetes Spiel aus Liste oder Bilanz: nur ansehen (Ergebnis, Torverlauf), ohne Lobby-Knöpfe. */
+async function pOpenMatch(id){
+  PDET = {id, back:curScreen() || 'play'};
+  return pOpenLobby(id);
+}
 async function pOpenLobby(id){
+  if(PDET.id && PDET.id !== id) PDET = {id:null, back:'play'};
   try{
     await pLobbyLoad(id);
+    if(L.det && !['finished','confirmed','disputed','cancelled'].includes(L.state)){ PDET = {id:null, back:'play'}; L.det = false }
     if(L.state === 'running' && !pIsHost() && pMyDevice()) return pMineOpen(id);
     if(L.state === 'running' && pIsHost()){ L = null; return pOpen(id) }   // Host zählt: direkt ins Spiel
     renderLobby(); show('lobby'); pLobbyPoll();
@@ -969,9 +982,9 @@ function pLobbyPoll(d){
       if(L.state === 'running' && before === 'lobby' && pMyDevice()){ pLobbyStop(); return pMineOpen(L.id) }
       // Die Lobby bleibt bestehen: Hat der Host das nächste Spiel angelegt, geht es für alle dorthin.
       // Wer noch etwas bestätigen soll, bleibt, bis er das erledigt hat.
-      if(!pIsHost() && L.next && !pCanConfirm()){ const n = L.next; pLobbyStop(); L = null; toast('Nächstes Spiel'); return pOpenLobby(n) }
+      if(!L.det && !pIsHost() && L.next && !pCanConfirm()){ const n = L.next; pLobbyStop(); L = null; toast('Nächstes Spiel'); return pOpenLobby(n) }
       // Lobby: neues Spiel angelegt (auch wenn ich nicht im alten war, z. B. von der Bank aus)
-      if(L.lobby && L.lobby.current && L.lobby.current !== L.id && !pCanConfirm() && !(pIsHost() && L.state === 'running')){
+      if(!L.det && L.lobby && L.lobby.current && L.lobby.current !== L.id && !pCanConfirm() && !(pIsHost() && L.state === 'running')){
         const n = L.lobby.current; pLobbyStop(); L = null; return pOpenLobby(n) }
       if(L.state !== before || true) renderLobby();
     }catch(e){ if(e && e.gone) return pGoneExit() /* sonst offline: beim nächsten Durchgang erneut */ }
@@ -979,9 +992,83 @@ function pLobbyPoll(d){
   }, d != null ? d : rtSlow(L.state === 'lobby' ? 3000 : L.state === 'running' && !pIsHost() ? 4000 : !pIsHost() && !L.next ? 5000 : 15000));
 }
 
+/* Ergebnis und Bestätigungslage (Karte) plus „Stimmt das Ergebnis?“, wenn ich dran bin */
+function pResultHtml(){
+  let h = '';
+  const ss = L.sets || [];
+  const w1 = ss.filter(x=>x.winner_team===1).length, w2 = ss.filter(x=>x.winner_team===2).length;
+  h += '<div class="card"><h2>Ergebnis</h2>'
+    + '<div class="bigpct">' + w1 + ' : ' + w2 + '</div>'
+    + '<p class="center">' + (ss.length ? ss.map(x=>x.score1+':'+x.score2).join(' · ') : '') + '</p>'
+    + '<div class="blockh">Stand</div>'
+    + kv('Team 1', pTeamDone(1) ? 'bestätigt' : 'offen')
+    + kv('Team 2', pTeamDone(2) ? 'bestätigt' : 'offen');
+  const rej = (L.confs||[]).filter(c=>c.decision==='reject');
+  if(rej.length){
+    const who = rej.map(c=>{const p=L.players.find(x=>x.player_id===c.player_id);return p?p.nickname:'Jemand'});
+    h += '<p class="hint">Widerspruch von ' + esc(who.join(', ')) + '. Das Spiel wird nicht gewertet, '
+      + 'bis der Host das Ergebnis korrigiert.</p>';
+    const cm = rej.find(c=>c.comment);
+    if(cm) h += '<p class="hint">„' + esc(cm.comment) + '“</p>';
+  }
+  h += '</div>';
+
+  if(pCanConfirm()){
+    h += '<div class="card"><h2>Stimmt das Ergebnis?</h2>'
+      + '<p class="lead">Bestätige es, damit das Spiel gewertet werden kann. Stimmt etwas nicht, '
+      + 'widersprich – dann kann der Host es korrigieren.</p>'
+      + '<button class="big primary" id="lobOk">Ergebnis bestätigen</button>'
+      + '<button class="big danger" id="lobNo">Stimmt nicht</button></div>';
+  } else if(pMyConf()){
+    h += '<p class="hint">Du hast ' + (pMyConf().decision === 'ok' ? 'bestätigt' : 'widersprochen') + '.</p>';
+  }
+  return h;
+}
+
+function pMMSS(ms){ const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') }
+/* Dauer des Spiels: erstes bis letztes Tor (falls erfasst), sonst Start bis Ende */
+function pDuration(){
+  const g = L.goals || [];
+  if(g.length >= 2){ const t = g.map(x=>Date.parse(x.t)); return Math.max(...t) - Math.min(...t) }
+  if(L.started_at && L.finished_at){ const d = Date.parse(L.finished_at) - Date.parse(L.started_at); return d > 0 ? d : 0 }
+  return 0;
+}
+/* Torverlauf je Satz: Wer, Position, Zwischenstand, Zeit seit dem ersten Tor */
+function pGoalsCard(){
+  const gs = L.goals || [];
+  if(L.detail !== 'full') return '<div class="card"><h2>Torverlauf</h2><p class="lead">Nur das Ergebnis wurde erfasst, ohne Torschützen.</p></div>';
+  if(!gs.length) return '';
+  const t0 = Math.min(...gs.map(x=>Date.parse(x.t)));
+  const nm = id=>{ const p = L.players.find(x=>x.player_id === id); return p ? p.nickname : null };
+  let h = '<div class="card"><h2>Torverlauf</h2>';
+  for(const set of [...new Set(gs.map(x=>x.set_no))]){
+    const sg = gs.filter(x=>x.set_no === set); let a = 0, b = 0;
+    h += '<div class="blockh">Satz ' + set + '</div>';
+    for(const g of sg){
+      if(g.team === 1) a++; else b++;
+      const who = g.own_goal ? 'Eigentor' + (nm(g.scorer_id) ? ' ' + esc(nm(g.scorer_id)) : '') : (nm(g.scorer_id) ? esc(nm(g.scorer_id)) : 'Tor Team ' + g.team);
+      h += '<div class="mrow"><div><b>' + a + ':' + b + '</b><small>' + who
+        + (g.scorer_position && !g.own_goal ? ' · ' + (g.scorer_position === 'def' ? 'Abwehr' : 'Sturm') : '') + '</small></div>'
+        + '<span>' + pMMSS(Date.parse(g.t) - t0) + '</span></div>';
+    }
+  }
+  return h + '<p class="hint">Zeit ab dem ersten Tor.</p></div>';
+}
+/* Kennzahlen des Spiels: Dauer, Datum, Elo (aus der Bilanz-Zwischenablage, wenn da) */
+function pFactsCard(){
+  let h = '';
+  const d = pDuration();
+  if(L.finished_at) h += kv('Gespielt', fmtDate(Date.parse(L.finished_at), true));
+  if(d) h += kv('Dauer', pMMSS(d) + ' min');
+  const bz = typeof BZ !== 'undefined' && BZ.raw ? BZ.raw.find(x=>x.id === L.id) : null;
+  if(bz && bz.elo != null && bz.state === 'confirmed') h += kv('Dein Elo', bzSigned(bz.elo));
+  return h ? '<div class="card"><h2>Eckdaten</h2>' + h + '</div>' : '';
+}
+
 function renderLobby(){
   if(!L) return;
   const host = pIsHost(), need = L.mode === 'single' ? 1 : 2;
+  const det = !!L.det && ['finished','confirmed','disputed','cancelled'].includes(L.state);
   const pos = L.detail === 'full' && L.mode === 'double';
   $('#lobTitle').textContent = L.state === 'lobby' ? 'Lobby' : L.state === 'running' ? 'Spiel läuft' : 'Spiel';
   let h = '';
@@ -1022,38 +1109,13 @@ function renderLobby(){
     h += '<div class="card"><h2>Abgebrochen</h2>'
       + '<p class="lead">Der Host hat das Spiel abgebrochen, es wird nicht gewertet.</p></div>';
   } else {
-    // Ergebnis und Bestätigungslage
-    const ss = L.sets || [];
-    const w1 = ss.filter(x=>x.winner_team===1).length, w2 = ss.filter(x=>x.winner_team===2).length;
-    h += '<div class="card"><h2>Ergebnis</h2>'
-      + '<div class="bigpct">' + w1 + ' : ' + w2 + '</div>'
-      + '<p class="center">' + (ss.length ? ss.map(x=>x.score1+':'+x.score2).join(' · ') : '') + '</p>'
-      + '<div class="blockh">Stand</div>'
-      + kv('Team 1', pTeamDone(1) ? 'bestätigt' : 'offen')
-      + kv('Team 2', pTeamDone(2) ? 'bestätigt' : 'offen');
-    const rej = (L.confs||[]).filter(c=>c.decision==='reject');
-    if(rej.length){
-      const who = rej.map(c=>{const p=L.players.find(x=>x.player_id===c.player_id);return p?p.nickname:'Jemand'});
-      h += '<p class="hint">Widerspruch von ' + esc(who.join(', ')) + '. Das Spiel wird nicht gewertet, '
-        + 'bis der Host das Ergebnis korrigiert.</p>';
-      const cm = rej.find(c=>c.comment);
-      if(cm) h += '<p class="hint">„' + esc(cm.comment) + '“</p>';
-    }
-    h += '</div>';
-
-    if(pCanConfirm()){
-      h += '<div class="card"><h2>Stimmt das Ergebnis?</h2>'
-        + '<p class="lead">Bestätige es, damit das Spiel gewertet werden kann. Stimmt etwas nicht, '
-        + 'widersprich – dann kann der Host es korrigieren.</p>'
-        + '<button class="big primary" id="lobOk">Ergebnis bestätigen</button>'
-        + '<button class="big danger" id="lobNo">Stimmt nicht</button></div>';
-    } else if(pMyConf()){
-      h += '<p class="hint">Du hast ' + (pMyConf().decision === 'ok' ? 'bestätigt' : 'widersprochen') + '.</p>';
-    }
+    h += pResultHtml();
   }
 
   // Mitspieler mit Konto: Wie zähle ich mit? (Host zählt immer)
   if(!host && ['lobby','running'].includes(L.state) && pMyTeam()) h += pDevCard();
+
+  if(det) h += pGoalsCard() + pFactsCard();
 
   // Aufstellung, je Team. Die Art steht dabei, damit jeder vor dem Start weiß, ob es zählt.
   h += '<div class="card"><h2>Aufstellung</h2>'
@@ -1084,7 +1146,7 @@ function renderLobby(){
     }
   }
   h += '</div>';
-  if(lob) h += pBenchCard() + pEveningCard();
+  if(lob && !det) h += pBenchCard() + pEveningCard();
 
   if(L.state === 'lobby'){
     const full = [1,2].every(t=>L.players.filter(p=>p.team===t).length === need);
@@ -1101,7 +1163,7 @@ function renderLobby(){
       h += '<button class="big" id="lobLeave">' + (lob ? 'Auf die Bank' : 'Spiel verlassen') + '</button>';
     }
   } else {
-    if(['finished','confirmed','disputed'].includes(L.state) && (pMyTeam() || L.lobby) && !(L.lobby && !L.lobby.open)){
+    if(!det && ['finished','confirmed','disputed'].includes(L.state) && (pMyTeam() || L.lobby) && !(L.lobby && !L.lobby.open)){
       if(L.next) h += '<button class="big primary" id="lobGoNext">Zum nächsten Spiel</button>'
         + '<p class="hint">Die Lobby geht weiter: Das nächste Spiel steht schon bereit.</p>';
       else if(pLobHost()) h += '<button class="big primary" id="lobNext">Zurück zur Lobby</button>'
@@ -1121,11 +1183,11 @@ function renderLobby(){
       if(L.state === 'running' && !host) h += '<button class="big" id="lobAbort">Abbruch beantragen</button>';
       if(['finished','confirmed','disputed'].includes(L.state)) h += '<button class="big danger" id="lobDel">Spiel löschen</button>';
     }
-    h += !lob && pIsHost() && ['finished','confirmed','disputed'].includes(L.state) && !L.next
+    h += !det && !lob && pIsHost() && ['finished','confirmed','disputed'].includes(L.state) && !L.next
       ? '<button class="big danger" id="lobBack">Lobby schließen</button>'
       : '<button class="big" id="lobBack">Zurück</button>';
   }
-  if(lob && lob.open){
+  if(lob && lob.open && !det){
     const cl = lob.claim, meAcc = PL.me && lob.members.some(m=>m.player_id === PL.me.id && m.present && m.kind === 'account');
     if(cl){
       const mine = PL.me && cl.by === PL.me.id;
@@ -1141,7 +1203,7 @@ function renderLobby(){
     if(!lhost && meAcc && !cl) h += '<button class="big" id="lobClaim">Host übernehmen</button>';
     if(lhost) h += '<button class="big danger" id="lobClose">Lobby schließen</button>';
     if(!(L.state === 'running' && pMyTeam())) h += '<button class="big" id="lobGone">Ich bin weg</button>';
-  } else if(lob) h += '<p class="hint center">Diese Lobby ist geschlossen.</p>';
+  } else if(lob && !det) h += '<p class="hint center">Diese Lobby ist geschlossen.</p>';
   $('#lobBody').innerHTML = h;
 
   const on = (id, fn)=>{ const e = $('#'+id); if(e) e.onclick = fn };
@@ -1157,6 +1219,7 @@ function renderLobby(){
   on('lobClaimNo', ()=>pLobClaimAnswer(false));
   on('lobClaimBack', ()=>pLobClaimAnswer(false));
   on('lobBack', async ()=>{
+    if(L.det){ const b = PDET.back || 'play'; L = null; pLobbyStop(); PDET = {id:null, back:'play'}; if(b === 'rank'){ show('rank'); renderBilanz(); return } return go(b) }
     if(!L.lobby && pIsHost() && ['finished','confirmed','disputed'].includes(L.state) && !L.next && !await pAskCloseLobby()) return;
     L = null; pLobbyStop(); go('play') });
   on('lobOk', ()=>pConfirm('ok'));
@@ -1441,7 +1504,7 @@ async function pConfirm(decision){
       {p_match:L.id, p_decision:decision, p_comment:comment});
     if(error) throw error;
     await pLobbyLoad(L.id); renderLobby();
-    toast(decision === 'ok' ? 'Bestätigt' : 'Widerspruch vermerkt');
+    toast(decision === 'ok' ? 'Bestätigt' : 'Widerspruch vermerkt'); TODO.at = 0;
   }catch(e){ toast(errText(e, 'Nicht übernommen')) }
   finally{ pBusy = false }
 }
@@ -1470,22 +1533,65 @@ async function pReopen(){
    Bedingung bewusst einfach gehalten: beendet oder strittig, ich bin nicht der
    Host, und ich habe mich zu dieser Fassung noch nicht geäußert. Ob es meine
    Bestätigung wirklich noch braucht, entscheidet der Server. */
+/* Was wartet auf mich? {offen: Ergebnisse zu bestätigen, anf: Abbruch-/Löschanfragen} */
+async function pTodoFetch(){
+  const {sb} = await pSb();
+  const ids = await pMyMatchIds(sb);
+  if(!ids.length) return {offen:[], anf:[]};
+  const {data} = await sb.from('matches')
+    .select('id,host_id,mode,state,rev,finished_at,match_confirmations(player_id,rev,decision)')
+    .in('id', ids).in('state',['finished','disputed'])
+    .order('finished_at',{ascending:false}).limit(10);
+  const offen = (data||[]).filter(m=>m.host_id !== PL.me.id
+    && !(m.match_confirmations||[]).some(c=>c.rev===m.rev && c.player_id===PL.me.id));
+  // Anfragen der Gegenseite (Abbrechen/Löschen). Ob ich wirklich zustimmen darf, sagt der Lobby-Bildschirm.
+  const rq = await sb.from('matches').select('id,mode,state,end_req,end_req_by,end_req_at')
+    .in('id', ids).not('end_req', 'is', null).limit(10);
+  const anf = (rq.data||[]).filter(m=>m.end_req_by !== PL.me.id && !offen.some(o=>o.id === m.id));
+  return {offen, anf};
+}
+
+/* Dauerhafter Hinweis ganz oben, auf jedem Reiter: hier wartet etwas auf dich. */
+const TODO = {n:0, ids:[], at:0, busy:false};
+async function todoBarUpdate(force){
+  const bar = $('#todoBar'); if(!bar) return;
+  const scr = curScreen();
+  if(!pLoggedIn()){ bar.classList.add('hidden'); return }
+  if(!PL.me && !TODO.busy){ TODO.busy = true; try{ await pLoadMe() }catch(e){} TODO.busy = false }
+  if(!PL.me || ['match','mine','train','lobby','summary'].includes(scr)){ bar.classList.add('hidden'); return }
+  if(!force && Date.now() - TODO.at < 20000){ todoBarShow(); return }
+  if(TODO.busy) return;
+  TODO.busy = true;
+  try{
+    const {offen, anf} = await pTodoFetch();
+    TODO.ids = offen.map(m=>m.id).concat(anf.map(m=>m.id)); TODO.n = TODO.ids.length;
+    TODO.kinds = {offen:offen.length, anf:anf.length}; TODO.at = Date.now();
+  }catch(e){ /* offline: letzten Stand stehen lassen */ }
+  finally{ TODO.busy = false }
+  todoBarShow();
+}
+function todoBarShow(){
+  const bar = $('#todoBar'); if(!bar) return;
+  const scr = curScreen();
+  if(!TODO.n || ['match','mine','train','lobby','summary'].includes(scr)){ bar.classList.add('hidden'); return }
+  const k = TODO.kinds || {offen:TODO.n, anf:0};
+  bar.innerHTML = '<b>' + (k.offen ? k.offen + (k.offen === 1 ? ' Spiel wartet' : ' Spiele warten') + ' auf deine Bestätigung' : '')
+    + (k.offen && k.anf ? ' · ' : '') + (k.anf ? k.anf + (k.anf === 1 ? ' Anfrage' : ' Anfragen') + ' offen' : '') + '</b><span>Jetzt ansehen ›</span>';
+  bar.classList.remove('hidden');
+}
+document.addEventListener('click', e=>{
+  const bar = e.target.closest('#todoBar'); if(!bar) return;
+  if(TODO.ids.length === 1) pOpenMatch(TODO.ids[0]);
+  else { go('play'); setTimeout(()=>{ const t = $('#pTodo'); if(t) t.scrollIntoView({behavior:'smooth', block:'start'}) }, 60) }
+});
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState === 'visible') todoBarUpdate(true) });
+setInterval(()=>{ if(document.visibilityState === 'visible') todoBarUpdate() }, 60000);
+
 async function pLoadTodo(){
   const el = $('#pTodo'); if(!el) return;
   try{
-    const {sb} = await pSb();
-    const ids = await pMyMatchIds(sb);
-    if(!ids.length){ el.innerHTML=''; return }
-    const {data} = await sb.from('matches')
-      .select('id,host_id,mode,state,rev,finished_at,match_confirmations(player_id,rev,decision)')
-      .in('id', ids).in('state',['finished','disputed'])
-      .order('finished_at',{ascending:false}).limit(10);
-    const offen = (data||[]).filter(m=>m.host_id !== PL.me.id
-      && !(m.match_confirmations||[]).some(c=>c.rev===m.rev && c.player_id===PL.me.id));
-    // Anfragen der Gegenseite (Abbrechen/Löschen). Ob ich wirklich zustimmen darf, sagt der Lobby-Bildschirm.
-    const rq = await sb.from('matches').select('id,mode,state,end_req,end_req_by,end_req_at')
-      .in('id', ids).not('end_req', 'is', null).limit(10);
-    const anf = (rq.data||[]).filter(m=>m.end_req_by !== PL.me.id && !offen.some(o=>o.id === m.id));
+    const {offen, anf} = await pTodoFetch();
+    TODO.ids = offen.map(m=>m.id).concat(anf.map(m=>m.id)); TODO.n = TODO.ids.length; TODO.kinds = {offen:offen.length, anf:anf.length}; TODO.at = Date.now(); todoBarShow();
     if(!offen.length && !anf.length){ el.innerHTML=''; return }
     el.innerHTML = '<div class="card todo"><h2>Warten auf dich</h2>'
       + (offen.length ? '<p class="lead">Diese Spiele zählen erst, wenn du das Ergebnis bestätigst.</p>' : '')
@@ -1496,7 +1602,7 @@ async function pLoadTodo(){
           + (m.mode==='single'?'Einzel':'Doppel') + '</b><small>' + pStateText(m.state) + '</small></div>'
           + '<span>' + (m.finished_at ? fmtDate(Date.parse(m.finished_at), true) : '') + '</span></div>').join('')
       + '</div>';
-    el.querySelectorAll('[data-conf]').forEach(r=>r.onclick = ()=>pOpenLobby(r.dataset.conf));
+    el.querySelectorAll('[data-conf]').forEach(r=>r.onclick = ()=>pOpenMatch(r.dataset.conf));
   }catch(e){ /* offline */ }
 }
 

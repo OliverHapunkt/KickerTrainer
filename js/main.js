@@ -10,6 +10,7 @@ renderTabbar();
 go(MODES[curMode()].start);
 maybeOnboarding();
 cloudBoot();
+setTimeout(()=>{ if(typeof todoBarUpdate==='function')todoBarUpdate(true) },2500);
 /* Service Worker: offline starten, Updates zuverlässig. Nur über HTTPS bzw. localhost. */
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
   const hadSW=!!navigator.serviceWorker.controller;let reloadWanted=false;

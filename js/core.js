@@ -82,7 +82,8 @@ function show(id){
   SCREENS.forEach(x=>$('#'+x).classList.toggle('hidden',x!==id));
   $('#tabbar').classList.toggle('hidden',!TABS.includes(id));
   markTab(id);
-  window.scrollTo(0,0)}
+  window.scrollTo(0,0);
+  if(typeof todoBarUpdate==='function')todoBarUpdate()}
 /* Tab-Leiste aus MODES aufbauen. Der Umschalter sieht bewusst anders aus als die
    Ziel-Tabs: Ein Tab, der die ganze Leiste austauscht, soll nicht wie ein Ziel wirken. */
 function renderTabbar(){

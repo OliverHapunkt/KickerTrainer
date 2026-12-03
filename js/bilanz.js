@@ -310,7 +310,7 @@ function renderBilanzOpp(el, list){
   el.innerHTML = h;
   bzWireFilters();
   $('#bzBack').onclick = ()=>{ BZ.opp = null; renderBilanz(); window.scrollTo(0,0) };
-  el.querySelectorAll('[data-mid]').forEach(r=>r.onclick = ()=>pOpenLobby(r.dataset.mid));
+  el.querySelectorAll('[data-mid]').forEach(r=>r.onclick = ()=>pOpenMatch(r.dataset.mid));
 }
 
 function bzSigned(n){ return (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n) }

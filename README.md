@@ -154,6 +154,13 @@ Ein Chip „Reaktionsschießen“, darunter zwei Varianten (eigene Disziplinen `
 - Beim ersten Anmelden mit vorhandenen Gerätedaten gibt es eine Rückfrage, ob sie ins Konto übernommen werden. Bei Daten eines anderen Kontos auf dem Gerät ebenfalls
 - **Abmelden** behält alle Daten auf dem Gerät. **Konto löschen** entfernt E-Mail-Adresse und alle Daten im Konto, die Gerätedaten bleiben
 
+### v3.34 / v3.35 – Host-Wechsel, Spieldetail, Bestätigungs-Banner
+- **Host-Antrag:** Jedes Konto kann „Host übernehmen“ beantragen. Der Host hat 60 s Zeit zum Ablehnen, sonst wechselt die Rolle, auch mitten im Spiel.
+- **Host geht:** Die Rolle geht an das Konto, das am längsten da ist. Geht der Letzte, schließt die Lobby. Eine Lobby pro Person.
+- **Spieldetail (nur lesen):** Beendete Spiele aus „Letzte Spiele“, Bilanz und Banner öffnen eine eigene Ansicht ohne Lobby-Knöpfe: Ergebnis, Torverlauf mit Zeit, Eckdaten (Dauer, Elo), Aufstellung. Bestätigen/Widersprechen steht dort, wenn man dran ist.
+- **Banner:** Wartet ein Ergebnis auf meine Bestätigung (oder eine Abbruch-/Löschanfrage), steht oben auf jedem Reiter ein orangener Streifen. Antippen öffnet das Spiel (bei mehreren: die Liste).
+- Test: `local-tests/spiel-detail.test.js`, `host-antrag.test.js`.
+
 ### v3.33 – Realtime als Türklingel
 - Trigger auf `matches`, `match_sets`, `goals`, `match_players`, `match_confirmations`, `lobbies`, `lobby_members` rufen `rt_ring()` → `realtime.send('{}','chg','match:<id>'|'lobby:<id>', private)`. Fehler werden geschluckt (ein Tor scheitert nie an Realtime).
 - Zugriff: Policy `kt_rt_read` auf `realtime.messages` über `rt_can(topic)` (Spiel sichtbar bzw. Lobby-Mitglied).

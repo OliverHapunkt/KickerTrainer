@@ -644,3 +644,9 @@ button.big small{display:block;font-size:13px;font-weight:400;opacity:.75;margin
 .tipinline{margin:6px 0 10px;padding:10px 12px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);font-size:14px}
 .tipinline b{display:block;margin-bottom:4px}
 .tipinline .dmsg{margin:4px 0;font-size:14px}
+
+/* Dauerhafter Handlungshinweis ganz oben (ausstehende Bestätigungen) */
+.todobar{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;
+  padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;background:#c8791a;color:#111;font-size:15px;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+.todobar span{font-weight:600;white-space:nowrap}
+.todobar.hidden{display:none}
