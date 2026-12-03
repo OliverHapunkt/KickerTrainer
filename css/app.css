@@ -670,3 +670,12 @@ button.big small{display:block;font-size:13px;font-weight:400;opacity:.75;margin
 .bzfbtn span{color:var(--mute);font-weight:600}.bzfbtn b{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bzfbtn i{font-style:normal;color:var(--mute)}
 .bzfbtn.act{border-color:var(--acc)}.bzfbtn.act b{color:var(--acc)}
 .nw{white-space:nowrap}
+
+/* Spielzeit: Knopf mit Zeit. Läuft = ruhig, Pause = orange und pulsierend */
+.mclock{display:inline-flex;align-items:center;gap:7px;margin-top:6px;padding:6px 12px;min-height:36px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:15px;font-variant-numeric:tabular-nums}
+.mclock b{font-size:16px;font-weight:700;color:var(--text)}.mclock .clki{font-style:normal;font-size:11px;color:var(--mute);letter-spacing:-1px}
+.mclock small{font-size:12px;font-weight:700;color:#111}
+.mclock.paused{background:#e0a030;border-color:#e0a030;animation:clkp 1.6s ease-in-out infinite}.mclock.paused b,.mclock.paused .clki{color:#111}
+.mclock.ro{cursor:default}
+@keyframes clkp{0%,100%{box-shadow:0 0 0 0 rgba(224,160,48,.55)}50%{box-shadow:0 0 0 7px rgba(224,160,48,0)}}
+@media (prefers-reduced-motion:reduce){.mclock.paused{animation:none}}

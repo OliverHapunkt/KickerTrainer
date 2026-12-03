@@ -362,7 +362,7 @@ function bzMeTab(list, disputed){
       h += '<div class="blockh">Ø je Spieltag</div>' + d.days.slice(-8).map(x=>'<div class="wrow"><div><b>' + fmtDate(x.at) + '</b><small>'
         + x.n + (x.n === 1 ? ' Spiel' : ' Spiele') + '</small></div><div class="wbar"><i style="width:' + Math.round(x.avg * 100 / mx) + '%"></i></div><b>' + bzMin(x.avg) + '</b></div>').join('');
     }
-    h += '<p class="hint">Gemessen vom ersten bis zum letzten Tor, nur bei Spielen mit Torzeiten.</p></div>';
+    h += '<p class="hint">Gemessene Spielzeit ohne Pausen. Ältere Spiele ohne Uhr: erstes bis letztes Tor.</p></div>';
   }
   return h;
 }

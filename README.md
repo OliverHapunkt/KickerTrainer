@@ -154,6 +154,12 @@ Ein Chip „Reaktionsschießen“, darunter zwei Varianten (eigene Disziplinen `
 - Beim ersten Anmelden mit vorhandenen Gerätedaten gibt es eine Rückfrage, ob sie ins Konto übernommen werden. Bei Daten eines anderen Kontos auf dem Gerät ebenfalls
 - **Abmelden** behält alle Daten auf dem Gerät. **Konto löschen** entfernt E-Mail-Adresse und alle Daten im Konto, die Gerätedaten bleiben
 
+### v3.37 – Spielzeit mit Pause, Bilanz-Review
+- **Spielzeit**: Uhr am Spiel (`matches.played_ms`, `run_since`), läuft ab Start, steht nach dem Ende; Korrektur startet sie nicht neu. Antippen der Zeit (Host-Kopf, eigenes Handy, Live-Karte für Mitspieler) = Pause/weiter über `match_clock()`. Pause: orange, pulsiert, „Pause“. Ein Tor in der Pause lässt sie weiterlaufen. Offline-Spiele: ohne Uhr.
+- Statistik/Detail: „Spielzeit (ohne Pausen)“; ältere Spiele weiter erstes bis letztes Tor.
+- **Bilanz-Review**: Filter eingeklappt (eine Zeile mit Zusammenfassung), Unterreiter ungekürzt, neue Karte **Spielverhalten** (knappe Spiele, Entscheidungssätze, wer zuerst trifft, Comebacks/verspielte Führung, Zu-null-Sätze, Lieblings-/Angstgegner, bester Partner, Tische), Spiele-Liste zeigt bei einem Satz die Tore, Elo-Kurve mit Startwert.
+- Migration `20261203170000_spielzeit.sql`. Tests: `spielzeit.test.js`, `99_test_historie_dauer.sql` (18), `bilanz.test.js` (Spielverhalten).
+
 ### v3.36 – Bilanz-Umbau
 - **Vier Unterreiter:** Mein Bereich (Übersicht, Form, Serien, Tore mit Sturm/Abwehr-Anteil, Spieldauer), Spiele (alle Spiele je Tag, mit „Ältere Spiele“), Gegner (Gegner, Partner, Paarungen, Direktvergleich), Rangliste.
 - **Elo-Verlauf je Spiel** (Elo-Karte antippen): Kurve nach Spielnummer, Trennlinien zwischen Spieltagen, Liste je Tag mit Änderung pro Spiel. Spiel antippen öffnet die Details.

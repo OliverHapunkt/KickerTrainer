@@ -451,6 +451,7 @@ async function pOpen(id){
            nickname:(nm[x.player_id]||{}).nickname||'?',
            kind:(nm[x.player_id]||{}).kind, deleted_at:(nm[x.player_id]||{}).deleted_at})),
          st:st.data, own:false};
+    clkFrom(id, m.data);
     // Tipps anderer Spiele bleiben stehen: pFlush schickt sie mit (früher gingen sie hier verloren)
     wake(true); renderMatch(); show('match');
     pFlush(); pHostPoll(); pLoadLast();
@@ -472,6 +473,7 @@ function renderMatch(){
     + '<div class="msets">' + (done ? (s.draw || (s.sets||[]).some(x=>x.winner_team===0) ? 'Unentschieden' : 'Spiel beendet')
         : (P.stw > 1 ? '<span>Sätze</span><b>' + st(L1) + ' : ' + st(R1) + '</b><span>Satz ' + s.set_no + (decider ? ' · Entscheidung' : '') + '</span>'
                      : '<span>Satz bis ' + P.gps + '</span>'))
+    + (done || P.off ? '' : clkHtml(P.id, true))
     + '</div><button class="mhbtn" id="mRules" aria-label="Regeln">⚙ <small>' + esc('bis ' + P.gps) + '</small></button>';
   $('#mScore').innerHTML = '<b>' + sc(L1) + '</b><i>:</i><b>' + sc(R1) + '</b>';
   $('#mFlip').onclick = ()=>{ P.flip = !P.flip; renderMatch() };
@@ -533,6 +535,7 @@ function pGoal(team, scorer, position){
   const own = !!P.own; P.own = false;
   const credit = own ? (team===1?2:1) : team;
   beep(own?520:880, .07, .25);
+  if(!P.off && CLK.id === P.id && !CLK.since) clkSet(P.id, true);
   if(P.off) return offGoal({team:credit, scorer:scorer||null, position:position||null, own, t:Date.now()});
   const prev = P.st;   // für „Rückgängig“ ohne Netz: Stand vor diesem Tipp
   pPredict(credit); P.lg = {scorer:scorer||null, team:credit};
@@ -551,6 +554,49 @@ function pUndo(){
     P.lg = null; pRefresh(); pLoadLast(); return }
   P.lg = null; PL.queue.push({match:P.id, kind:'undo', t:Date.now()}); savePL(); renderMatch(); pFlush();
 }
+
+/* ---------- Spielzeit ----------
+   Die Uhr liegt am Spiel auf dem Server: played_ms (bisher) + seit run_since (läuft) bzw. run_since = null (Pause).
+   Jedes Gerät rechnet daraus dieselbe Zeit. Antippen der Zeit hält an bzw. lässt weiterlaufen. */
+const CLK = {id:null, ms:0, since:null, busy:false};
+function clkFrom(id, row){
+  if(!row || row.played_ms == null) return;
+  if(CLK.busy && CLK.id === id) return;   // eigene Änderung unterwegs: nicht vom alten Stand überschreiben
+  CLK.id = id; CLK.ms = +row.played_ms || 0; CLK.since = row.run_since ? Date.parse(row.run_since) : null;
+}
+function clkNow(){ return CLK.ms + (CLK.since ? Math.max(0, Date.now() - CLK.since) : 0) }
+function clkFmt(ms){ const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0') }
+/* Knopf mit Zeit. Läuft: ❚❚-Symbol. Pause: ▶ und „Pause“, pulsiert – damit klar ist, dass man draufdrückt. */
+function clkHtml(id, can){
+  if(CLK.id !== id) return '';
+  const run = !!CLK.since;
+  const inner = '<i class="clki" aria-hidden="true">' + (run ? '❚❚' : '▶') + '</i><b data-clkt>' + clkFmt(clkNow()) + '</b>'
+    + (run ? '' : '<small>Pause</small>');
+  return can ? '<button type="button" class="mclock' + (run ? '' : ' paused') + '" data-clk="' + id + '" aria-label="' + (run ? 'Uhr anhalten' : 'Uhr weiterlaufen lassen') + '">' + inner + '</button>'
+             : '<span class="mclock ro' + (run ? '' : ' paused') + '">' + inner + '</span>';
+}
+async function clkSet(id, run){
+  if(CLK.id !== id || !!CLK.since === run) return;
+  const keep = {ms:CLK.ms, since:CLK.since};
+  // sofort anzeigen, der Server bestätigt
+  if(run) CLK.since = Date.now(); else { CLK.ms = clkNow(); CLK.since = null }
+  clkRedraw(); CLK.busy = true;
+  try{
+    const {sb} = await pSb();
+    const {data, error} = await sb.rpc('match_clock', {p_match:id, p_run:run});
+    if(error) throw error;
+    CLK.busy = false; clkFrom(id, data);
+  }catch(e){ CLK.busy = false; if(CLK.id === id){ CLK.ms = keep.ms; CLK.since = keep.since } if(!(e && e.code === 'P0001')) toast(errText(e, 'Uhr nicht umgestellt')) }
+  clkRedraw();
+}
+function clkRedraw(){
+  if(P && !$('#match').classList.contains('hidden')) renderMatch();
+  else if(L && !$('#mine').classList.contains('hidden')) renderMine();
+  else if(L && !$('#lobby').classList.contains('hidden')) renderLobby();
+}
+document.addEventListener('click', e=>{ const b = e.target.closest('[data-clk]'); if(b) clkSet(b.dataset.clk, !CLK.since) });
+setInterval(()=>{ if(!CLK.since) return; const t = clkFmt(clkNow()); document.querySelectorAll('[data-clkt]').forEach(x=>{ if(x.textContent !== t) x.textContent = t }) }, 1000);
 
 /* Wie viele Tipps des offenen Spiels warten noch? */
 function pQueued(){ return P ? PL.queue.filter(q=>q.match === P.id).length : 0 }
@@ -828,7 +874,7 @@ async function pJoin(){
 async function pLobbyLoad(id){
   const {sb} = await pSb();
   const [m, mp] = await Promise.all([
-    sb.from('matches').select('id,host_id,mode,detail,goals_per_set,sets_to_win,state,join_code,rev,finished_at,started_at,category,tbl,tbl_name,win_by,win_by_scope,goal_cap,draw_at,end_req,end_req_by,end_req_at,lobby_id').eq('id', id).single(),
+    sb.from('matches').select('id,host_id,mode,detail,goals_per_set,sets_to_win,state,join_code,rev,finished_at,started_at,category,tbl,tbl_name,played_ms,run_since,win_by,win_by_scope,goal_cap,draw_at,end_req,end_req_by,end_req_at,lobby_id').eq('id', id).single(),
     sb.from('match_players').select('player_id,team,position,is_host,device').eq('match_id', id)]);
   if(m.error) throw pGone(m.error); if(mp.error) throw mp.error;
   const ids = mp.data.map(x=>x.player_id);
@@ -839,7 +885,7 @@ async function pLobbyLoad(id){
   }
   L = {id, host:m.data.host_id, mode:m.data.mode, detail:m.data.detail,
        gps:m.data.goals_per_set, stw:m.data.sets_to_win, state:m.data.state,
-       code:m.data.join_code, rev:m.data.rev, finished_at:m.data.finished_at, started_at:m.data.started_at, det:PDET.id === id, cat:m.data.category || 'ranked', tbl:m.data.tbl || null, tn:m.data.tbl_name || '',
+       code:m.data.join_code, rev:m.data.rev, finished_at:m.data.finished_at, started_at:m.data.started_at, played_ms:+m.data.played_ms || 0, det:PDET.id === id, cat:m.data.category || 'ranked', tbl:m.data.tbl || null, tn:m.data.tbl_name || '',
        rules:rlFromMatch(m.data), req:{kind:m.data.end_req, by:m.data.end_req_by, at:m.data.end_req_at},
        players:mp.data.map(x=>Object.assign({}, x, {
          nickname:(nm[x.player_id]||{}).nickname||'?',
@@ -852,6 +898,7 @@ async function pLobbyLoad(id){
   }
   // Läuft das Spiel und ich zähle nicht: Spielstand live mitlesen
   if(L.state === 'running'){
+    clkFrom(id, m.data);
     const st = await sb.rpc('match_state', {p_match:id});
     L.live = st.error ? null : st.data;
   }
@@ -1029,6 +1076,7 @@ function pResultHtml(){
 function pMMSS(ms){ const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') }
 /* Dauer des Spiels: erstes bis letztes Tor (falls erfasst), sonst Start bis Ende */
 function pDuration(){
+  if(L.played_ms > 0) return L.played_ms;
   const g = L.goals || [];
   if(g.length >= 2){ const t = g.map(x=>Date.parse(x.t)); return Math.max(...t) - Math.min(...t) }
   if(L.started_at && L.finished_at){ const d = Date.parse(L.finished_at) - Date.parse(L.started_at); return d > 0 ? d : 0 }
@@ -1084,7 +1132,7 @@ function pFactsCard(){
   let h = '';
   const d = pDuration();
   if(L.finished_at) h += kv('Gespielt', fmtDate(Date.parse(L.finished_at), true));
-  if(d) h += kv('Dauer', pMMSS(d) + ' min');
+  if(d) h += kv(L.played_ms > 0 ? 'Spielzeit' : 'Dauer', pMMSS(d) + ' min' + (L.played_ms > 0 ? ' <small>(ohne Pausen)</small>' : ' <small>(erstes bis letztes Tor)</small>'));
   const bz = typeof BZ !== 'undefined' && BZ.raw ? BZ.raw.find(x=>x.id === L.id) : null;
   if(bz && bz.elo != null && bz.state === 'confirmed') h += kv('Dein Elo', bzSigned(bz.elo));
   return h ? '<div class="card"><h2>Eckdaten</h2>' + h + '</div>' : '';
@@ -1130,6 +1178,7 @@ function renderLobby(){
             + '<p class="center hint">' + (L.stw > 1 ? 'Sätze ' + se(mt) + ' : ' + se(ot) + ' · ' : '') + 'Satz ' + (lv.set_no || '') + '</p>'
             + (lv.sets||[]).filter(x=>x.winner_team!=null).map(x=>'<p class="center hint" style="margin:2px 0">Satz ' + x.set_no + ': ' + x.score1 + ':' + x.score2 + '</p>').join('')
           : '<p class="lead">Der Host zählt die Tore.</p>')
+      + (CLK.id === L.id ? '<p class="center" style="margin:6px 0">' + clkHtml(L.id, !!pMyTeam()) + '</p>' : '')
       + '<p class="hint">Aktualisiert sich alle paar Sekunden.' + (pMyTeam() ? ' Dein Team links.' : '') + '</p></div>';
   } else if(L.state === 'cancelled'){
     h += '<div class="card"><h2>Abgebrochen</h2>'
@@ -1809,13 +1858,13 @@ function pHostPoll(d){
       const {sb} = await pSb(); const id = P.id;
       const [st, mp, mm, lv] = await Promise.all([sb.rpc('match_state', {p_match:id}),
         sb.from('match_players').select('player_id,position,device').eq('match_id', id),
-        sb.from('matches').select('state,end_req,end_req_by,end_req_at').eq('id', id).maybeSingle(),
+        sb.from('matches').select('state,end_req,end_req_by,end_req_at,played_ms,run_since').eq('id', id).maybeSingle(),
         P.lobby ? sb.rpc('lobby_view', {p_lobby:P.lobby}) : Promise.resolve({data:null})]);
       if(P && P.id === id && lv.data && lv.data.host && PL.me && lv.data.host !== PL.me.id){ pHostLobbyCheck(lv.data); return }
       if(P && P.id === id && !mm.error && (!mm.data || mm.data.state === 'cancelled')){
         toast(mm.data ? 'Das Spiel wurde abgebrochen' : 'Das Spiel wurde gelöscht'); return pClose();
       }
-      if(P && P.id === id && mm.data){ P.state = mm.data.state; P.req = {kind:mm.data.end_req, by:mm.data.end_req_by, at:mm.data.end_req_at} }
+      if(P && P.id === id && mm.data){ clkFrom(id, mm.data); P.state = mm.data.state; P.req = {kind:mm.data.end_req, by:mm.data.end_req_by, at:mm.data.end_req_at} }
       if(P && P.id === id && !pFlushing && !pQueued() && !st.error){
         const was = P.st.match_done;
         P.st = st.data;
@@ -1867,6 +1916,7 @@ function renderMine(){
   $('#miSets').innerHTML = L.stw > 1
     ? '<span>Sätze</span><b>' + se(t) + ' : ' + se(o) + '</b><span>Satz ' + s.set_no + (decider ? ' · Entscheidung' : '') + '</span>'
     : '<span>Satz bis ' + L.gps + '</span>';
+  $('#miSets').insertAdjacentHTML('beforeend', clkHtml(L.id, true));
   const key = sc(t) + ':' + sc(o) + ':' + s.set_no;
   $('#miScore').innerHTML = miTeamHtml(t, sc(t), dbl ? 'Ihr' : 'Du', true) + '<i>:</i>' + miTeamHtml(o, sc(o), 'Gegner', false);
   if(miLast && miLast !== key){ const e = $('#miScore'); e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump') }

@@ -16,7 +16,12 @@
   DB.lobbies = DB.lobbies || []; DB.lobby_members = DB.lobby_members || [];
   const RTCH = [];
   function rtEmit(){ if(!(window.__fake&&window.__fake.rt)) return; setTimeout(()=>RTCH.slice().forEach(c=>c.h&&c.h({event:'chg'})),30) }
-  function persist(){ rtEmit(); try{ localStorage.setItem('__fakedb', JSON.stringify({db:DB, seq})) }catch(e){} }
+  // Uhr wie der Trigger match_clock: läuft ab Start, steht nach dem Ende, Korrektur bleibt in Pause
+  function clockFix(){ for(const m of (DB.matches||[])){
+    if(m.state==='running'&&!m.run_since&&!m.played_ms&&!m._clk){ m.run_since=m.started_at||new Date().toISOString(); m._clk=true }
+    else if(m.state!=='running'&&m.run_since){ m.played_ms=(m.played_ms||0)+Math.max(0,Date.now()-Date.parse(m.run_since)); m.run_since=null }
+    if(m.played_ms==null) m.played_ms=0 } }
+  function persist(){ clockFix(); rtEmit(); try{ localStorage.setItem('__fakedb', JSON.stringify({db:DB, seq})) }catch(e){} }
   const uid = () => { seq++; persist(); return 'id-' + seq };
   // Konto bei JEDEM Zugriff frisch lesen, nicht einmal beim Laden: Im Test werden
   // die Startskripte in fester Reihenfolge ausgeführt, und das Konto wird danach gesetzt.
@@ -244,6 +249,13 @@
         else ps.forEach((x,i)=>{if(!x.position)x.position=i?'def':'off'})});
       persist(); return res(m);
     },
+    match_clock: a => {
+      const m=DB.matches.find(x=>x.id===a.p_match); if(!m) return res(null,{message:'Spiel nicht gefunden',code:'P0002'});
+      if(m.state!=='running') return res(null,{message:'Das Spiel läuft nicht',code:'P0001'});
+      if(a.p_run&&!m.run_since) m.run_since=new Date().toISOString();
+      else if(!a.p_run&&m.run_since){ m.played_ms=(m.played_ms||0)+Math.max(0,Date.now()-Date.parse(m.run_since)); m.run_since=null }
+      persist(); return res({played_ms:m.played_ms,run_since:m.run_since,now:new Date().toISOString()});
+    },
     my_ratings: () => {
       const me = DB.players.find(p=>p.user_id===UID()); if(!me) return res({});
       const one=k=>{const r=DB.ratings.find(x=>x.player_id===me.id&&x.kind===k);return r?{rating:Math.round(r.rating),games:r.games,wins:r.wins,draws:r.draws||0}:null};
@@ -278,7 +290,7 @@
                     elo:r?Math.round(r.rating):null}}),
           elo:(h=>h?Math.round(h.after-h.before):null)(DB.rating_history.find(h=>h.match_id===m.id&&h.player_id===me.id)),
           sets:DB.match_sets.filter(x=>x.match_id===m.id).sort((a,b)=>a.set_no-b.set_no).map(x=>[x.score1,x.score2,x.winner_team]),
-          dur:(ts=>ts.length>=2?Math.round((Math.max(...ts)-Math.min(...ts))/1000):null)(DB.goals.filter(g=>g.match_id===m.id&&g.t).map(g=>Date.parse(g.t))),
+          dur:m.played_ms>0?Math.round(m.played_ms/1000):(ts=>ts.length>=2?Math.round((Math.max(...ts)-Math.min(...ts))/1000):null)(DB.goals.filter(g=>g.match_id===m.id&&g.t).map(g=>Date.parse(g.t))),
           goals:m.detail==='full' ? DB.goals.filter(g=>g.match_id===m.id).map(g=>[g.set_no,g.team,g.scorer_id,g.scorer_position,g.own_goal]) : []}));
       return res(out);
     },
