@@ -332,12 +332,16 @@ async function pLoadRunning(){
     const ml = await sb.rpc('my_lobby');
     if(!ml.error && ml.data && ml.data.match){
       const mine = ml.data.host === PL.me.id;
+      ACT_LOB = {match:ml.data.match}; lobBarShow();
+      // Eine Lobby pro Person: solange ich in einer bin, keine zweite öffnen und keiner anderen beitreten
+      ['#pLobby', '#pJoinBtn'].forEach(q=>{ const b = $(q); if(b) b.classList.add('hidden') });
       el.innerHTML = '<div class="card"><h2>' + (mine ? 'Deine Lobby ist offen' : 'Du bist in einer Lobby') + '</h2>'
         + '<p class="lead">Die Lobby läuft den Abend über. Spieler kommen und gehen.</p>'
         + '<button class="big primary" id="pResume">Zur Lobby</button></div>';
       $('#pResume').onclick = ()=>pOpenLobby(ml.data.match);
       return;
     }
+    if(!ml.error){ ACT_LOB = null; lobBarShow() }
     const ids = await pMyMatchIds(sb);
     if(!ids.length){ el.innerHTML=''; return }
     const {data} = await sb.from('matches')
@@ -485,9 +489,13 @@ function renderMatch(){
   $('#mSync').textContent = P.off ? 'Offline-Spiel · wird hochgeladen, sobald Netz da ist'
     : rq ? (rq.mine ? 'Abbruch beantragt – wartet auf Zustimmung der Gegenseite' : rq.who + ' möchte das Spiel abbrechen')
     : q === 0 ? ''
-    : q === 1 ? '1 Tipp noch nicht gespeichert – wird nachgeholt'
-    : q + ' Tipps noch nicht gespeichert – werden nachgeholt';
-  $('#mSync').classList.toggle('hidden', !q && !P.off && !rq);
+    : q === 1 ? '1 Tor noch nicht gespeichert – wird nachgeholt'
+    : q + ' Tore noch nicht gespeichert – werden nachgeholt';
+  // Normales Speichern dauert Bruchteile einer Sekunde. Der Hinweis kommt erst, wenn es länger hängt (kein Netz).
+  if(q && !P.qSince) P.qSince = Date.now(); if(!q) P.qSince = 0;
+  const qLong = q && Date.now() - P.qSince >= 2000;
+  if(q && !qLong){ clearTimeout(P.qT); P.qT = setTimeout(()=>{ if(P && pQueued() && !$('#match').classList.contains('hidden')) renderMatch() }, 2100) }
+  $('#mSync').classList.toggle('hidden', !qLong && !P.off && !rq);
 
   const lg = pLastGoal();
   const tile = p => '<button class="ptile' + (lg && lg.scorer && lg.scorer === p.player_id ? ' lastg' : '') + '" data-pid="' + p.player_id + '" data-team="' + p.team + '">'
@@ -748,16 +756,16 @@ async function pSummary(){
   if(P.off) foot = '<button class="big" id="msumFix">Letztes Tor zurücknehmen</button>' + foot;
   else if(left > 0) foot = '<button class="big" id="msumFix">Ergebnis korrigieren</button>' + foot;
   const canNext = !P.off && P.host === (PL.me && PL.me.id) && ['finished','confirmed','disputed'].includes(P.state);
-  if(canNext && P.lobby) foot = '<button class="big primary" id="msumNext">Zurück zur Lobby</button>'
-    + foot.replace('<button class="big primary" id="msumDone">Fertig</button>','<button class="big danger" id="msumDone">Lobby schließen</button>');
+  // Lobby-Abend: nach dem Spiel geht es immer zurück in die Lobby. Schließen gibt es dort, nicht hier.
+  if(canNext && P.lobby) foot = (left > 0 ? '<button class="big" id="msumFix">Ergebnis korrigieren</button>' : '')
+    + '<button class="big primary" id="msumNext">Zurück zur Lobby</button>';
   else if(canNext) foot = '<button class="big primary" id="msumNext">Nächstes Spiel</button>'
     + foot.replace('class="big primary" id="msumDone"','class="big" id="msumDone"');
   $('#msumBody').innerHTML = '<div class="sumscroll">' + h + '</div>'
     + '<div class="sumfoot">' + foot + '</div>';
   $('#msummary').classList.remove('hidden');
-  $('#msumDone').onclick = async ()=>{
-    if(canNext && P.lobby){ await pLobClose(P.lobby); return }
-    $('#msummary').classList.add('hidden'); pClose() };
+  const dn = $('#msumDone');
+  if(dn) dn.onclick = ()=>{ $('#msummary').classList.add('hidden'); pClose() };
   if(canNext) $('#msumNext').onclick = ()=>pNext(P.id);
   const fx = $('#msumFix');
   if(fx) fx.onclick = P.off ? ()=>{ $('#msummary').classList.add('hidden'); offUndo() } : pReopen;
@@ -993,6 +1001,7 @@ async function pOpenLobby(id){
     if(L.det && !['finished','confirmed','disputed','cancelled'].includes(L.state)){ PDET = {id:null, back:'play'}; L.det = false }
     if(L.state === 'running' && !pIsHost() && pMyDevice()) return pMineOpen(id);
     if(L.state === 'running' && pIsHost()){ L = null; return pOpen(id) }   // Host zählt: direkt ins Spiel
+    if(L.lobby && L.lobby.open && !L.det) ACT_LOB = {match:L.id};
     renderLobby(); show('lobby'); pLobbyPoll();
   }catch(e){ toast(e && e.gone ? 'Das Spiel wurde gelöscht' : errText(e, 'Lobby konnte nicht geöffnet werden')) }
 }
@@ -1336,12 +1345,18 @@ function renderLobby(){
 }
 async function pEditRulesLobby(){
   if(!L) return;
-  const ch = await rlEditDialog({mode:L.mode, detail:L.detail, gps:L.gps, stw:L.stw, cat:L.cat, rules:L.rules, state:'lobby'});
+  const ch = await rlEditDialog({mode:L.mode, detail:L.detail, gps:L.gps, stw:L.stw, cat:L.cat, rules:L.rules, state:'lobby', tbl:L.tbl, tn:L.tn});
   if(!ch) return;
+  const tb = ch._tbl; delete ch._tbl;
   try{
     const {sb} = await pSb();
     const {error} = await sb.rpc('update_match_rules', Object.assign({p_match:L.id}, ch));
     if(error) throw error;
+    if(tb){
+      const r = await sb.rpc('set_match_table', {p_match:L.id, p_table:tb.t, p_name:tb.t === 'other' ? (tb.n || null) : null});
+      if(r.error) throw r.error;
+      if(tb.t){ S.tbl = {t:tb.t, n:tb.n || ''}; saveS(); if(typeof tblRefresh === 'function') tblRefresh() }   // nächstes Spiel/Training: derselbe Tisch
+    }
     await pLobbyLoad(L.id); renderLobby(); toast('Geändert');
   }catch(e){ toast(errText(e, 'Nicht geändert')) }
 }
@@ -1515,7 +1530,7 @@ async function pLobClose(lobbyId){
   if(!await pAskCloseLobby()) return false;
   try{ const {sb} = await pSb(); const r = await sb.rpc('lobby_close', {p_lobby:lobbyId}); if(r.error) throw r.error }
   catch(e){ toast(errText(e, 'Nicht möglich')); return false }
-  toast('Lobby geschlossen'); $('#msummary').classList.add('hidden');
+  ACT_LOB = null; toast('Lobby geschlossen'); $('#msummary').classList.add('hidden');
   if(P) pClose(); L = null; pLobbyStop(); go('play'); return true;
 }
 function pHostChanged(lob){
@@ -1557,7 +1572,7 @@ async function pLobGone(){
     {title:'Ich bin weg?', ok:'Ich bin weg'})) return;
   try{ const {sb} = await pSb(); const r = await sb.rpc('lobby_remove', {p_lobby:L.lobby.id}); if(r.error) throw r.error }
   catch(e){ return toast(errText(e, 'Nicht möglich')) }
-  toast('Bis zum nächsten Mal'); L = null; pLobbyStop(); go('play');
+  ACT_LOB = null; toast('Bis zum nächsten Mal'); L = null; pLobbyStop(); go('play');
 }
 async function pCancelLobby(){
   if(!L) return;
@@ -1648,6 +1663,16 @@ async function pTodoFetch(){
   const anf = (rq.data||[]).filter(m=>m.end_req_by !== PL.me.id && !offen.some(o=>o.id === m.id));
   return {offen, anf};
 }
+
+/* Lobby kurz verlassen: Auf allen anderen Reitern steht oben „Zurück zur Lobby“. */
+let ACT_LOB = null;   // {match} der Lobby, in der ich gerade bin
+function lobBarShow(){
+  const b = $('#lobBar'); if(!b) return;
+  const scr = curScreen();
+  const on = !!ACT_LOB && pLoggedIn() && !['lobby','match','mine','train'].includes(scr);
+  b.classList.toggle('hidden', !on);
+}
+document.addEventListener('click', e=>{ if(e.target.closest('#lobBar') && ACT_LOB) pOpenLobby(ACT_LOB.match) });
 
 /* Dauerhafter Hinweis ganz oben, auf jedem Reiter: hier wartet etwas auf dich. */
 const TODO = {n:0, ids:[], at:0, busy:false};

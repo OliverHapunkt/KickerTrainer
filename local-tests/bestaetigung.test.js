@@ -79,7 +79,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(await pg.isVisible('#msumFix'),'Host kann aus der Auswertung heraus korrigieren');
   ok(await dbState()==='finished','Zustand ist beendet, nicht bestätigt');
   ok(await dbRev()===1,'rev ist 1');
-  await pg.click('#msumDone'); await pg.waitForTimeout(250); if(await pg.$('.dlg .dtitle:has-text("Lobby schließen")')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) } await pg.waitForTimeout(600);
+  await (await pg.$('#msumDone') ? pg.click('#msumDone') : pg.click('#msumNext').then(()=>pg.waitForTimeout(1000)).then(async()=>{ if(await pg.$('#lobClose')) await pg.click('#lobClose') })); await pg.waitForTimeout(250); if(await pg.$('.dlg .dtitle:has-text("Lobby schließen")')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) } await pg.waitForTimeout(600);
   ok(!(await pg.$('#pTodo .card')),'Der Host hat selbst nichts zu bestätigen');
 
   console.log('== Mitspieler widerspricht ==');
@@ -131,7 +131,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(await vis('msummary'),'Auswertung der neuen Fassung');
   ok((await txt('#msumBody')).includes('wartet auf Bestätigung'),'Wieder offen – die alte Bestätigung verfällt');
   ok(await dbState()==='finished','Zustand beendet');
-  await pg.click('#msumDone'); await pg.waitForTimeout(250); if(await pg.$('.dlg .dtitle:has-text("Lobby schließen")')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) } await pg.waitForTimeout(600);
+  await (await pg.$('#msumDone') ? pg.click('#msumDone') : pg.click('#msumNext').then(()=>pg.waitForTimeout(1000)).then(async()=>{ if(await pg.$('#lobClose')) await pg.click('#lobClose') })); await pg.waitForTimeout(250); if(await pg.$('.dlg .dtitle:has-text("Lobby schließen")')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) } await pg.waitForTimeout(600);
 
   console.log('== Mitspieler bestätigt die neue Fassung ==');
   await asUser(MIT);

@@ -123,8 +123,10 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   const code2=(await txt('#lobBody .code')).trim();
   await asUser(C); await join(code2);
   await asUser(H); await pg.click('#pcInvite button:has-text("Per Code einladen")').catch(()=>{}); await pg.waitForTimeout(200);
-  await pg.evaluate(()=>go('play')); await pg.waitForTimeout(500);
-  await pg.click('#pLobby'); await pg.waitForTimeout(900);
+  await pg.evaluate(()=>go('play')); await pg.waitForTimeout(1200);
+  ok(await pg.evaluate(()=>{const b=document.querySelector('#pLobby');return !b||b.classList.contains('hidden')}),'Oberfläche: kein „Lobby öffnen“, solange ich in einer bin');
+  // Server bleibt die Sicherung: zweite Lobby direkt anlegen → alte wird verlassen
+  await pg.evaluate(async()=>{ const sb=await sbInit(); await sb.rpc('create_lobby',{p_mode:'single',p_detail:'full',p_goals_per_set:3,p_sets_to_win:1,p_group_id:null,p_category:'casual',p_rules:{}}) }); await pg.waitForTimeout(500);
   ok(await DB(()=>__fake.DB.lobbies.filter(l=>l.state==='open'&&__fake.DB.lobby_members.some(m=>m.lobby_id===l.id&&!m.left_at&&m.player_id===__fake.DB.players.find(p=>p.nickname==='Olli').id)).length)===1,'Olli ist nur in einer Lobby');
   ok(await DB(()=>{const l=__fake.DB.lobbies[1];return __fake.DB.players.find(p=>p.id===l.host_id).nickname})==='Cleo','Alte Lobby: Cleo übernimmt');
 

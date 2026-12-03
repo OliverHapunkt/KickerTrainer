@@ -80,10 +80,12 @@ function markTab(id){
 }
 function show(id){
   SCREENS.forEach(x=>$('#'+x).classList.toggle('hidden',x!==id));
-  $('#tabbar').classList.toggle('hidden',!TABS.includes(id));
-  markTab(id);
+  // Lobby: Leiste bleibt sichtbar, damit man kurz in Bilanz & Co. wechseln kann, ohne die Lobby zu verlassen
+  $('#tabbar').classList.toggle('hidden',!TABS.includes(id)&&id!=='lobby');
+  markTab(id==='lobby'?'play':id);
   window.scrollTo(0,0);
-  if(typeof todoBarUpdate==='function')todoBarUpdate()}
+  if(typeof todoBarUpdate==='function')todoBarUpdate();
+  if(typeof lobBarShow==='function')lobBarShow()}
 /* Tab-Leiste aus MODES aufbauen. Der Umschalter sieht bewusst anders aus als die
    Ziel-Tabs: Ein Tab, der die ganze Leiste austauscht, soll nicht wie ein Ziel wirken. */
 function renderTabbar(){

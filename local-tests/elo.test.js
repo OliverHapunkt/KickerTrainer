@@ -55,14 +55,15 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   const quick=async(team)=>{
     await pg.click('#pStart'); await pg.waitForTimeout(500);
     for(let i=0;i<3;i++){ await pg.click('#mArea [data-team="'+team+'"] >> nth=0'); await pg.waitForTimeout(350) }
-    await pg.waitForSelector('#msumDone',{state:'visible',timeout:5000}); await pg.waitForTimeout(200);
-    await pg.click('#msumDone'); await pg.waitForTimeout(250); if(await pg.$('.dlg .dtitle:has-text("Lobby schließen")')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) } await pg.waitForTimeout(500);
+    await pg.waitForSelector('#msumDone, #msumNext',{state:'visible',timeout:5000}); await pg.waitForTimeout(200);
+    await (await pg.$('#msumDone') ? pg.click('#msumDone') : pg.click('#msumNext').then(()=>pg.waitForTimeout(1000)).then(async()=>{ if(await pg.$('#lobClose')) await pg.click('#lobClose') })); await pg.waitForTimeout(250); if(await pg.$('.dlg .dtitle:has-text("Lobby schließen")')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) } await pg.waitForTimeout(500);
   };
   const tab=async(id)=>{ await pg.click('#tabbar [data-tab="'+id+'"]'); await pg.waitForTimeout(700) };
 
 
 
-  const dbState=()=>pg.evaluate(()=>{const m=__fake.DB.matches.slice(-1)[0];return m&&m.state});
+  // letztes gespieltes Spiel (nach „Zurück zur Lobby“ entsteht schon das nächste, das beim Schließen abgebrochen wird)
+  const dbState=()=>pg.evaluate(()=>{const m=__fake.DB.matches.filter(x=>x.state!=='cancelled'&&x.state!=='lobby').slice(-1)[0];return m&&m.state});
   const myElo=k=>pg.evaluate(k=>{const me=__fake.DB.players.find(p=>p.nickname==='Olli');
     const r=__fake.DB.ratings.find(x=>x.player_id===me.id&&x.kind===k);return r?Math.round(r.rating):null},k);
 
@@ -78,13 +79,13 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await newGuestInSlot(1,'Frank');
   await pg.click('#pStart'); await pg.waitForTimeout(500);
   for(let i=0;i<3;i++){ await pg.click('#mArea [data-team="1"] >> nth=0'); await pg.waitForTimeout(350) }
-  await pg.waitForSelector('#msumDone',{state:'visible',timeout:5000}); await pg.waitForTimeout(400);
+  await pg.waitForSelector('#msumDone, #msumNext',{state:'visible',timeout:5000}); await pg.waitForTimeout(400);
   let sum=(await txt('#msumBody')).replace(/\s+/g,' ');
   ok(sum.includes('bestätigt und wertbar'),'Gast-Spiel ist bestätigt');
   ok(!sum.includes('Deine Wertung'),'…aber keine Elo-Änderung');
   ok(sum.includes('Zählt nicht für die Wertung'),'Auswertung erklärt, warum nicht');
   ok((await myElo('single'))===null,'Keine Wertung entstanden');
-  await pg.click('#msumDone'); await pg.waitForTimeout(250); if(await pg.$('.dlg .dtitle:has-text("Lobby schließen")')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) } await pg.waitForTimeout(500);
+  await (await pg.$('#msumDone') ? pg.click('#msumDone') : pg.click('#msumNext').then(()=>pg.waitForTimeout(1000)).then(async()=>{ if(await pg.$('#lobClose')) await pg.click('#lobClose') })); await pg.waitForTimeout(250); if(await pg.$('.dlg .dtitle:has-text("Lobby schließen")')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) } await pg.waitForTimeout(500);
 
   console.log('== Konto gegen Konto: zählt nach Bestätigung ==');
   await pg.click('#pcInvite button:has-text("Per Code")'); await pg.waitForTimeout(250);
@@ -98,10 +99,10 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#pResume'); await pg.waitForTimeout(800);
   await pg.click('#lobStart'); await pg.waitForTimeout(900);
   for(let i=0;i<3;i++){ await pg.click('#mArea .ptile >> nth=0'); await pg.waitForTimeout(350) }
-  await pg.waitForSelector('#msumDone',{state:'visible',timeout:5000}); await pg.waitForTimeout(400);
+  await pg.waitForSelector('#msumDone, #msumNext',{state:'visible',timeout:5000}); await pg.waitForTimeout(400);
   sum=(await txt('#msumBody')).replace(/\s+/g,' ');
   ok(sum.includes('wartet auf Bestätigung')&&!sum.includes('Deine Wertung'),'Vor der Bestätigung: noch kein Elo');
-  await pg.click('#msumDone'); await pg.waitForTimeout(250); if(await pg.$('.dlg .dtitle:has-text("Lobby schließen")')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) } await pg.waitForTimeout(500);
+  await (await pg.$('#msumDone') ? pg.click('#msumDone') : pg.click('#msumNext').then(()=>pg.waitForTimeout(1000)).then(async()=>{ if(await pg.$('#lobClose')) await pg.click('#lobClose') })); await pg.waitForTimeout(250); if(await pg.$('.dlg .dtitle:has-text("Lobby schließen")')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) } await pg.waitForTimeout(500);
   await asUser(BB);
   await pg.waitForSelector('#pTodo .card',{timeout:5000});
   await pg.click('#pTodo [data-conf]'); await pg.waitForTimeout(900);

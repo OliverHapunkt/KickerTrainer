@@ -79,7 +79,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await net(false);
   await pg.click('#pStart'); await pg.waitForTimeout(500);
   await tap(0); await tap(0); await tap(0); await pg.waitForTimeout(300);
-  await pg.click('#msumDone'); await pg.waitForTimeout(250); if(await pg.$('.dlg .dtitle:has-text("Lobby schließen")')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) } await pg.waitForTimeout(400);
+  await (await pg.$('#msumDone') ? pg.click('#msumDone') : pg.click('#msumNext').then(()=>pg.waitForTimeout(1000)).then(async()=>{ if(await pg.$('#lobClose')) await pg.click('#lobClose') })); await pg.waitForTimeout(250); if(await pg.$('.dlg .dtitle:has-text("Lobby schließen")')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) } await pg.waitForTimeout(400);
   ok((await DBm()).length===1,'Offline: Server kennt das Spiel noch nicht');
   await net(true); await pg.waitForTimeout(1500);
   const ms=await DBm();
@@ -88,7 +88,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   console.log('== Historie zeigt den Tisch ==');
   await pg.evaluate(()=>go('play')); await pg.waitForTimeout(1200);
   ok((await txt('#pRecent')).includes('Tornado'),'Letzte Spiele nennen den Tisch');
-  await pg.evaluate(()=>{ BZ.view=null; go('rank') }); await pg.waitForTimeout(900);
+  await pg.evaluate(()=>{ BZ.view=null; go('rank'); BZ.tab='opp'; renderBilanz() }); await pg.waitForTimeout(900);
   await pg.evaluate(async()=>{ const o=document.querySelector('[data-opp]'); if(o) o.click() }); await pg.waitForTimeout(700);
   ok((await txt('#rankBody')).includes('Tornado'),'Bilanz: Begegnungen mit Gegner nennen den Tisch');
 

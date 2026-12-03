@@ -105,7 +105,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(await vis('match'),'Olli gegen Basti läuft');
   for(let i=0;i<3;i++){ await pg.click('#mArea .ptile >> nth=0'); await pg.waitForTimeout(200) }
   await pg.waitForTimeout(900);
-  ok((await txt('#msumBody')).includes('Zurück zur Lobby')&&(await txt('#msumBody')).includes('Lobby schließen'),'Ergebnis: Zurück zur Lobby / Lobby schließen');
+  ok((await txt('#msumBody')).includes('Zurück zur Lobby')&&!(await txt('#msumBody')).includes('Lobby schließen'),'Ergebnis: nur „Zurück zur Lobby“');
   await pg.click('#msumNext'); await pg.waitForTimeout(900);
   ok(await vis('lobby'),'Zurück in der Lobby');
   ok((await lob()).includes('Abend · 1 Spiel'),'Abend-Tabelle mit 1 Spiel');

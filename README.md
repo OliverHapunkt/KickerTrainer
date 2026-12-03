@@ -154,6 +154,14 @@ Ein Chip „Reaktionsschießen“, darunter zwei Varianten (eigene Disziplinen `
 - Beim ersten Anmelden mit vorhandenen Gerätedaten gibt es eine Rückfrage, ob sie ins Konto übernommen werden. Bei Daten eines anderen Kontos auf dem Gerät ebenfalls
 - **Abmelden** behält alle Daten auf dem Gerät. **Konto löschen** entfernt E-Mail-Adresse und alle Daten im Konto, die Gerätedaten bleiben
 
+### v3.40 – Lobby-Abend glätten
+- Nach einem Lobby-Spiel gibt es nur noch **„Zurück zur Lobby“** (plus ggf. „Ergebnis korrigieren“). Schließen geht in der Lobby.
+- **„Tor noch nicht gespeichert“** erscheint erst, wenn das Speichern länger als 2 s hängt (vorher blitzte es bei jedem Tor auf).
+- **Tisch** in der Lobby: unauffällig ganz unten im Dialog „Einstellungen ändern“ (Auswahlliste). Wird zum aktuellen Tisch des Geräts.
+- **Eine Lobby**: Solange ich in einer Lobby bin, gibt es auf „Spiel“ kein „Lobby öffnen“ und kein „Beitreten“, nur „Zur Lobby“.
+- **Lobby kurz verlassen**: In der Lobby bleibt die Reiterleiste sichtbar. Auf den anderen Reitern führt oben ein Streifen „Zurück zur Lobby“ zurück.
+- Tests: `lobby-weg.test.js`; alte Suiten an den neuen Ablauf angepasst (u. a. ein Test-Helfer in `abbrechen-loeschen`, der das Spiel-Argument verschluckte).
+
 ### v3.39 – Hinweise mit Haken, „?“-Hilfe, Tor-Effekt
 - **Hinweise** (App auf den Home-Bildschirm, Einführung): verschwinden erst mit Haken **„Nicht mehr anzeigen“**; ohne Haken kommen sie beim nächsten App-Start wieder (je Start höchstens einmal). Aus der Hilfe aufgerufen ohne Haken.
 - **„?“ neben dem Teilen-Symbol** auf jedem Reiter: Kurzanleitung zum Reiter, dazu „Einführung“ und „App installieren“ zum erneuten Ansehen (`HELP`, `helpDialog`).

@@ -697,3 +697,14 @@ button.big small{display:block;font-size:13px;font-weight:400;opacity:.75;margin
 #match.gfl1::after,#mine.gfl1::after{right:0;background:linear-gradient(270deg,rgba(var(--gfc),.28),rgba(var(--gfc),0) 85%);animation:gflash .85s ease-out}
 @keyframes gflash{0%{opacity:0}18%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.gpop{animation:none}#match::after,#mine::after{animation:none!important}}
+
+/* Tisch im Regeln-Dialog: bewusst unauffällig */
+.tblsub{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+.tblsub label{font-size:13px}
+.tblsel{width:100%;min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--mute);font-size:15px}
+
+/* Lobby kurz verlassen: Rückweg oben */
+.lobbar{position:sticky;top:0;z-index:19;display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;
+  padding:calc(env(safe-area-inset-top) + 9px) 16px 9px;background:var(--acc);color:#111;font-size:15px}
+.lobbar span{font-weight:700;white-space:nowrap}
+.todobar:not(.hidden) + .lobbar{padding-top:9px}

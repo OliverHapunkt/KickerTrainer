@@ -115,7 +115,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(sum.includes('2 : 0'),'Satzergebnis 2:0');
   ok(sum.includes('Torschützen'),'Torschützen aufgeführt');
   ok(sum.includes('Tore je Position'),'Tore je Position aufgeführt');
-  await pg.click('#msumDone'); await pg.waitForTimeout(250); if(await pg.$('.dlg .dtitle:has-text("Lobby schließen")')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) } await pg.waitForTimeout(500);
+  await (await pg.$('#msumDone') ? pg.click('#msumDone') : pg.click('#msumNext').then(()=>pg.waitForTimeout(1000)).then(async()=>{ if(await pg.$('#lobClose')) await pg.click('#lobClose') })); await pg.waitForTimeout(250); if(await pg.$('.dlg .dtitle:has-text("Lobby schließen")')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) } await pg.waitForTimeout(500);
   ok(await vis('play'),'Zurück auf dem Spiel-Bildschirm');
   ok((await txt('#playBody')).includes('Letzte Spiele'),'Spiel steht in der Liste');
 
@@ -127,8 +127,10 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#mArea .ptile >> nth=2'); await pg.waitForTimeout(300);
   ok((await score())==='1:1','Zählt offline weiter');
   await pg.screenshot({path:path.join(require('os').tmpdir(),'zaehlen.png')});
-  ok(await vis('mSync'),'Kopfzeile meldet Ausstehendes');
-  ok((await txt('#mSync')).includes('2 Tipps noch nicht gespeichert – werden nachgeholt'),'Warteschlange richtig benannt: '+(await txt('#mSync')));
+  ok(!(await vis('mSync')),'Erst kein Hinweis (normales Speichern dauert kurz)');
+  await pg.waitForTimeout(2300);
+  ok(await vis('mSync'),'Kopfzeile meldet Ausstehendes nach 2 s');
+  ok((await txt('#mSync')).includes('2 Tore noch nicht gespeichert – werden nachgeholt'),'Warteschlange richtig benannt: '+(await txt('#mSync')));
   // Schnelles Tippen: ältere Serverantwort darf den neueren Stand nicht überschreiben
   await pg.evaluate(()=>{__fake.offline=false});
   await pg.click('#mArea .ptile >> nth=0'); await pg.click('#mArea .ptile >> nth=0');

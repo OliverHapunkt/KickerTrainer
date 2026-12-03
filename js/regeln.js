@@ -131,6 +131,8 @@ async function rlEditDialog(m){
   const lobby = m.state === 'lobby';
   const c = {mode:m.mode, detail:m.detail, gps:m.gps, stw:m.stw, cat:m.cat,
     winBy:m.rules.win_by, scope:m.rules.scope, cap:m.rules.cap, draw:m.rules.draw_at != null};
+  // Tisch: selten geändert, darum unauffällig ganz unten (nur wenn der Aufrufer ihn mitgibt)
+  const tb = m.tbl !== undefined ? {t:m.tbl || '', n:m.tn || ''} : null, tb0 = tb && tb.t + '|' + tb.n;
   const html = '<h3 class="dtitle">Regeln ändern</h3><div id="rlDlg"></div>'
     + '<p class="dmsg">' + (lobby ? 'Gilt für dieses Spiel.' : 'Gilt ab sofort. Was schon entschieden ist, bleibt entschieden.') + '</p>';
   const draw = el=>{
@@ -140,7 +142,11 @@ async function rlEditDialog(m){
     h += '<div class="sub"><label>Erfassung</label><div class="chips sc" data-f="detail"></div></div>'
       + '<div class="sub"><label>Satz bis … Tore</label><div data-f="gps"></div></div>'
       + '<div class="sub"><label>Spiel bis … Gewinnsätze</label><div class="chips sc" data-f="stw"></div></div>'
-      + '<div data-f="rules"></div>';
+      + '<div data-f="rules"></div>'
+      + (tb ? '<div class="sub tblsub"><label>Tisch</label><select class="tblsel" data-f="tbl">'
+          + '<option value=""' + (tb.t ? '' : ' selected') + '>Ohne Angabe</option>'
+          + TBL_ALL.map(a=>'<option value="' + a[0] + '"' + (a[0] === tb.t ? ' selected' : '') + '>' + esc(a[0] === 'other' && tb.t === 'other' && tb.n ? tb.n : a[1]) + '</option>').join('')
+          + '</select></div>' : '');
     el.innerHTML = h;
     const f = k=>el.querySelector('[data-f="' + k + '"]'), re = ()=>draw(el);
     if(lobby){
@@ -151,6 +157,7 @@ async function rlEditDialog(m){
     slider(f('gps'), {min:3, max:15, step:1, value:c.gps, fmt:n=>n + ' Tore', onInput:v=>{ c.gps = v }, after:re});
     chips(f('stw'), [1,2,3].map(n=>({v:n, t:n === 1 ? 'Nur ein Satz' : n + ' Sätze'})), v=>c.stw===v, v=>{ c.stw = v }, re);
     rlFields(f('rules'), c, re);
+    if(tb) f('tbl').onchange = e=>{ const v = e.target.value; if(v !== tb.t){ tb.t = v; tb.n = '' } };
   };
   const v = await dlg(html, [{t:'Übernehmen', v:true, cls:'primary', primary:true}, {t:'Abbrechen', v:false, cancel:true}],
     o=>draw(o.querySelector('#rlDlg')));
@@ -158,5 +165,6 @@ async function rlEditDialog(m){
   const r = rlFromCfg(c);
   return {p_mode:lobby ? c.mode : null, p_category:lobby ? c.cat : null, p_detail:c.detail,
     p_gps:c.gps, p_stw:c.stw, p_win_by:r.win_by, p_scope:r.scope,
-    p_cap:r.cap, p_draw_at:r.draw_at, p_clear_cap:r.cap == null, p_clear_draw:r.draw_at == null};
+    p_cap:r.cap, p_draw_at:r.draw_at, p_clear_cap:r.cap == null, p_clear_draw:r.draw_at == null,
+    _tbl:tb && tb.t + '|' + tb.n !== tb0 ? {t:tb.t || null, n:tb.n} : null};
 }
