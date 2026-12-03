@@ -278,6 +278,7 @@
                     elo:r?Math.round(r.rating):null}}),
           elo:(h=>h?Math.round(h.after-h.before):null)(DB.rating_history.find(h=>h.match_id===m.id&&h.player_id===me.id)),
           sets:DB.match_sets.filter(x=>x.match_id===m.id).sort((a,b)=>a.set_no-b.set_no).map(x=>[x.score1,x.score2,x.winner_team]),
+          dur:(ts=>ts.length>=2?Math.round((Math.max(...ts)-Math.min(...ts))/1000):null)(DB.goals.filter(g=>g.match_id===m.id&&g.t).map(g=>Date.parse(g.t))),
           goals:m.detail==='full' ? DB.goals.filter(g=>g.match_id===m.id).map(g=>[g.set_no,g.team,g.scorer_id,g.scorer_position,g.own_goal]) : []}));
       return res(out);
     },

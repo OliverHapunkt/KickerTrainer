@@ -51,9 +51,12 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(await vis('lobby'),'Banner öffnet das Spiel');
   ok(!(await vis('todoBar')),'Im Spiel selbst kein Banner');
   let t=await pg.textContent('#lobBody');
+  await pg.screenshot({path:'/tmp/detail.png',fullPage:true});
   ok(/Ergebnis/.test(t)&&/Torverlauf/.test(t)&&/Eckdaten/.test(t),'Ergebnis, Torverlauf, Eckdaten da');
   ok(/Dauer/.test(t)&&/7:00 min/.test(t),'Dauer aus den Torzeiten (7:00)');
   ok(/Abwehr/.test(t),'Position im Torverlauf');
+  ok((await pg.$$('#lobBody .tline .ball')).length===8,'Spielkarte: acht Bälle auf der Zeitleiste');
+  ok((await pg.$$('#lobBody .tline .ball.t1')).length===3,'Davon drei oben (Team 1)');
   ok(await pg.$('#lobOk')!==null,'Bestätigen-Knopf da');
   ok(await pg.$('#lobClose')===null&&await pg.$('#lobGone')===null&&await pg.$('#lobNext')===null,'Keine Lobby-Knöpfe');
   await pg.click('#lobOk'); await pg.waitForSelector('.dlg .dbtns [data-i="0"]'); await pg.click('.dlg .dbtns [data-i="1"], .dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(100);

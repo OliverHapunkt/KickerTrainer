@@ -154,6 +154,15 @@ Ein Chip „Reaktionsschießen“, darunter zwei Varianten (eigene Disziplinen `
 - Beim ersten Anmelden mit vorhandenen Gerätedaten gibt es eine Rückfrage, ob sie ins Konto übernommen werden. Bei Daten eines anderen Kontos auf dem Gerät ebenfalls
 - **Abmelden** behält alle Daten auf dem Gerät. **Konto löschen** entfernt E-Mail-Adresse und alle Daten im Konto, die Gerätedaten bleiben
 
+### v3.36 – Bilanz-Umbau
+- **Vier Unterreiter:** Mein Bereich (Übersicht, Form, Serien, Tore mit Sturm/Abwehr-Anteil, Spieldauer), Spiele (alle Spiele je Tag, mit „Ältere Spiele“), Gegner (Gegner, Partner, Paarungen, Direktvergleich), Rangliste.
+- **Elo-Verlauf je Spiel** (Elo-Karte antippen): Kurve nach Spielnummer, Trennlinien zwischen Spieltagen, Liste je Tag mit Änderung pro Spiel. Spiel antippen öffnet die Details.
+- **Spielkarte** im Spieldetail: Zeitleiste mit Toren, oben Team 1, unten Team 2, ein Ball je Tor.
+- **Lobby-Abende starten immer „Erweitert“** (Torschützen und Zeiten für Statistik und Details). Der Host kann in der Lobby umstellen.
+- Migration `20261203150000_historie_dauer.sql`: `my_match_history()` liefert `dur` (Sekunden, erstes bis letztes Tor).
+- Remis erscheint nur, wenn es Remis-Spiele gibt (war schon so, jetzt getestet).
+- Tests: `bilanz-bereich.test.js`, `99_test_historie_dauer.sql`.
+
 ### v3.34 / v3.35 – Host-Wechsel, Spieldetail, Bestätigungs-Banner
 - **Host-Antrag:** Jedes Konto kann „Host übernehmen“ beantragen. Der Host hat 60 s Zeit zum Ablehnen, sonst wechselt die Rolle, auch mitten im Spiel.
 - **Host geht:** Die Rolle geht an das Konto, das am längsten da ist. Geht der Letzte, schließt die Lobby. Eine Lobby pro Person.

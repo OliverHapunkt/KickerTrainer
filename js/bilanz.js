@@ -33,7 +33,7 @@ function bzNorm(m){
   return {id:m.id, at:Date.parse(m.at), mode:m.mode, detail:m.detail, cat:m.category || 'ranked', tbl:m.table || null, tn:m.table_name || '',
     state:m.state, host:!!m.host, win:!draw && sw > sl, draw, sw, sl, gf, ga, sets:m.sets, team:T,
     me:meId, partner:mine.find(p=>p.id !== meId) || null, opps, goals:m.goals || [],
-    elo:m.elo == null ? null : m.elo};
+    elo:m.elo == null ? null : m.elo, dur:m.dur > 0 ? m.dur : 0};
 }
 
 /* Rohliste → aufbereitete, gefilterte Liste. f = {range, mode, cat}, now = Zeitpunkt. */
@@ -125,9 +125,30 @@ function bzEloSeries(history, kind){
   return [h[0].after - h[0].delta].concat(h.map(x=>x.after));
 }
 
+/* Spieltag (lokales Datum) als Schlüssel: Elo und Statistik laufen je Spiel, Gruppierung je Abend */
+function bzDay(at){ const d = new Date(at); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') }
+/* Spiele nach Tag gruppieren, neueste Tage zuerst, innerhalb des Tages chronologisch (list: älteste zuerst) */
+function bzDays(list){
+  const g = new Map();
+  for(const m of list){ const k = bzDay(m.at); if(!g.has(k)) g.set(k, {key:k, at:m.at, ms:[]}); g.get(k).ms.push(m) }
+  return [...g.values()].sort((a,b)=>a.key < b.key ? 1 : -1);
+}
+/* Spieldauer: Durchschnitt, kürzestes, längstes, Ø je Spieltag (nur Spiele mit Torzeiten) */
+function bzDur(list){
+  const ds = list.filter(m=>m.dur > 0);
+  if(!ds.length) return null;
+  const sum = ds.reduce((a,m)=>a + m.dur, 0);
+  const days = bzDays(ds).reverse().map(d=>({key:d.key, at:d.at, avg:Math.round(d.ms.reduce((a,m)=>a + m.dur, 0) / d.ms.length), n:d.ms.length}));
+  return {n:ds.length, avg:Math.round(sum / ds.length), min:Math.min(...ds.map(m=>m.dur)), max:Math.max(...ds.map(m=>m.dur)), days};
+}
+/* Elo-Verlauf je Spiel einer Wertung: [{n, after, delta, at, match, day}] in Spielreihenfolge */
+function bzEloGames(history, kind){
+  return (history || []).filter(x=>x.kind === kind).map((x,i)=>({n:i + 1, after:x.after, delta:x.delta, at:Date.parse(x.at), match:x.match, day:bzDay(Date.parse(x.at))}));
+}
+
 /* ---------- Darstellung ---------- */
 const LS_BZ = 'kt2_bilanz';
-const BZ = {f:{range:'all', mode:'all', cat:'all'}, opp:null, view:null, lbKind:'single', lb:null, el:null, raw:null, err:null, loading:false};
+const BZ = {f:{range:'all', mode:'all', cat:'all'}, tab:'me', more:40, eloKind:'single', opp:null, view:null, lbKind:'single', lb:null, el:null, raw:null, err:null, loading:false};
 (function(){ const x = load(LS_BZ, null); if(x && x.f) BZ.f = Object.assign(BZ.f, x.f) })();
 function bzSaveF(){ const x = load(LS_BZ, {}); x.f = BZ.f; save(LS_BZ, x) }
 
@@ -186,7 +207,7 @@ function bzWireFilters(){
 
 /* Einstieg aus dem Tab. Zeigt sofort den Zwischenstand, holt dann frisch. */
 function renderBilanzTab(){
-  BZ.opp = null; BZ.view = null;
+  BZ.opp = null; BZ.view = null; BZ.more = 40;
   renderBilanz();
   bzLoad().then(()=>{ if(curScreen() === 'rank') renderBilanz() });
 }
@@ -204,20 +225,42 @@ function renderBilanz(){
       + '</p></div>';
     return;
   }
-  if(BZ.view === 'rank') return renderLeaderboard(el);
+  if(BZ.view === 'elo') return renderEloDetail(el);
   const list = bzPrep(BZ.raw, BZ.f, Date.now());
   const disputed = BZ.raw.filter(m=>m.state === 'disputed').length;
-  if(BZ.opp) return renderBilanzOpp(el, list);
+  if(BZ.tab === 'rank') return renderLeaderboard(el);
+  if(BZ.tab === 'opp' && BZ.opp) return renderBilanzOpp(el, list);
 
-  let h = bzEloCard() + bzFilters();
+  let h = '<div class="filters"><div class="chips sc" id="bzTabs"></div></div>';
+  const wire = ()=>{
+    chips($('#bzTabs'), [{v:'me',t:'Mein Bereich'},{v:'games',t:'Spiele'},{v:'opp',t:'Gegner'},{v:'rank',t:'Rangliste'}],
+      v=>BZ.tab===v, v=>{ BZ.tab = v; BZ.opp = null; BZ.more = 40 }, ()=>{ renderBilanz(); window.scrollTo(0,0); if(BZ.tab === 'rank') bzLoadLb() });
+    if($('#bzRange')) bzWireFilters();
+    bzWireElo();
+  };
+  if(BZ.tab === 'me') h += bzEloCard();
+  h += bzFilters();
   if(!list.length){
     h += '<div class="card"><h2>Noch nichts</h2><p class="lead">' + (BZ.raw.length
       ? 'Für diese Auswahl gibt es keine Spiele.'
-      : 'Sobald du ein Spiel zu Ende gespielt hast, steht hier, gegen wen du wie oft gewonnen hast.') + '</p></div>';
-    el.innerHTML = h; bzWireFilters(); bzWireElo(); return;
+      : 'Sobald du ein Spiel zu Ende gespielt hast, steht hier, wie du abschneidest.') + '</p></div>';
+    el.innerHTML = h; wire(); return;
   }
+  if(BZ.tab === 'games') h += bzGamesTab(list);
+  else if(BZ.tab === 'opp') h += bzOppTab(list);
+  else h += bzMeTab(list, disputed);
+  el.innerHTML = h; wire();
+  el.querySelectorAll('[data-opp]').forEach(r=>r.onclick = ()=>{ BZ.opp = r.dataset.opp; renderBilanz(); window.scrollTo(0,0) });
+  el.querySelectorAll('[data-mid]').forEach(r=>r.onclick = ()=>pOpenMatch(r.dataset.mid));
+  const mb = $('#bzMore'); if(mb) mb.onclick = ()=>{ BZ.more += 40; renderBilanz() };
+}
+
+function bzMin(sec){ const m = Math.floor(sec / 60), s = sec % 60; return m + ':' + String(s).padStart(2, '0') }
+
+/* Mein Bereich: Übersicht, Form, Tore, Spieldauer */
+function bzMeTab(list, disputed){
   const s = bzSum(list);
-  h += '<div class="card"><h2>Übersicht ' + tipBtn('bzSum') + '</h2>'
+  let h = '<div class="card"><h2>Übersicht ' + tipBtn('bzSum') + '</h2>'
     + '<div class="bigpct">' + bzSL(s) + '</div>'
     + '<p class="center hint" style="margin-top:4px">' + (s.d ? 'Siege – Remis – Niederlagen' : 'Siege – Niederlagen') + ' · ' + bzRateLine(s) + '</p>'
     + kv('Form', bzForm(s.form))
@@ -239,28 +282,107 @@ function renderBilanz(){
   if(notes.length) h += '<p class="hint">' + notes.join(' ') + '</p>';
   h += '</div>';
 
-  const opps = bzOpponents(list);
-  h += '<div class="card"><h2>Gegner</h2>' + bzRows(opps, 'opp')
-    + '<p class="hint">Quote ab ' + BZ_MIN_RATE + ' Spielen. Antippen für den direkten Vergleich.</p></div>';
+  const g = bzGoals(list);
+  if(g.matches){
+    const tot = g.off + g.def, po = tot ? Math.round(g.off * 100 / tot) : 0;
+    h += '<div class="card"><h2>Deine Tore ' + tipBtn('bzGoals') + '</h2>'
+      + kv('Tore', g.goals + ' in ' + g.matches + (g.matches === 1 ? ' Spiel' : ' Spielen')
+           + ' · Ø ' + (g.goals / g.matches).toFixed(1).replace('.', ','));
+    if(tot) h += '<div class="blockh">Sturm / Abwehr</div><div class="wrow"><div><b>Sturm</b><small>' + g.off + '</small></div>'
+      + '<div class="wbar"><i style="width:' + po + '%"></i></div><b>' + po + '%</b></div>'
+      + '<div class="wrow"><div><b>Abwehr</b><small>' + g.def + '</small></div><div class="wbar"><i style="width:' + (100 - po) + '%"></i></div><b>' + (100 - po) + '%</b></div>';
+    if(g.own) h += kv('Eigentore', g.own);
+    h += '</div>';
+  } else if(list.some(m=>m.detail !== 'full')){
+    h += '<div class="card"><h2>Deine Tore</h2><p class="lead">Tore, Sturm und Abwehr siehst du nur bei Spielen im Modus „Erweitert“.</p></div>';
+  }
 
+  const d = bzDur(list);
+  if(d){
+    h += '<div class="card"><h2>Spieldauer</h2>' + kv('Ø pro Spiel', bzMin(d.avg) + ' min')
+      + kv('Kürzestes / längstes', bzMin(d.min) + ' / ' + bzMin(d.max) + ' min');
+    if(d.days.length >= 2){
+      const mx = Math.max(...d.days.map(x=>x.avg));
+      h += '<div class="blockh">Ø je Spieltag</div>' + d.days.slice(-8).map(x=>'<div class="wrow"><div><b>' + fmtDate(x.at) + '</b><small>'
+        + x.n + (x.n === 1 ? ' Spiel' : ' Spiele') + '</small></div><div class="wbar"><i style="width:' + Math.round(x.avg * 100 / mx) + '%"></i></div><b>' + bzMin(x.avg) + '</b></div>').join('');
+    }
+    h += '<p class="hint">Gemessen vom ersten bis zum letzten Tor, nur bei Spielen mit Torzeiten.</p></div>';
+  }
+  return h;
+}
+
+/* Spiele: alles, was ich gespielt habe, je Tag */
+function bzGamesTab(list){
+  const days = bzDays(list), per = [];
+  let shown = 0, h = '';
+  for(const d of days){
+    if(shown >= BZ.more) break;
+    const ms = d.ms.slice().reverse(), sm = bzSum(d.ms);
+    h += '<div class="card"><h2>' + fmtDate(d.at) + ' <small class="tag">' + sm.n + (sm.n === 1 ? ' Spiel' : ' Spiele') + ' · ' + bzSL(sm) + '</small></h2>';
+    for(const m of ms){ h += bzGameRow(m); shown++ }
+    h += '</div>';
+  }
+  if(shown < list.length) h += '<button class="big" id="bzMore">Ältere Spiele (' + (list.length - shown) + ')</button>';
+  return h;
+}
+function bzGameRow(m){
+  const sets = m.sets.map(x=>m.team === 1 ? x[0] + ':' + x[1] : x[1] + ':' + x[0]).join('  ');
+  const vs = m.opps.map(p=>esc(p.nick)).join(' & '), mit = m.partner ? ' mit ' + esc(m.partner.nick) : '';
+  return '<div class="mrow" data-mid="' + m.id + '"><div><b class="' + (m.draw ? '' : m.win ? 'up' : 'down') + '">'
+    + (m.draw ? 'U' : m.win ? 'S' : 'N') + ' ' + m.sw + ':' + m.sl + '</b><small>gegen ' + vs + (mit ? ' ·' + mit : '') + ' · ' + sets
+    + (m.cat === 'casual' ? ' · locker' : '') + (m.state === 'finished' ? ' · ⏳ unbestätigt' : '')
+    + (m.elo != null && m.state === 'confirmed' ? ' · Elo ' + bzSigned(m.elo) : '') + '</small></div><span>' + new Date(m.at).toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'}) + '</span></div>';
+}
+
+/* Gegner, Partner, feste Paarungen */
+function bzOppTab(list){
+  let h = '<div class="card"><h2>Gegner</h2>' + bzRows(bzOpponents(list), 'opp')
+    + '<p class="hint">Quote ab ' + BZ_MIN_RATE + ' Spielen. Antippen für den direkten Vergleich.</p></div>';
   const parts = bzPartners(list);
   if(parts.length) h += '<div class="card"><h2>Partner im Doppel</h2>' + bzRows(parts, 'part') + '</div>';
   const pairs = bzPairs(list).filter(p=>p.n >= 2);
   if(pairs.length) h += '<div class="card"><h2>Gegner-Paare</h2>' + bzRows(pairs, 'pair')
     + '<p class="hint">Feste Paarungen ab 2 Spielen.</p></div>';
+  return h;
+}
 
-  const g = bzGoals(list);
-  if(g.matches){
-    h += '<div class="card"><h2>Deine Tore ' + tipBtn('bzGoals') + '</h2>'
-      + kv('Tore', g.goals + ' in ' + g.matches + (g.matches === 1 ? ' Spiel' : ' Spielen')
-           + ' · Ø ' + (g.goals / g.matches).toFixed(1).replace('.', ','));
-    if(g.off || g.def) h += kv('Sturm / Abwehr', g.off + ' / ' + g.def);
-    if(g.own) h += kv('Eigentore', g.own);
-    h += '</div>';
+/* Elo-Verlauf je Spiel: nicht nach Zeit, damit zehn Spiele an einem Abend die Kurve nicht verzerren */
+function bzBigCurve(gs){
+  if(gs.length < 2) return '';
+  const W = 320, H = 150, vals = gs.map(x=>x.after), start = gs[0].after - gs[0].delta;
+  const all = [start].concat(vals), lo = Math.min(1000, ...all) - 8, hi = Math.max(1000, ...all) + 8;
+  const x = i=>Math.round(8 + i * (W - 16) / gs.length), y = v=>Math.round(H - 10 - (v - lo) * (H - 20) / (hi - lo));
+  const pts = [start].concat(vals).map((v,i)=>x(i) + ',' + y(v)).join(' ');
+  let seps = '';
+  for(let i = 1; i < gs.length; i++) if(gs[i].day !== gs[i-1].day) seps += '<line x1="' + x(i) + '" x2="' + x(i) + '" y1="4" y2="' + (H - 4) + '" class="sep"/>';
+  return '<svg class="bzbig" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">'
+    + '<line x1="0" x2="' + W + '" y1="' + y(1000) + '" y2="' + y(1000) + '" class="ref"/>' + seps
+    + '<polyline points="' + pts + '"/></svg>'
+    + '<div class="bzax"><span>' + Math.max(...all) + ' max</span><span>' + Math.min(...all) + ' min</span></div>';
+}
+function renderEloDetail(el){
+  const E = BZ.el || {}, kind = BZ.eloKind;
+  const gs = bzEloGames(E.history, kind), cur = E[kind];
+  let h = '<button class="link" id="bzBack" style="padding-left:0">‹ Mein Bereich</button>'
+    + '<div class="filters"><div class="chips sc" id="eloKind"></div></div>'
+    + '<div class="card"><h2>Elo-Verlauf ' + (kind === 'single' ? 'Einzel' : 'Doppel') + '</h2>';
+  if(!gs.length) h += '<p class="lead">Noch keine gewerteten Spiele in dieser Art.</p></div>';
+  else {
+    const vals = gs.map(x=>x.after);
+    h += '<div class="bigpct">' + (cur ? cur.rating : vals[vals.length-1]) + '</div>'
+      + '<p class="center hint" style="margin-top:4px">' + gs.length + (gs.length === 1 ? ' Spiel' : ' Spiele') + ' · Höchstwert ' + Math.max(...vals) + ' · Tiefstwert ' + Math.min(...vals) + '</p>'
+      + bzBigCurve(gs) + '<p class="hint">Jeder Schritt ist ein Spiel, gestrichelte Linien trennen Spieltage.</p></div>';
+    h += bzDays(gs.map(x=>Object.assign({}, x, {at:x.at}))).map(d=>{
+      const dl = d.ms.reduce((a,x)=>a + x.delta, 0);
+      return '<div class="card"><h2>' + fmtDate(d.at) + ' <small class="tag">' + bzSigned(dl) + '</small></h2>'
+        + d.ms.slice().reverse().map(x=>'<div class="mrow" data-mid="' + x.match + '"><div><b class="' + (x.delta > 0 ? 'up' : x.delta < 0 ? 'down' : '') + '">' + bzSigned(x.delta)
+          + '</b><small>Spiel ' + x.n + '</small></div><span><b>' + x.after + '</b></span></div>').join('') + '</div>';
+    }).join('');
   }
   el.innerHTML = h;
-  bzWireFilters(); bzWireElo();
-  el.querySelectorAll('[data-opp]').forEach(r=>r.onclick = ()=>{ BZ.opp = r.dataset.opp; renderBilanz(); window.scrollTo(0,0) });
+  chips($('#eloKind'), [{v:'single',t:'Einzel'},{v:'double',t:'Doppel'}], v=>BZ.eloKind===v, v=>{ BZ.eloKind = v }, ()=>renderBilanz());
+  $('#bzBack').onclick = ()=>{ BZ.view = null; renderBilanz(); window.scrollTo(0,0) };
+  el.querySelectorAll('[data-mid]').forEach(r=>r.onclick = ()=>pOpenMatch(r.dataset.mid));
 }
 
 /* Direkter Vergleich mit einem Gegner */
@@ -331,7 +453,7 @@ function bzEloCard(){
   if(!E || (!E.single && !E.double)){
     return '<div class="card"><h2>Wertung ' + tipBtn('bzElo') + '</h2><p class="lead">Noch keine. '
       + 'Gewertet werden bestätigte Spiele mit der Art „Wertung“.</p>'
-      + '<button class="big" id="bzRank">Rangliste</button></div>';
+      + '</div>';
   }
   let h = '<div class="card"><h2>Wertung ' + tipBtn('bzElo') + '</h2><div class="bzelo">';
   for(const [k,t] of [['single','Einzel'],['double','Doppel']]){
@@ -347,10 +469,11 @@ function bzEloCard(){
     h += '<div class="blockh">Feste Paarungen</div>' + teams.slice(0, 5).map(x=>kv('mit ' + esc(x.nick),
       x.rating + ' <small>(' + bzSL({w:x.wins, d:x.draws||0, l:x.games - x.wins - (x.draws||0)}) + ')</small>')).join('');
   }
-  return h + '<button class="big" id="bzRank" style="margin-top:12px">Rangliste</button></div>';
+  return h + (bzEloGames(E.history, 'single').length + bzEloGames(E.history, 'double').length
+    ? '<button class="big" id="bzElo" style="margin-top:12px">Elo-Verlauf ansehen ›</button>' : '') + '</div>';
 }
 function bzWireElo(){
-  const b = $('#bzRank'); if(b) b.onclick = ()=>{ BZ.view = 'rank'; BZ.lb = null; renderBilanz(); window.scrollTo(0,0); bzLoadLb() };
+  const b = $('#bzElo'); if(b) b.onclick = ()=>{ BZ.view = 'elo'; renderBilanz(); window.scrollTo(0,0) };
 }
 
 /* ---------- Rangliste ---------- */
@@ -361,13 +484,12 @@ async function bzLoadLb(){
     if(error) throw error;
     BZ.lb = {kind:BZ.lbKind, rows:data || []};
   }catch(e){ BZ.lb = {kind:BZ.lbKind, rows:null} }
-  if(curScreen() === 'rank' && BZ.view === 'rank') renderBilanz();
+  if(curScreen() === 'rank' && BZ.tab === 'rank' && !BZ.view) renderBilanz();
 }
 
 function renderLeaderboard(el){
   const me = PL.me, opt = !!(me && me.ranking_opt_in);
-  let h = '<button class="link" id="bzBack" style="padding-left:0">‹ Bilanz</button>'
-    + '<div class="filters"><div class="chips sc" id="lbKind"></div></div>';
+  let h = '<div class="filters"><div class="chips sc" id="bzTabs"></div><div class="chips sc" id="lbKind"></div></div>';
   const lb = BZ.lb && BZ.lb.kind === BZ.lbKind ? BZ.lb : null;
   h += '<div class="card"><h2>Rangliste ' + tipBtn('bzRanking') + '</h2>';
   if(!lb) h += '<p class="hint" style="margin:0">Wird geladen …</p>';
@@ -385,7 +507,8 @@ function renderLeaderboard(el){
   el.innerHTML = h;
   chips($('#lbKind'), [{v:'single',t:'Einzel'},{v:'double',t:'Doppel'},{v:'team',t:'Paarungen'}], v=>BZ.lbKind===v,
     v=>{ BZ.lbKind = v }, ()=>{ renderBilanz(); bzLoadLb() });
-  $('#bzBack').onclick = ()=>{ BZ.view = null; renderBilanz(); window.scrollTo(0,0) };
+  chips($('#bzTabs'), [{v:'me',t:'Mein Bereich'},{v:'games',t:'Spiele'},{v:'opp',t:'Gegner'},{v:'rank',t:'Rangliste'}],
+    v=>BZ.tab===v, v=>{ BZ.tab = v; BZ.opp = null; BZ.more = 40 }, ()=>{ renderBilanz(); window.scrollTo(0,0) });
   $('#lbOpt').onclick = bzToggleOptIn;
 }
 

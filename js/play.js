@@ -791,8 +791,9 @@ async function pOpenLobbyNew(){
   try{
     ensureAudio();
     const {sb} = await pSb();
+    // Lobby-Abende immer „Erweitert“: Torschützen und Zeiten füttern Statistik und Spieldetails. Der Host kann in der Lobby umstellen.
     const {data, error} = await sb.rpc('create_lobby', {
-      p_mode:PL.cfg.mode, p_detail:PL.cfg.detail,
+      p_mode:PL.cfg.mode, p_detail:'full',
       p_goals_per_set:PL.cfg.gps, p_sets_to_win:PL.cfg.stw, p_group_id:pGroupId(), p_category:PL.cfg.cat,
       p_rules:rlFromCfg(PL.cfg)});
     if(error) throw error;
@@ -1033,6 +1034,30 @@ function pDuration(){
   if(L.started_at && L.finished_at){ const d = Date.parse(L.finished_at) - Date.parse(L.started_at); return d > 0 ? d : 0 }
   return 0;
 }
+/* Spielkarte: Zeitleiste mit Toren. Oben Team 1, unten Team 2, ein Ball je Tor an seiner Zeit. */
+function pTimeline(gs){
+  if(gs.length < 2) return '';
+  const W = 320, H = 112, x0 = 14, x1 = W - 14, T = gs.map(g=>Date.parse(g.t)), lo = Math.min(...T), hi = Math.max(...T);
+  const x = (i, t)=> hi > lo ? Math.round(x0 + (t - lo) * (x1 - x0) / (hi - lo)) : Math.round(x0 + i * (x1 - x0) / Math.max(1, gs.length - 1));
+  const y = tm=> tm === 1 ? 28 : 84;
+  const init = id=>{ const p = L.players.find(q=>q.player_id === id); return p ? p.nickname.slice(0, 1).toUpperCase() : '' };
+  let o = '<svg class="tline" viewBox="0 0 ' + W + ' ' + H + '" aria-label="Zeitleiste der Tore">'
+    + '<line x1="' + x0 + '" x2="' + x1 + '" y1="56" y2="56" class="ax"/>';
+  // Satzgrenzen zwischen dem letzten Tor eines und dem ersten des nächsten Satzes
+  const sets = [...new Set(gs.map(g=>g.set_no))];
+  for(let k = 1; k < sets.length; k++){
+    const a = gs.map((g,i)=>[g,i]).filter(([g])=>g.set_no === sets[k-1]).pop(), b = gs.map((g,i)=>[g,i]).find(([g])=>g.set_no === sets[k]);
+    const xx = Math.round((x(a[1], T[a[1]]) + x(b[1], T[b[1]])) / 2);
+    o += '<line x1="' + xx + '" x2="' + xx + '" y1="6" y2="' + (H - 6) + '" class="sep"/><text x="' + (xx + 3) + '" y="12" class="lbl">Satz ' + sets[k] + '</text>';
+  }
+  gs.forEach((g,i)=>{
+    const cy = y(g.team), cx = x(i, T[i]);   // Tor steht bei dem Team, dem es gutgeschrieben wird (auch Eigentore)
+    o += '<line x1="' + cx + '" x2="' + cx + '" y1="56" y2="' + cy + '" class="st"/>'
+      + '<circle cx="' + cx + '" cy="' + cy + '" r="9" class="ball t' + g.team + (g.own_goal ? ' own' : '') + '"/>'
+      + '<text x="' + cx + '" y="' + (cy + 3.5) + '" class="ini">' + esc(g.own_goal ? 'E' : init(g.scorer_id)) + '</text>';
+  });
+  return o + '</svg>';
+}
 /* Torverlauf je Satz: Wer, Position, Zwischenstand, Zeit seit dem ersten Tor */
 function pGoalsCard(){
   const gs = L.goals || [];
@@ -1040,7 +1065,7 @@ function pGoalsCard(){
   if(!gs.length) return '';
   const t0 = Math.min(...gs.map(x=>Date.parse(x.t)));
   const nm = id=>{ const p = L.players.find(x=>x.player_id === id); return p ? p.nickname : null };
-  let h = '<div class="card"><h2>Torverlauf</h2>';
+  let h = '<div class="card"><h2>Torverlauf</h2>' + pTimeline(gs);
   for(const set of [...new Set(gs.map(x=>x.set_no))]){
     const sg = gs.filter(x=>x.set_no === set); let a = 0, b = 0;
     h += '<div class="blockh">Satz ' + set + '</div>';
@@ -1070,6 +1095,7 @@ function renderLobby(){
   const host = pIsHost(), need = L.mode === 'single' ? 1 : 2;
   const det = !!L.det && ['finished','confirmed','disputed','cancelled'].includes(L.state);
   const pos = L.detail === 'full' && L.mode === 'double';
+  $('#lobby').classList.toggle('det', det);
   $('#lobTitle').textContent = L.state === 'lobby' ? 'Lobby' : L.state === 'running' ? 'Spiel läuft' : 'Spiel';
   let h = '';
   const rq = pReq(L);

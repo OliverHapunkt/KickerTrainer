@@ -118,6 +118,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(b.includes('Quote 60 %'),'Quote ab 5 Spielen sichtbar');
   ok(b.includes('Aktuelle Serie') && b.includes('1 Niederlage'),'Aktuelle Serie: 1 Niederlage');
   ok(b.includes('Wertung') && b.includes('Locker'),'Wertung und locker getrennt ausgewiesen');
+  await pg.click('#bzTabs .chip:has-text("Gegner")'); await pg.waitForTimeout(300);
   const rows=await pg.$$eval('#rankBody [data-opp]',r=>r.map(x=>x.textContent.replace(/\s+/g,' ')));
   console.log('      Gegner:',JSON.stringify(rows));
   ok(rows.length===2,'Zwei Gegner');
@@ -126,6 +127,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(rows[1].includes('JK')&&rows[1].includes('0 – 1'),'JK 0 – 1');
   await pg.screenshot({path:path.join(require('os').tmpdir(),'bilanz.png'),fullPage:true});
 
+  await pg.click('#bzTabs .chip:has-text("Mein Bereich")'); await pg.waitForTimeout(300);
   console.log('== Filter ==');
   await pg.click('#bzCat button:has-text("Locker")'); await pg.waitForTimeout(300);
   ok((await body()).includes('1 – 0'),'Nur locker: 1 – 0');
@@ -137,6 +139,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await tab('play'); await tab('rank');
   ok((await pg.$eval('#bzCat .chip.on',x=>x.textContent))==='Alle','Filter bleibt gemerkt');
 
+  await pg.click('#bzTabs .chip:has-text("Gegner")'); await pg.waitForTimeout(300);
   console.log('== Direktvergleich ==');
   await pg.click('#rankBody [data-opp] >> nth=0'); await pg.waitForTimeout(400);
   b=await body();
@@ -148,6 +151,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.screenshot({path:path.join(require('os').tmpdir(),'bilanz-gegner.png'),fullPage:true});
   await pg.click('#bzBack'); await pg.waitForTimeout(300);
   ok((await body()).includes('Gegner'),'Zurück zur Übersicht');
+  await pg.click('#bzTabs .chip:has-text("Mein Bereich")'); await pg.waitForTimeout(300);
 
   console.log('== Offline ==');
   await pg.evaluate(()=>{__fake.offline=true});

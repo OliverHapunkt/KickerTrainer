@@ -117,6 +117,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(b.includes('vorläufig'),'Vorläufig unter 10 Spielen');
   ok(b.includes('noch keine'),'Doppel: noch keine');
   ok((await pg.$$('#rankBody .bzspark')).length===1,'Eine Kurve (Einzel)');
+  await pg.click('#bzTabs .chip:has-text("Gegner")'); await pg.waitForTimeout(300); b=(await txt('#rankBody')).replace(/\s+/g,' ');
   ok(b.includes('Basti')&&b.includes('Frank'),'Bilanz führt beide Gegner (auch den Gast)');
   await pg.click('#rankBody [data-opp]:has-text("Basti")'); await pg.waitForTimeout(400);
   b=(await txt('#rankBody')).replace(/\s+/g,' ');
@@ -126,7 +127,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#bzBack'); await pg.waitForTimeout(300);
 
   console.log('== Rangliste ==');
-  await pg.click('#bzRank'); await pg.waitForTimeout(600);
+  await pg.click('#bzTabs .chip:has-text("Rangliste")'); await pg.waitForTimeout(600);
   b=(await txt('#rankBody')).replace(/\s+/g,' ');
   ok(b.includes('Noch niemand'),'Rangliste leer');
   await pg.click('#lbOpt'); await pg.waitForTimeout(300);
@@ -146,9 +147,10 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
       D.match_sets.push({match_id:id,set_no:1,score1:3,score2:i%3?1:2,winner_team:1})}
     __fake.recompute()});
   await tab('play'); await tab('rank');
+  await pg.click('#bzTabs .chip:has-text("Mein Bereich")'); await pg.waitForTimeout(300);
   b=(await txt('#rankBody')).replace(/\s+/g,' ');
   ok(!(await pg.textContent('#rankBody .bzelo > div:first-child')).includes('vorläufig'),'Einzel-Kachel nicht mehr vorläufig');
-  await pg.click('#bzRank'); await pg.waitForTimeout(700);
+  await pg.click('#bzTabs .chip:has-text("Rangliste")'); await pg.waitForTimeout(700);
   ok((await pg.$$('#rankBody .lbrow')).length===1,'Jetzt in der Rangliste');
   ok((await pg.$$('#rankBody .lbrow.me')).length===1,'Eigene Zeile hervorgehoben');
   ok(!(await txt('#rankBody')).includes('Frank'),'Gast nie in der Rangliste');
