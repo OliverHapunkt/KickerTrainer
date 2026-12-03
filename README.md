@@ -491,6 +491,13 @@ Mikrofon und Bewegungssensoren funktionieren nur über HTTPS oder `localhost`.
 - **jsDelivr entfernt**: `supabase-js` 2.118.0 liegt unter `js/vendor` (MIT, Lizenz beiliegend, byte-identisch zur bisherigen CDN-Datei)
 - Tests: neu `legal-gate`, `99_test_legal.sql`; `rechtliches` angepasst; `konto-code-browser` repariert (war seit v3.39 veraltet)
 
+## v3.42.0 (05.12.2026)
+- **Spielerprofile (Stufe 1):** Antippen eines Namens (Aufstellung, Gruppen-Mitglieder, Rangliste, Gegner-Detail) öffnet das Profil: Elo je Modus (vorläufig unter 10 Spielen), Spiele/Siege, Elo-Verlauf, Tore Sturm/Abwehr/Eigentore. Keine einzelnen Spiele, keine E-Mail, kein Training.
+- Sichtbar für Mitspieler, Gruppen- und Lobby-Mitglieder; Schalter „Profil verbergen“ unter Mehr › Spieler-Profil (`players.profile_vis`: mates/private).
+- Server: Migration `20261204120000_spielerprofil.sql` (`player_profile()`, security definer), SQL-Test `99_test_profil.sql`.
+- Datenschutz Abschnitt 7 ergänzt, `LEGAL_VER` = 2026-12-05 (alle müssen neu zustimmen).
+- Browsertest `profil.test.js`.
+
 ## v3.41.1 (04.12.2026)
 - **Anmelde-Code mit Nickname**: Beim Anzeigen steht der Nickname im selben Rahmen wie der Code (ein Screenshot enthält beides); „Kopieren“ legt „Nickname: … / Code: …“ ab
 - **E-Mail vorerst nur für bestehende Konten**: Anmeldung per E-Mail erzeugt keine neuen Konten mehr (`shouldCreateUser:false`, verständliche Meldung bei unbekannter Adresse); „E-Mail hinzufügen“ ausgegraut. Bis die eigene Domain für den Mailversand steht. Rein clientseitig – die Supabase-Einstellung „Allow new users to sign up“ ist davon unabhängig

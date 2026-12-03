@@ -11,7 +11,7 @@
   let DB, seq;
   // Zustimmungsfenster (v3.41): Tests laufen mit schon erteilter Zustimmung, außer __nolegal ist gesetzt.
   // LEGAL_VER in js/ui.js hochgezählt → hier mitziehen.
-  try{ if(!localStorage.getItem('kt2_legal') && !localStorage.getItem('__nolegal')) localStorage.setItem('kt2_legal', JSON.stringify({v:'2026-12-04'})) }catch(e){}
+  try{ if(!localStorage.getItem('kt2_legal') && !localStorage.getItem('__nolegal')) localStorage.setItem('kt2_legal', JSON.stringify({v:'2026-12-05'})) }catch(e){}
   try{ const raw = JSON.parse(localStorage.getItem('__fakedb') || 'null');
        DB = raw ? raw.db : JSON.parse(JSON.stringify(EMPTY)); seq = raw ? raw.seq : 0; }
   catch(e){ DB = JSON.parse(JSON.stringify(EMPTY)); seq = 0 }
@@ -251,6 +251,18 @@
         if(ps.length===2&&ps[0].position===ps[1].position){ps[0].position='off';ps[1].position='def'}
         else ps.forEach((x,i)=>{if(!x.position)x.position=i?'def':'off'})});
       persist(); return res(m);
+    },
+    player_profile: a => {
+      const p=DB.players.find(x=>x.id===a.p_player), me=DB.players.find(x=>x.user_id===UID());
+      if(!me) return res(null,{message:'Kein Spielerprofil',code:'28000'});
+      if(!p||p.kind!=='account'||p.deleted_at) return res(null,{message:'Kein Profil',code:'P0002'});
+      if(p.id!==me.id&&p.profile_vis==='private') return res(null,{message:'Profil nicht sichtbar',code:'42501'});
+      const rs={}; DB.ratings.filter(r=>r.player_id===p.id).forEach(r=>{rs[r.kind]={rating:Math.round(r.rating),games:r.games,wins:r.wins,draws:r.draws||0}});
+      const conf=new Set(DB.matches.filter(m=>m.state==='confirmed').map(m=>m.id));
+      const gl=DB.goals.filter(g=>g.scorer_id===p.id&&conf.has(g.match_id));
+      const hist=(DB.rating_history||[]).filter(h=>h.player_id===p.id).sort((x,y)=>String(x.at)<String(y.at)?-1:1).map(h=>[h.kind,Math.round(h.after),h.at]);
+      return res({id:p.id,nick:p.nickname,me:p.id===me.id,vis:p.profile_vis||'mates',ratings:rs,since:null,history:hist,
+        goals:{off:gl.filter(g=>g.scorer_position==='off'&&!g.own_goal).length,def:gl.filter(g=>g.scorer_position==='def'&&!g.own_goal).length,own:gl.filter(g=>g.own_goal).length,games:new Set(gl.map(g=>g.match_id)).size}});
     },
     accept_legal: a => { (window.__fake.legal=window.__fake.legal||[]).push(a.p_version); return res(null) },
     match_clock: a => {

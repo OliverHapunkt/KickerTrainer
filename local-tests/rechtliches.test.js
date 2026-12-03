@@ -36,7 +36,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   for(const s of ['GitHub Pages','Supabase','Region EU','supabase-js','Gelöschter Spieler',
                   'Art. 17 Abs. 3','keine Cookies','kt2_play','Beschwerderecht','Auftragsverarbeitung'])
     ok(d.includes(s),'Datenschutz nennt: '+s);
-  ok(d.includes('ausschließlich dein Nickname'),'Datenschutz: nur der Nickname ist sichtbar');
+  ok(d.includes('Spielerprofil'),'Datenschutz: Profil ist beschrieben');
   ok(/Oliver Hübel/.test(d)&&/o\.huebel@gmail\.com/.test(d)&&/Zustimmung beim ersten Start/.test(d),'Datenschutz: Verantwortlicher und Zustimmung genannt');
   ok(!/jsDelivr/.test(d),'Datenschutz: kein jsDelivr mehr');
 

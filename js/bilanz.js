@@ -470,7 +470,8 @@ function renderBilanzOpp(el, list){
   const who = (ms.length ? ms[ms.length-1].opps.find(p=>p.id === BZ.opp) : null)
     || (BZ.raw.flatMap(m=>m.players).find(p=>p.id === BZ.opp)) || {nick:'?'};
   let h = '<button class="link" id="bzBack" style="padding-left:0">‹ Alle Gegner</button>' + bzFilters()
-    + '<div class="card"><h2>Du gegen ' + esc(who.nick) + '</h2>';
+    + '<div class="card"><h2>Du gegen ' + esc(who.nick) + '</h2>'
+    + (who.kind === 'guest' ? '' : '<button class="link plink" data-prof="' + BZ.opp + '" data-nick="' + esc(who.nick) + '" style="padding-left:0">Profil von ' + esc(who.nick) + ' ›</button>');
   if(!ms.length){
     h += '<p class="lead">Für diese Auswahl keine Spiele.</p></div>';
     el.innerHTML = h; bzWireFilters(); $('#bzBack').onclick = ()=>{ BZ.opp = null; renderBilanz() }; return;
@@ -574,7 +575,7 @@ function renderLeaderboard(el){
   if(!lb) h += '<p class="hint" style="margin:0">Wird geladen …</p>';
   else if(!lb.rows) h += '<p class="hint" style="margin:0">Konnte nicht geladen werden.</p>';
   else if(!lb.rows.length) h += '<p class="lead">Noch niemand. In der Rangliste steht, wer zugestimmt und mindestens 10 gewertete Spiele hat.</p>';
-  else h += lb.rows.map((r,i)=>'<div class="mrow lbrow' + (r.me ? ' me' : '') + '"><b class="lbpos">' + (i + 1) + '</b><div><b>'
+  else h += lb.rows.map((r,i)=>'<div class="mrow lbrow' + (r.me ? ' me' : '') + '"' + (String(r.id).includes('+') ? '' : ' data-prof="' + r.id + '" data-nick="' + esc(r.nick) + '"') + '><b class="lbpos">' + (i + 1) + '</b><div><b>'
       + esc(r.nick) + '</b><small>' + r.games + ' Spiele · ' + bzSL({w:r.wins, d:r.draws||0, l:r.games - r.wins - (r.draws||0)}) + '</small></div>'
       + '<span><b>' + r.rating + '</b></span></div>').join('');
   h += '</div>';
@@ -606,3 +607,56 @@ async function bzToggleOptIn(){
   }catch(e){ toast(errText(e, 'Nicht gespeichert')) }
   BZ.lb = null; renderBilanz(); bzLoadLb();
 }
+
+/* ---------- Spielerprofil (Mitspieler, Gruppen, Lobby) ----------
+   Zahlen kommen fertig vom Server (player_profile). Wer es sehen darf, bestimmt die Person selbst
+   (Mehr › Spieler-Profil). Keine einzelnen Spiele, keine E-Mail, keine Trainingsdaten. */
+function bzProfileHtml(p){
+  const R = p.ratings || {}, kinds = [['single','Einzel'],['double','Doppel']].filter(([k])=>R[k] && R[k].games > 0);
+  const n = kinds.reduce((a,[k])=>a + R[k].games, 0), w = kinds.reduce((a,[k])=>a + R[k].wins, 0), d = kinds.reduce((a,[k])=>a + (R[k].draws || 0), 0);
+  let h = '<h3 class="dtitle">' + esc(p.nick) + (p.me ? ' <small class="tag">du</small>' : '') + '</h3>';
+  if(!n) return h + '<p class="dmsg">Noch keine gewerteten Spiele.</p>';
+  h += '<div class="bigpct" style="font-size:32px">' + bzSL({w, d, l:n - w - d}) + '</div>'
+    + '<p class="center hint" style="margin-top:2px">' + n + (n === 1 ? ' gewertetes Spiel' : ' gewertete Spiele')
+    + (p.since ? ' · seit ' + fmtDate(Date.parse(p.since)) : '') + (n >= BZ_MIN_RATE ? ' · ' + pct(w / n) + ' Siege' : '') + '</p>';
+  for(const [k,t] of kinds){
+    h += kv('Elo ' + t, '<b>' + R[k].rating + '</b> <small>' + R[k].games + (R[k].games === 1 ? ' Spiel' : ' Spiele')
+      + (R[k].games < 10 ? ' · vorläufig' : '') + '</small>');
+  }
+  for(const [k,t] of kinds){
+    const hs = (p.history || []).filter(x=>x[0] === k);
+    if(hs.length < 2) continue;
+    const gs = hs.map((x,i)=>({after:x[1], delta:x[1] - (i ? hs[i-1][1] : 1000), day:bzDay(x[2])}));
+    h += '<div class="blockh">Elo-Verlauf ' + t + '</div>' + bzBigCurve(gs);
+  }
+  const g = p.goals || {}, gt = (g.off || 0) + (g.def || 0);
+  if(g.games > 0 && gt > 0){
+    h += '<div class="blockh">Tore</div>' + kv('Aus dem Sturm', g.off + ' <small>' + pct(g.off / gt) + '</small>')
+      + kv('Aus der Abwehr', g.def + ' <small>' + pct(g.def / gt) + '</small>')
+      + (g.own ? kv('Eigentore', g.own) : '')
+      + '<p class="hint">Aus ' + g.games + (g.games === 1 ? ' Spiel' : ' Spielen') + ' mit Torerfassung.</p>';
+  }
+  return h;
+}
+async function bzProfile(id, nick){
+  let p;
+  try{
+    const {sb} = await pSb();
+    const r = await sb.rpc('player_profile', {p_player:id});
+    if(r.error) throw r.error;
+    p = r.data;
+  }catch(e){
+    const c = String((e && e.code) || ''), m = String((e && e.message) || e);
+    toast(c === '42501' || /nicht sichtbar/i.test(m) ? (nick ? nick + ' hat das Profil nicht freigegeben' : 'Profil nicht freigegeben')
+      : c === 'P0002' || /Kein Profil/i.test(m) ? 'Gäste und gelöschte Konten haben kein Profil' : errText(e, 'Profil nicht geladen'));
+    return;
+  }
+  const vs = !p.me && typeof BZ !== 'undefined' && BZ.raw && BZ.raw.some(m=>m.players.some(x=>x.id === id));
+  const btns = (vs ? [{t:'Du gegen ' + p.nick + ' ›', v:'vs'}] : []).concat([{t:'Schließen', v:true, cls:'primary', cancel:true}]);
+  const v = await dlg(bzProfileHtml(p), btns);
+  if(v === 'vs'){ BZ.tab = 'opp'; BZ.opp = id; BZ.view = null; show('rank'); renderBilanz(); window.scrollTo(0,0) }
+}
+document.addEventListener('click', e=>{
+  const b = e.target.closest('[data-prof]');
+  if(b){ e.preventDefault(); e.stopPropagation(); bzProfile(b.dataset.prof, b.dataset.nick) }
+}, true);

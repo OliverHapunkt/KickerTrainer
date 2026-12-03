@@ -144,7 +144,7 @@ function renderGroupDetail(el){
       + '</b><small>' + r.games + (r.games === 1 ? ' Spiel' : ' Spiele') + '</small></div><span><b>' + r.rating + '</b></span></div>').join('');
   h += '</div>';
   h += '<div class="card"><h2>Mitglieder (' + d.members.length + ')</h2>'
-     + d.members.map(m=>'<div class="mrow"><div><b>' + esc(m.nick) + '</b>' + (m.me ? '<small>du</small>' : '')
+     + d.members.map(m=>'<div class="mrow"><div><b class="plink" data-prof="' + m.id + '" data-nick="' + esc(m.nick) + '">' + esc(m.nick) + '</b>' + (m.me ? '<small>du</small>' : '')
        + '</div><span><small>' + (m.role === 'owner' ? 'Gründer' : m.role === 'admin' ? 'Stellvertreter' : '') + '</small></span></div>').join('') + '</div>';
   h += '<div class="card"><h2>Gäste der Gruppe</h2>'
      + (d.guests.length ? d.guests.map(g=>'<div class="mrow"><div><b>' + esc(g.nick) + '</b></div>'

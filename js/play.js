@@ -52,7 +52,7 @@ async function pLoadMe(){
   const {sb, uid} = await pSb();
   // Konto gewechselt? Dann gehört der gemerkte Stand nicht mehr hierher.
   if(PL.uid && PL.uid !== uid){ PL = Object.assign(PL0(), {uid}); savePL() }
-  const {data, error} = await sb.from('players').select('id,nickname,ranking_opt_in')
+  const {data, error} = await sb.from('players').select('id,nickname,ranking_opt_in,profile_vis')
     .eq('user_id', uid).maybeSingle();
   if(error) throw error;
   PL.uid = uid; PL.me = data || null;
@@ -96,9 +96,21 @@ function renderProf(){
     + '<button class="big" id="profNick">' + (me ? 'Nickname ändern' : 'Nickname wählen') + '</button>'
     + (me ? '<div class="kv"><span>In der Rangliste</span><b>' + (me.ranking_opt_in ? 'ja' : 'nein') + '</b></div>'
       + '<button class="big" id="profRank">' + (me.ranking_opt_in ? 'Aus der Rangliste nehmen' : 'In der Rangliste erscheinen') + '</button>'
-      + '<p class="hint">Mitspieler sehen deinen Nickname. In der Rangliste sieht jeder Nutzer Nickname, Wertung und Bilanz – nur mit deiner Zustimmung, jederzeit widerrufbar.</p>' : '');
+      + '<p class="hint">Mitspieler sehen deinen Nickname. In der Rangliste sieht jeder Nutzer Nickname, Wertung und Bilanz – nur mit deiner Zustimmung, jederzeit widerrufbar.</p>'
+      + '<div class="kv"><span>Dein Profil sehen</span><b>' + (me.profile_vis === 'private' ? 'nur du' : 'Mitspieler &amp; Gruppen') + '</b></div>'
+      + '<button class="big" id="profVis">' + (me.profile_vis === 'private' ? 'Profil für Mitspieler freigeben' : 'Profil verbergen') + '</button>'
+      + '<p class="hint">Wer mit dir gespielt hat oder in deiner Gruppe oder Lobby ist, kann dein Profil öffnen: Wertung, Elo-Verlauf und Torverteilung Sturm/Abwehr. Keine einzelnen Spiele, keine E-Mail, keine Trainingsdaten.</p>' : '');
   $('#profNick').onclick = async ()=>{ if(await pSetNickname()){ renderProf(); applySetView() } };
   if(me) $('#profRank').onclick = async ()=>{ await bzToggleOptIn(); renderProf() };
+  if(me) $('#profVis').onclick = async ()=>{
+    const next = me.profile_vis === 'private' ? 'mates' : 'private';
+    try{
+      const {sb} = await pSb();
+      const {error} = await sb.from('players').update({profile_vis:next}).eq('id', me.id);
+      if(error) throw error;
+      PL.me.profile_vis = next; savePL(); renderProf();
+    }catch(e){ toast(errText(e, 'Nicht gespeichert')) }
+  };
 }
 
 async function pSetNickname(){
@@ -114,7 +126,7 @@ async function pSetNickname(){
     if(PL.me) r = await sb.from('players').update({nickname:nick}).eq('id', PL.me.id).select().single();
     else r = await sb.from('players').insert({user_id:uid, nickname:nick, kind:'account'}).select().single();
     if(r.error) throw r.error;
-    PL.me = {id:r.data.id, nickname:r.data.nickname, ranking_opt_in:r.data.ranking_opt_in};
+    PL.me = {id:r.data.id, nickname:r.data.nickname, ranking_opt_in:r.data.ranking_opt_in, profile_vis:r.data.profile_vis};
     PL.lineup[0] = PL.me.id; savePL();
     toast('Nickname gespeichert');
     return true;
@@ -1261,7 +1273,7 @@ function renderLobby(){
     const ps = L.players.filter(p=>p.team===t);
     h += '<div class="blockh">Team ' + t + '</div>';
     for(const p of ps){
-      h += '<div class="lrow"><b>' + esc(p.nickname) + (p.is_host ? ' <small>Host</small>' : '')
+      h += '<div class="lrow"><b' + (p.kind === 'account' && !p.deleted_at ? ' class="plink" data-prof="' + p.player_id + '" data-nick="' + esc(p.nickname) + '"' : '') + '>' + esc(p.nickname) + (p.is_host ? ' <small>Host</small>' : '')
         + (p.device && !p.is_host ? '<span class="ldev">📱 ' + pDevText(p.device) + '</span>' : '') + '</b>';
       if(host && L.state === 'lobby'){
         if(pos) h += '<button class="lbtn" data-pos="' + p.player_id + '">'

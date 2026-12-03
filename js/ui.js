@@ -248,14 +248,14 @@ document.addEventListener('click',e=>{
    (LEGAL_VER = Datum der Fassung, bei Textänderung hochzählen → alle sehen das Fenster erneut;
    dann auch local-tests/fake-supabase.js und die Texte in datenschutz.html/nutzung.html anpassen) lokal und,
    mit Konto, über accept_legal() in der Datenbank. Reines Üben ohne Konto bleibt davon frei. */
-const LEGAL_VER='2026-12-04',LS_LEGAL='kt2_legal';
+const LEGAL_VER='2026-12-05',LS_LEGAL='kt2_legal';
 function legalLocal(){try{const o=JSON.parse(localStorage.getItem(LS_LEGAL)||'null');return !!(o&&o.v===LEGAL_VER)}catch(e){return false}}
 function legalDialog(must){
   const html='<h3 class="dtitle">Bevor es losgeht</h3>'
     +'<p class="dmsg lgp">Für Konto und Spiele speichert die App Daten auf einem Server in der <b>EU</b>:</p>'
     +'<ul class="lglist">'
     +'<li><b>Nickname</b>, <b>Spiele und Tore</b>, bei E-Mail-Anmeldung deine Adresse, auf Wunsch Trainingsdaten.</li>'
-    +'<li>Andere sehen nur Nickname und Spielwerte – nie E-Mail oder Training.</li>'
+    +'<li>Mitspieler und Gruppen sehen Nickname und dein <b>Spielerprofil</b> (Elo, Tore) – verbergen geht jederzeit. Nie E-Mail oder Training.</li>'
     +'<li>Nach dem Löschen bleiben gemeinsame Spiele, du wirst <b>anonymisiert</b>.</li></ul>'
     +'<p class="dmsg lglinks"><a href="datenschutz.html" target="_blank" rel="noopener">Datenschutz</a> · <a href="nutzung.html" target="_blank" rel="noopener">Nutzungsregeln</a> · <a href="impressum.html" target="_blank" rel="noopener">Impressum</a></p>'
     +'<label class="acchk"><input type="checkbox" id="lgDs"> <span>Datenschutzerklärung zur Kenntnis genommen.</span></label>'
