@@ -11,7 +11,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   const ctx=await br.newContext({viewport:{width:375,height:667}});
   const pg=await ctx.newPage(); const errs=[];
   pg.on('pageerror',e=>errs.push('pageerror: '+e.message));
-  for(const [file,title] of [['impressum.html','Impressum'],['datenschutz.html','Datenschutz']]){
+  for(const [file,title] of [['impressum.html','Impressum'],['datenschutz.html','Datenschutz'],['nutzung.html','Nutzungsregeln']]){
     await pg.goto('http://127.0.0.1:8116/'+file,{waitUntil:'networkidle'});
     const t=await pg.title();
     ok(t.includes(title), file+': Titel „'+t+'“');
@@ -33,16 +33,17 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   // Inhaltliche Pflichtstücke
   await pg.goto('http://127.0.0.1:8116/datenschutz.html',{waitUntil:'networkidle'});
   const d=(await pg.textContent('main')).replace(/\s+/g,' ');
-  for(const s of ['GitHub Pages','Supabase','Region EU','jsDelivr','Gelöschter Spieler',
+  for(const s of ['GitHub Pages','Supabase','Region EU','supabase-js','Gelöschter Spieler',
                   'Art. 17 Abs. 3','keine Cookies','kt2_play','Beschwerderecht','Auftragsverarbeitung'])
     ok(d.includes(s),'Datenschutz nennt: '+s);
   ok(d.includes('ausschließlich dein Nickname'),'Datenschutz: nur der Nickname ist sichtbar');
-  ok(!/o\.huebel|googlemail/i.test(d),'Keine echte E-Mail-Adresse eingetragen');
+  ok(/Oliver Hübel/.test(d)&&/o\.huebel@gmail\.com/.test(d)&&/Zustimmung beim ersten Start/.test(d),'Datenschutz: Verantwortlicher und Zustimmung genannt');
+  ok(!/jsDelivr/.test(d),'Datenschutz: kein jsDelivr mehr');
 
   await pg.goto('http://127.0.0.1:8116/impressum.html',{waitUntil:'networkidle'});
   const i=(await pg.textContent('main')).replace(/\s+/g,' ');
-  ok(i.includes('VORNAME NACHNAME')&&i.includes('Noch auszufüllen'),'Impressum: Platzhalter deutlich markiert');
-  ok(!/o\.huebel|googlemail/i.test(i),'Impressum: keine echte E-Mail eingetragen');
+  ok(i.includes('Oliver Hübel')&&i.includes('Bachwiesenweg 4d')&&i.includes('86529 Schrobenhausen'),'Impressum: Name und Anschrift');
+  ok(i.includes('o.huebel@gmail.com')&&!/VORNAME|BEISPIEL|Noch auszufüllen/.test(i),'Impressum: E-Mail da, keine Platzhalter');
   ok(!/Bundeswehr|Planungsamt/i.test(i+d),'Kein Bezug zum Arbeitgeber');
 
   // Verlinkung aus der App

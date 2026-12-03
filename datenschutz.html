@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0e1013">
-<title>Datenschutz · KickerTrainer</title>
+<title>Datenschutz · KickerApp</title>
 <link rel="stylesheet" href="css/app.css">
 <style>
   .legal{max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 40px)}
@@ -27,27 +27,25 @@
 <main class="legal">
 <a class="back" href="./">‹ Zurück zur App</a>
 <h1>Datenschutzerklärung</h1>
-<p class="hint" style="margin-top:0">KickerTrainer · Stand 28.11.2026</p>
+<p class="hint" style="margin-top:0">KickerApp · Stand 04.12.2026</p>
 
-<!-- ======================================================================
-     VOR DEM TEILEN MIT ANDEREN ERLEDIGEN:
-     1. Verantwortlichen im Impressum und hier ausfüllen
-     2. Auftragsverarbeitungsvertrag mit Supabase abschließen
-     3. Entscheiden, wie Anmelde-Codes verschickt werden (Abschnitt 6)
-     ====================================================================== -->
 <div class="todo">
-  <p><b>Noch offen.</b> Vor dem Teilen der App müssen der Verantwortliche eingetragen
-  und der Auftragsverarbeitungsvertrag mit Supabase geschlossen sein. Abschnitt 6
-  beschreibt außerdem einen Punkt, der noch zu klären ist.</p>
+  <p><b>Noch offen:</b> Der Auftragsverarbeitungsvertrag mit Supabase ist in Arbeit, und der
+  Versand der Anmelde-Codes läuft noch über ein privates Mail-Konto (Abschnitt 6).</p>
 </div>
 
 <h2>1. Verantwortlicher</h2>
-<p>Verantwortlich im Sinne der DSGVO ist die im <a href="impressum.html">Impressum</a>
-genannte Person. Dort stehen auch die Kontaktdaten für alle Fragen zum Datenschutz.</p>
+<address style="font-style:normal;line-height:1.6;margin:0 0 10px">
+Oliver Hübel<br>Bachwiesenweg 4d<br>86529 Schrobenhausen<br>
+E-Mail: <a href="mailto:o.huebel@gmail.com">o.huebel@gmail.com</a>
+</address>
+<p>Das ist die verantwortliche Person im Sinne der DSGVO (siehe auch
+<a href="impressum.html">Impressum</a>). An diese Adresse kannst du alle Fragen zum
+Datenschutz richten und deine Rechte geltend machen.</p>
 
 <h2>2. Der Grundsatz: ohne Konto verlässt nichts dein Gerät</h2>
 <div class="key">
-<p>KickerTrainer lässt sich vollständig ohne Konto nutzen. In diesem Fall bleiben alle
+<p>KickerApp lässt sich vollständig ohne Konto nutzen. In diesem Fall bleiben alle
 Trainingsdaten im Speicher deines Browsers (<code>localStorage</code>). Es wird nichts
 übertragen, nichts ausgewertet und keine externe Bibliothek nachgeladen.</p>
 </div>
@@ -73,7 +71,8 @@ liegt in der <strong>Region EU (Frankfurt am Main)</strong>.</p>
   <tr><td>Anmelde-Code (nur bei Anmeldung mit Code)</td><td>Anmeldung mit Nickname + Code. Gespeichert wird nur ein nicht umkehrbarer Prüfwert, nicht der Code selbst</td></tr>
   <tr><td>Trainingsdaten (Sessions, einzelne Schüsse und Pässe)</td><td>Sicherung und Abgleich zwischen deinen eigenen Geräten</td></tr>
   <tr><td>Nickname</td><td>Damit Mitspieler dich erkennen</td></tr>
-  <tr><td>Spieldaten (Spiele, Aufstellung, Tore samt wer sie eingetragen hat, Bestätigungen)</td><td>Gemeinsame Spiele und später die Wertungen</td></tr>
+  <tr><td>Spieldaten (Spiele, Aufstellung, Tore samt wer sie eingetragen hat, Spielzeit, Bestätigungen)</td><td>Gemeinsame Spiele, Wertungen (Elo) und deine Bilanz</td></tr>
+  <tr><td>Zustimmung (Version des Textes und Zeitpunkt)</td><td>Nachweis, dass du die Datenschutz-Information und die Nutzungsregeln zur Kenntnis genommen hast (Abschnitt 14)</td></tr>
 </table>
 <p>Rechtsgrundlage für Konto und Abgleich ist Art. 6 Abs. 1 lit. b DSGVO (Erfüllung des
 Nutzungsverhältnisses, das du mit der Anmeldung eingehst).</p>
@@ -88,17 +87,13 @@ Einverständnis der Eltern (Art. 8 DSGVO). Die App fragt das bei der Anmeldung m
 prüft es aber nicht nach. Ohne Konto werden keine Daten übertragen.</p>
 <p>Beim Anmelden protokolliert Supabase technische Daten wie die IP-Adresse, um Missbrauch
 zu erkennen.</p>
-<p>Supabase ist Auftragsverarbeiter. Ein Auftragsverarbeitungsvertrag nach Art. 28 DSGVO
-ist dafür erforderlich.</p>
+<p>Supabase ist Auftragsverarbeiter. Der Auftragsverarbeitungsvertrag nach Art. 28 DSGVO
+ist in Arbeit.</p>
 
-<h2>5. Nachgeladene Bibliothek (jsDelivr)</h2>
-<p>Für die Verbindung zum Konto wird die Bibliothek <code>supabase-js</code> über das
-Content Delivery Network <strong>jsDelivr</strong> geladen – aber <strong>erst nach der
-Anmeldung</strong>, nie beim bloßen Üben. Dabei erfährt der Betreiber des CDN deine
-IP-Adresse. Die Datei ist auf eine feste Version samt Prüfsumme festgelegt, damit nichts
-anderes ausgeliefert werden kann.</p>
-<p>Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO. Dieser Aufruf ließe sich vermeiden, indem
-die Datei mit der App zusammen ausgeliefert wird.</p>
+<h2>5. Bibliothek für das Konto</h2>
+<p>Die Bibliothek <code>supabase-js</code> für die Verbindung zum Konto wird zusammen mit
+der App von derselben Adresse geladen, nicht von einem fremden Server – und erst nach der
+Anmeldung, nie beim bloßen Üben. Es gibt dafür keine Verbindung zu einem Drittanbieter.</p>
 
 <h2>6. Versand der Anmelde-Codes</h2>
 <p>Zur Anmeldung wird ein sechsstelliger Code an deine E-Mail-Adresse geschickt. Der
@@ -146,10 +141,11 @@ Spiel, Tore und Wertungen bleiben erhalten.</p>
 verschwinden, wäre die Bilanz der Mitspieler nachträglich falsch. Das ist das berechtigte
 Interesse der anderen Beteiligten nach Art. 6 Abs. 1 lit. f DSGVO und zugleich eine
 Einschränkung des Löschanspruchs nach Art. 17 Abs. 3 DSGVO.</p>
-<p><strong>Einzelne Spiele löschen:</strong> Ein beendetes Spiel kann jeder Beteiligte zum Löschen
-vorschlagen. Stimmt jemand aus dem anderen Team zu (bei einem Spiel nur mit Gästen genügt der
-Host), wird es mit allen Toren, Bestätigungen und seinem Anteil an den Wertungen endgültig
-gelöscht. Der Vorschlag selbst (wer, wann) wird nur bis zur Entscheidung gespeichert.</p>
+<p><strong>Einzelne Spiele löschen:</strong> Ein beendetes Spiel kann nur der Host des Spiels
+löschen. Ist das Spiel schon bestätigt und gewertet, muss jemand aus dem anderen Team
+zustimmen (bei einem Spiel nur mit Gästen genügt der Host). Gelöscht wird dann mit allen
+Toren, Bestätigungen und seinem Anteil an den Wertungen endgültig. Der Vorschlag selbst
+(wer, wann) wird nur bis zur Entscheidung gespeichert.</p>
 <p>In der App: <em>Mehr › Konto &amp; Sicherung › Konto löschen</em> entfernt E-Mail-Adresse
 und Trainingsdaten. <em>Mehr › Daten › Alle Daten löschen</em> löscht die Trainingsdaten,
 ohne das Konto aufzugeben.</p>
@@ -164,6 +160,7 @@ Browsers, und zwar:</p>
   <tr><td><code>kt2_settings</code></td><td>Einstellungen, eigene Übungen, Challenge-Stand</td></tr>
   <tr><td><code>kt2_sync</code></td><td>Stand des Abgleichs mit dem Konto</td></tr>
   <tr><td><code>kt2_play</code></td><td>Spielerprofil, Gästeliste, noch nicht gespeicherte Tipps</td></tr>
+  <tr><td><code>kt2_legal</code></td><td>Version und Zeitpunkt deiner Zustimmung (Abschnitt 14)</td></tr>
   <tr><td><code>kt2_offm</code></td><td>Offline-Spiele (Aufstellung und Tore), bis sie hochgeladen sind</td></tr>
   <tr><td><code>sb-…-auth-token</code></td><td>Anmeldung (nur mit Konto)</td></tr>
 </table>
@@ -186,14 +183,29 @@ Zukunft widerrufen.</p>
 <p>Deine Daten kannst du dir jederzeit selbst herausgeben: <em>Mehr › Daten › Sichern
 (JSON)</em> oder <em>Tabelle (CSV)</em>.</p>
 <p>Außerdem steht dir ein Beschwerderecht bei einer Datenschutz-Aufsichtsbehörde zu,
-regelmäßig bei der Behörde deines Wohnsitzes.</p>
+regelmäßig bei der Behörde deines Wohnsitzes. Für den Betreiber in Bayern ist das
+Bayerische Landesamt für Datenschutzaufsicht (BayLDA) in Ansbach zuständig.</p>
 
 <h2>13. Änderungen</h2>
 <p>Ändert sich die App, wird diese Erklärung angepasst. Maßgeblich ist die beim Aufruf
-hier veröffentlichte Fassung. Der Stand steht oben.</p>
+hier veröffentlichte Fassung. Der Stand steht oben. Bei wesentlichen Änderungen fragt dich
+die App beim nächsten Start erneut nach deiner Kenntnisnahme.</p>
+
+<h2>14. Zustimmung beim ersten Start</h2>
+<p>Bevor du ein Konto anlegst oder dich anmeldest, zeigt dir die App die wichtigsten Punkte
+dieser Erklärung und die <a href="nutzung.html">Nutzungsregeln</a>. Du musst bestätigen, dass du
+beides zur Kenntnis genommen hast und mindestens 16 Jahre alt bist (oder deine Eltern
+einverstanden sind). Ohne diese Bestätigung kannst du kein Konto nutzen; das Üben ohne
+Konto bleibt davon unberührt.</p>
+<p>Gespeichert werden die Version des Textes und der Zeitpunkt, auf deinem Gerät
+(<code>kt2_legal</code>) und – mit Konto – zusätzlich bei Supabase, damit der Nachweis nicht
+verloren geht. Das ist eine Pflichtinformation und kein Einwilligungshaken für die
+Datenverarbeitung: Die Verarbeitung beruht auf Art. 6 Abs. 1 lit. b DSGVO. Die
+<strong>freiwillige</strong> Einwilligung zur allgemeinen Rangliste (Abschnitt 7) holt die
+App getrennt und ausdrücklich ein.</p>
 
 <p class="hint" style="margin-top:28px">
-<a href="impressum.html">Impressum</a> · <a href="./">Zurück zur App</a></p>
+<a href="impressum.html">Impressum</a> · <a href="nutzung.html">Nutzungsregeln</a> · <a href="./">Zurück zur App</a></p>
 </main>
 </body>
 </html>

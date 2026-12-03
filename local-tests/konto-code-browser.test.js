@@ -61,6 +61,7 @@ function codeFn(body,auth){
     ok(/Erst installieren, dann anmelden/.test(t),'Hinweis: erst installieren, dann anmelden');
     ok(/Android/.test(t)&&/iPhone/.test(t),'Anleitung für iOS und Android');
     await pg.screenshot({path:'/tmp/kt-pwa.png'});
+    await pg.check('.dlg .nomorecb');
     await pg.click('.overlay.dlg .dbtns button.primary');await pg.waitForTimeout(700);
     t=await dlgText(pg);
     ok(/Zielen und eintragen/.test(t),'danach die Einführung');

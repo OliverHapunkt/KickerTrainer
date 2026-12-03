@@ -130,7 +130,7 @@ const PWA_HOW={
 };
 function pwaHelpHtml(){
   const p=devPlatform(),order=[p].concat(['ios','android','other'].filter(x=>x!==p));
-  return'<p class="dmsg">KickerTrainer ist eine <b>Web-App</b>: Sie läuft im Browser, ganz ohne App Store. Legst du sie auf den Home-Bildschirm, startet sie wie eine normale App im Vollbild, läuft auch offline und das Handy löscht ihre Daten nicht nach ein paar Tagen ohne Besuch.</p>'
+  return'<p class="dmsg">KickerApp ist eine <b>Web-App</b>: Sie läuft im Browser, ganz ohne App Store. Legst du sie auf den Home-Bildschirm, startet sie wie eine normale App im Vollbild, läuft auch offline und das Handy löscht ihre Daten nicht nach ein paar Tagen ohne Besuch.</p>'
     +order.map((k,i)=>'<div class="pwahow'+(i?'':' on')+'"><b>'+PWA_HOW[k][0]+'</b><span>'+PWA_HOW[k][1]+'</span></div>').join('')
     +'<p class="dmsg pwawarn"><b>Erst installieren, dann anmelden.</b> Auf iPhone und iPad haben Safari und die App vom Home-Bildschirm getrennte Speicher: Was du in Safari anmeldest oder trainierst, ist in der App nicht da.</p>'}
 function pwaHint(fromHelp){
@@ -242,3 +242,41 @@ document.addEventListener('click',e=>{
   }
   info(x.t,h);
 });
+
+/* ---------- Zustimmung vor Konto und Spielen ----------
+   Kurzfassung der Datenschutz-Information plus Nutzungsregeln, zwei Haken. Gespeichert wird die Textversion
+   (LEGAL_VER = Datum der Fassung, bei Textänderung hochzählen → alle sehen das Fenster erneut;
+   dann auch local-tests/fake-supabase.js und die Texte in datenschutz.html/nutzung.html anpassen) lokal und,
+   mit Konto, über accept_legal() in der Datenbank. Reines Üben ohne Konto bleibt davon frei. */
+const LEGAL_VER='2026-12-04',LS_LEGAL='kt2_legal';
+function legalLocal(){try{const o=JSON.parse(localStorage.getItem(LS_LEGAL)||'null');return !!(o&&o.v===LEGAL_VER)}catch(e){return false}}
+function legalDialog(must){
+  const html='<h3 class="dtitle">Bevor es losgeht</h3>'
+    +'<p class="dmsg lgp">Für Konto und Spiele speichert die App Daten auf einem Server in der <b>EU</b>:</p>'
+    +'<ul class="lglist">'
+    +'<li><b>Nickname</b>, <b>Spiele und Tore</b>, bei E-Mail-Anmeldung deine Adresse, auf Wunsch Trainingsdaten.</li>'
+    +'<li>Andere sehen nur Nickname und Spielwerte – nie E-Mail oder Training.</li>'
+    +'<li>Nach dem Löschen bleiben gemeinsame Spiele, du wirst <b>anonymisiert</b>.</li></ul>'
+    +'<p class="dmsg lglinks"><a href="datenschutz.html" target="_blank" rel="noopener">Datenschutz</a> · <a href="nutzung.html" target="_blank" rel="noopener">Nutzungsregeln</a> · <a href="impressum.html" target="_blank" rel="noopener">Impressum</a></p>'
+    +'<label class="acchk"><input type="checkbox" id="lgDs"> <span>Datenschutzerklärung zur Kenntnis genommen.</span></label>'
+    +'<label class="acchk"><input type="checkbox" id="lgNr"> <span>Nutzungsregeln akzeptiert. Ich bin mindestens 16 – oder meine Eltern sind einverstanden.</span></label>';
+  const btns=[{t:'Zustimmen',v:true,cls:'primary',primary:false}].concat(must?[{t:'Abmelden',v:false}]:[{t:'Abbrechen',v:null,cancel:true}]);
+  return dlg(html,btns,o=>{
+    const b=o.querySelector('[data-i="0"]'),c1=o.querySelector('#lgDs'),c2=o.querySelector('#lgNr');
+    const upd=()=>{b.disabled=!(c1.checked&&c2.checked)};upd();
+    c1.onchange=upd;c2.onchange=upd;
+  });
+}
+/* must=true: bereits angemeldete Person; entweder zustimmen oder abmelden. Sonst: zustimmen oder abbrechen. */
+async function legalGate(must){
+  if(legalLocal())return true;
+  for(;;){
+    const r=await legalDialog(!!must);
+    if(r===true){
+      try{localStorage.setItem(LS_LEGAL,JSON.stringify({v:LEGAL_VER,at:new Date().toISOString()}))}catch(e){}
+      if(typeof legalSync==='function')legalSync();
+      return true;
+    }
+    if(r===false||!must)return false;
+  }
+}

@@ -16,7 +16,7 @@ function appShareCard(){
 }
 async function shareApp(){
   try{
-    if(navigator.share){ await navigator.share({title:'KickerTrainer',text:'KickerTrainer – Tischfußball trainieren und zählen',url:APP_URL}); return }
+    if(navigator.share){ await navigator.share({title:'KickerApp',text:'KickerApp – Tischfußball trainieren und zählen',url:APP_URL}); return }
     await navigator.clipboard.writeText(APP_URL); toast('Link kopiert');
   }catch(e){ if(e&&e.name==='AbortError') return; toast('Link: '+APP_URL) }
 }

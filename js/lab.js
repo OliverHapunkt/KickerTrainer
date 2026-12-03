@@ -110,7 +110,7 @@ function labSummary(){
   return{rated:rated.length,seg:seg.length,ok:ok.length,miss:miss.length,missOk:missOk.length,clear:clear.length,clearOk:clearOk.length};
 }
 function labText(){
-  const sm=labSummary(),l=['KickerTrainer Kamera-Probe '+APP_VERSION,$('#labInfo').textContent,
+  const sm=labSummary(),l=['KickerApp Kamera-Probe '+APP_VERSION,$('#labInfo').textContent,
     'Ausschnitt L'+lab.roi.l+' R'+lab.roi.r+' O'+lab.roi.t+' U'+lab.roi.b+' %',
     'Segment richtig: '+sm.ok+'/'+sm.seg+' · eindeutig: '+sm.clearOk+'/'+sm.clear+' · daneben richtig: '+sm.missOk+'/'+sm.miss];
   lab.shots.forEach(s=>{if(s.res)l.push('#'+s.id+' wahr '+(s.truth==null?'?':s.truth)+' erkannt '+s.res.pick+(s.res.clear?'!':'')+' Bilder '+s.res.n+' ('+(s.res.fps?fmt(s.res.fps,0):'–')+' fps) Werte '+s.res.scores.map(v=>fmt(v,1)).join('/')+' Ruhe '+fmt(s.res.base,2))});

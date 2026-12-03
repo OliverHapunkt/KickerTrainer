@@ -5,7 +5,7 @@
  * - Registriert als sw.js?v=<Version> (Version aus index.html). Neue Version = neue URL = neuer Service Worker.
  * - Seite (index.html): erst Netz (max. 3 s), sonst Kopie aus dem Cache → online immer aktuell, offline lauffähig.
  * - CSS/JS mit ?v=…: aus dem Cache, sonst Netz. Die Dateien ändern sich nie unter derselben URL.
- * - Fremde Adressen (Supabase, jsDelivr) werden nicht angefasst.
+ * - Fremde Adressen (Supabase) werden nicht angefasst. supabase-js liegt unter js/vendor und wird beim ersten Gebrauch mitgecacht.
  */
 const VER=new URL(self.location).searchParams.get('v')||'dev';
 const CACHE='kt-'+VER;

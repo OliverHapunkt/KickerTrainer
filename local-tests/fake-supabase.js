@@ -9,6 +9,9 @@
   // Datenbank und angemeldetes Konto überleben einen Neustart der Seite. Nur so
   // lassen sich zwei Personen nacheinander in derselben Umgebung nachstellen.
   let DB, seq;
+  // Zustimmungsfenster (v3.41): Tests laufen mit schon erteilter Zustimmung, außer __nolegal ist gesetzt.
+  // LEGAL_VER in js/ui.js hochgezählt → hier mitziehen.
+  try{ if(!localStorage.getItem('kt2_legal') && !localStorage.getItem('__nolegal')) localStorage.setItem('kt2_legal', JSON.stringify({v:'2026-12-04'})) }catch(e){}
   try{ const raw = JSON.parse(localStorage.getItem('__fakedb') || 'null');
        DB = raw ? raw.db : JSON.parse(JSON.stringify(EMPTY)); seq = raw ? raw.seq : 0; }
   catch(e){ DB = JSON.parse(JSON.stringify(EMPTY)); seq = 0 }
@@ -249,6 +252,7 @@
         else ps.forEach((x,i)=>{if(!x.position)x.position=i?'def':'off'})});
       persist(); return res(m);
     },
+    accept_legal: a => { (window.__fake.legal=window.__fake.legal||[]).push(a.p_version); return res(null) },
     match_clock: a => {
       const m=DB.matches.find(x=>x.id===a.p_match); if(!m) return res(null,{message:'Spiel nicht gefunden',code:'P0002'});
       if(m.state!=='running') return res(null,{message:'Das Spiel läuft nicht',code:'P0001'});

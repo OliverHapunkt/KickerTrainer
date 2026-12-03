@@ -4,8 +4,8 @@
 // Ohne Anmeldung passiert hier nichts: keine Netzwerkzugriffe, die Bibliothek wird nicht einmal geladen.
 // Der Schlüssel ist öffentlich vorgesehen; der Schutz der Daten liegt in den Zugriffsregeln (RLS) der Datenbank.
 const SB_URL='https://ihbyurdtfjwhpladpmwz.supabase.co',SB_KEY='sb_publishable_Rdw395pb94xPIKioLD8Z-A_ryjK8qTV';
-const SB_LIB='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js';
-const SB_SRI='sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK';
+// supabase-js 2.118.0 (MIT) liegt im Repo (js/vendor), kein Drittanbieter-Server mehr nötig
+const SB_LIB='js/vendor/supabase.js';
 const SB_AUTH='sb-ihbyurdtfjwhpladpmwz-auth-token',LS_SYNC='kt2_sync';
 const SY0=()=>({uid:null,email:null,last:null,at:null,h:{},delS:[],delT:[]});
 let SY=Object.assign(SY0(),load(LS_SYNC,{}));
@@ -27,10 +27,10 @@ function toShot(r){const e=Object.assign({},r.extra||{},{s:r.session_id,t:+r.t,d
 const hashOf=row=>fnv(JSON.stringify(row));
 function replaceIn(o,n){Object.keys(o).forEach(k=>delete o[k]);Object.assign(o,n)}
 
-/* Bibliothek erst bei Bedarf laden (mit Prüfsumme) */
+/* Bibliothek erst bei Bedarf laden (von der eigenen Adresse, mit ?v= für den Cache) */
 function sbLib(){return new Promise((ok,no)=>{
   if(window.supabase&&window.supabase.createClient)return ok(window.supabase);
-  const s=document.createElement('script');s.src=SB_LIB;s.integrity=SB_SRI;s.crossOrigin='anonymous';
+  const s=document.createElement('script');s.src=SB_LIB+'?v='+((window.KT_VER&&KT_VER.v)||'dev');
   s.onload=()=>window.supabase&&window.supabase.createClient?ok(window.supabase):no(new Error('Bibliothek ungültig'));
   s.onerror=()=>no(new Error('offline'));document.head.appendChild(s)})}
 async function sbInit(){
@@ -170,7 +170,7 @@ async function showCode(code,o={}){
           clearTimeout(btn._t);btn._t=setTimeout(()=>{btn.textContent=old;btn.classList.remove('flash','flashbad')},2200)};
         x.querySelectorAll('[data-cc]').forEach(btn=>btn.onclick=async()=>{
           if(btn.dataset.cc==='copy'){try{await navigator.clipboard.writeText(c);flash(btn,'Kopiert ✓')}catch(e){flash(btn,'Geht hier nicht – bitte abschreiben',true)}}
-          else{try{await navigator.share({title:'KickerTrainer Anmelde-Code',text:'KickerTrainer · Nickname: '+(o.nick||'–')+' · Code: '+c});flash(btn,'Geteilt ✓')}catch(e){if(e&&e.name!=='AbortError')flash(btn,'Teilen nicht möglich',true)}}})});
+          else{try{await navigator.share({title:'KickerApp Anmelde-Code',text:'KickerApp · Nickname: '+(o.nick||'–')+' · Code: '+c});flash(btn,'Geteilt ✓')}catch(e){if(e&&e.name!=='AbortError')flash(btn,'Teilen nicht möglich',true)}}})});
     if(v===true)return}}
 async function loginWith(sess,nick){
   const sb=await sbInit(),{data,error}=await sb.auth.setSession(sess);
@@ -230,8 +230,8 @@ async function adopt(user,nick){ // nach erfolgreicher Anmeldung: Gerätedaten z
     if(!await ask('Deine '+n+' bisherigen Einträge auf diesem Gerät in dein Konto übernehmen? Daten, die schon im Konto liegen, werden dazugemischt.',{title:'Daten übernehmen',ok:'Übernehmen',cancel:'Wieder abmelden'})){await signOutLocal();return}
   }
   SY.uid=user.id;SY.email=isCodeUser(user)?null:(user.email||null);if(nick)SY.nick=nick;saveSY();
-  CL.user=user;CL.step='out';CL.err='';renderAcct();cloudSync(true)}
-$('#acStart').onclick=()=>{acStep('mail');setTimeout(()=>$('#acEmail').focus(),50)};
+  CL.user=user;CL.step='out';CL.err='';renderAcct();cloudSync(true);legalSync()}
+$('#acStart').onclick=async()=>{if(!await legalGate())return;acStep('mail');setTimeout(()=>$('#acEmail').focus(),50)};
 $('#acCancel1').onclick=()=>acStep('out');
 $('#acCancel2').onclick=()=>acStep('out');
 $('#acSend').onclick=()=>sendCode(false);
@@ -266,8 +266,8 @@ $('#acDelete').onclick=async()=>{
   finally{b.disabled=false}};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&CL.user&&CL.sb&&Date.now()-(SY.at||0)>6e4)scheduleSync(1500)});
 window.addEventListener('online',()=>{if(!CL.user)return;if(CL.sb)scheduleSync(2000);else cloudBoot()});
-$('#acCodeNew').onclick=()=>{acStep('cnew');setTimeout(()=>$('#acCNick').focus(),50)};
-$('#acCodeLogin').onclick=()=>{acStep('clogin');setTimeout(()=>$('#acLNick').focus(),50)};
+$('#acCodeNew').onclick=async()=>{if(!await legalGate())return;acStep('cnew');setTimeout(()=>$('#acCNick').focus(),50)};
+$('#acCodeLogin').onclick=async()=>{if(!await legalGate())return;acStep('clogin');setTimeout(()=>$('#acLNick').focus(),50)};
 $('#acCancel3').onclick=()=>acStep('out');
 $('#acCancel4').onclick=()=>acStep('out');
 $('#acCCreate').onclick=async()=>{
@@ -322,6 +322,19 @@ $('#acLink').onclick=async()=>{
 $('#btnPwa').onclick=()=>pwaHint(true);
 {const as=$('#appShare'); if(as){ as.outerHTML=appShareCard().replace('<div class="card"','<div id="appShare" class="card"'); $('#btnShareApp').onclick=shareApp }}
 $('#btnIntro').onclick=()=>onboarding(true);
+/* Zustimmung beim Konto nachweisen: einmal je Textversion, bei Netzfehler später wieder */
+async function legalSync(){
+  if(!CL.user||!legalLocal()||SY.legal===LEGAL_VER||legalSync.busy)return;
+  legalSync.busy=true;
+  try{const sb=await sbInit(),{error}=await sb.rpc('accept_legal',{p_version:LEGAL_VER});if(!error){SY.legal=LEGAL_VER;saveSY()}}
+  catch(e){}finally{legalSync.busy=false}}
+/* Schon angemeldet, aber noch nicht (oder nicht mit der aktuellen Fassung) zugestimmt: Zustimmen oder abmelden.
+   Wartet, bis kein anderer Dialog offen ist (Einführung, Installationshinweis). */
+async function legalBoot(n){
+  if(!CL.user)return;
+  if(legalLocal()){legalSync();return}
+  if(typeof dlgOpen!=='undefined'&&dlgOpen&&(n||0)<20){setTimeout(()=>legalBoot((n||0)+1),1500);return}
+  if(!await legalGate(true)){await signOutLocal();toast('Abgemeldet – du kannst weiter ohne Konto üben')}}
 async function cloudBoot(){
   let raw=null;try{raw=localStorage.getItem(SB_AUTH)}catch(e){}
   if(!raw){renderAcct();return} // nie angemeldet: nichts laden, nichts senden
@@ -333,4 +346,4 @@ async function cloudBoot(){
     if(!CL.user)toast('Sitzung abgelaufen – bitte neu anmelden');
     CL.err=''
   }catch(e){CL.err='Offline – wird später abgeglichen'}
-  renderAcct();if(CL.user&&!CL.err)scheduleSync(1500)}
+  renderAcct();if(CL.user&&!CL.err){scheduleSync(1500);legalBoot()}}

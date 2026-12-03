@@ -547,6 +547,9 @@ body.play{--acc:#1fb8a6}
 /* Konto mit Code, Web-App-Hinweis (v3.22) */
 button.big small{display:block;font-size:13px;font-weight:400;opacity:.75;margin-top:2px}
 .acage{border-left:3px solid var(--acc,#f5a623);padding-left:10px}
+.lgp{font-size:15px}.lglist{margin:0 0 8px;padding-left:20px;font-size:14px;line-height:1.4;color:var(--mute)}.lglist li{margin:0 0 5px}.lglist b{color:var(--text)}
+.lglinks{font-size:14px}.lglinks a{color:var(--acc)}
+.dbtns .big:disabled{opacity:.45}
 .acchk{display:flex;gap:10px;align-items:flex-start;font-size:15px;margin:10px 0;line-height:1.35}
 .acchk input{width:22px;height:22px;flex:none;margin-top:1px}
 .codebox{font:700 clamp(20px,6.4vw,30px)/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:1px;white-space:nowrap;text-align:center;padding:16px 8px;margin:10px 0;border:2px dashed var(--miss,#e5484d);border-radius:12px;user-select:all;-webkit-user-select:all;word-break:break-all}

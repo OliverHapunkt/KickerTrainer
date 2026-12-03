@@ -480,3 +480,13 @@ Mikrofon und Bewegungssensoren funktionieren nur über HTTPS oder `localhost`.
 - Spieldetail: Stand-Zeilen und Zeitleiste nennen die Spielernamen („Basti & Cara“) statt „Team 1/2“; Name oben und unten an der Zeitleiste
 - **Positionstausch im Spiel** (Doppel): wird aus den Torschützen abgeleitet (trifft A aus dem Sturm, stand der Mitspieler hinten; ändert sich das von einem Tor des Teams zum nächsten, wurde getauscht). Markierung ⇄ auf der Zeitleiste und Zeile „Positionstausch · A vorne, B hinten“ im Torverlauf. Grenze: ohne Tor dazwischen ist kein Tausch erkennbar
 - Neue Suite `spielkarte-namen`
+
+## v3.41.0 (04.12.2026) – Rechtliches in Ordnung, Name KickerApp
+- **Name**: sichtbarer App-Name jetzt „KickerApp“ (Titel, Homescreen-Name für neue Installationen, Teilen-Texte). Repo und Adresse bleiben `KickerTrainer`, ein Adresswechsel würde die lokalen Daten auf den Geräten abtrennen
+- **Impressum**: echter Name, Anschrift, E-Mail (vorläufig `o.huebel@gmail.com`, später Domain-Adresse)
+- **Datenschutzerklärung** auf Stand gebracht: Verantwortlicher mit Anschrift, Löschen nur durch den Host, Spielzeit, Zustimmung (Abschnitt 14), Aufsichtsbehörde BayLDA. Offen bleiben der AV-Vertrag mit Supabase und der Mailversand über ein privates Konto (Abschnitt 6)
+- **Nutzungsregeln** (`nutzung.html`): Nickname, fair spielen, Gäste, Sperren, Haftung; verlinkt unter Mehr › Hilfe & Rechtliches
+- **Zustimmungsfenster** vor Konto anlegen/Anmelden (E-Mail und Code): Kurzfassung, Links, zwei Haken (Datenschutz gelesen; Regeln + mindestens 16). Bereits angemeldete sehen es einmal beim Start (Zustimmen oder Abmelden). Üben ohne Konto bleibt frei. Version `LEGAL_VER` in `js/ui.js`; Zählen hoch → alle sehen es erneut
+- **Nachweis**: Tabelle `legal_accepts` + `accept_legal(version)` (Migration `20261204100000`); lokal `kt2_legal`
+- **jsDelivr entfernt**: `supabase-js` 2.118.0 liegt unter `js/vendor` (MIT, Lizenz beiliegend, byte-identisch zur bisherigen CDN-Datei)
+- Tests: neu `legal-gate`, `99_test_legal.sql`; `rechtliches` angepasst; `konto-code-browser` repariert (war seit v3.39 veraltet)
