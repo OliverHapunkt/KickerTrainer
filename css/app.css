@@ -661,6 +661,9 @@ button.big small{display:block;font-size:13px;font-weight:400;opacity:.75;margin
 .tline .sep{stroke:var(--mute);stroke-width:1;stroke-dasharray:3 4;opacity:.6}.tline .lbl{fill:var(--mute);font-size:9px}
 .tline .ball{stroke:#000;stroke-opacity:.25;stroke-width:1}.tline .ball.t1{fill:var(--acc)}.tline .ball.t2{fill:#e0a030}
 .tline .ball.own{fill:#0e1013;stroke:#d9534f;stroke-width:2}
+.tlteam{font-size:12px;font-weight:700;margin:4px 0 0}.tlteam.t1{color:var(--acc)}.tlteam.t2{color:#e0a030}
+.tline .swp{fill:#fff;font-size:13px;text-anchor:middle;paint-order:stroke;stroke:#0e1013;stroke-width:3px}
+.swrow{font-size:12px;color:var(--mute);padding:4px 0;border-bottom:1px dashed var(--line)}
 .tline .ini{fill:#0b1210;font-size:10px;font-weight:700;text-anchor:middle}
 #lobby.det .card:first-of-type{background:linear-gradient(160deg,rgba(31,184,166,.14),rgba(224,160,48,.10));border-color:var(--acc)}
 

@@ -1080,8 +1080,8 @@ function pResultHtml(){
     + '<div class="bigpct">' + w1 + ' : ' + w2 + '</div>'
     + '<p class="center">' + (ss.length ? ss.map(x=>x.score1+':'+x.score2).join(' · ') : '') + '</p>'
     + '<div class="blockh">Stand</div>'
-    + kv('Team 1', pTeamDone(1) ? 'bestätigt' : 'offen')
-    + kv('Team 2', pTeamDone(2) ? 'bestätigt' : 'offen');
+    + kv(pTeamLbl(1), pTeamDone(1) ? 'bestätigt' : 'offen')
+    + kv(pTeamLbl(2), pTeamDone(2) ? 'bestätigt' : 'offen');
   const rej = (L.confs||[]).filter(c=>c.decision==='reject');
   if(rej.length){
     const who = rej.map(c=>{const p=L.players.find(x=>x.player_id===c.player_id);return p?p.nickname:'Jemand'});
@@ -1113,6 +1113,29 @@ function pDuration(){
   if(L.started_at && L.finished_at){ const d = Date.parse(L.finished_at) - Date.parse(L.started_at); return d > 0 ? d : 0 }
   return 0;
 }
+/* Namen eines Teams („Anna & Ben“), Rückfall „Team 1“ */
+function pTeamLbl(t){
+  const ps = ((L && L.players) || []).filter(p=>p.team === t).map(p=>p.nickname).filter(Boolean);
+  return ps.length ? esc(ps.join(' & ')) : 'Team ' + t;
+}
+/* Positionstausch im Spiel, abgeleitet aus den Torschützen: Trifft A aus „Sturm“, steht der Mitspieler hinten (und umgekehrt).
+   Ändert sich diese Aufstellung von einem Tor des Teams zum nächsten, wurde dazwischen getauscht. Ohne Tor kein Hinweis. */
+function pSwaps(gs){
+  const out = [];
+  for(const t of [1, 2]){
+    const ps = L.players.filter(p=>p.team === t);
+    if(ps.length !== 2) continue;
+    let prev = null, prevI = -1;
+    gs.forEach((g,i)=>{
+      if(g.team !== t || g.own_goal || !g.scorer_position || !ps.some(p=>p.player_id === g.scorer_id)) return;
+      const mate = ps.find(p=>p.player_id !== g.scorer_id), opp = g.scorer_position === 'off' ? 'def' : 'off';
+      const cur = {off: g.scorer_position === 'off' ? g.scorer_id : mate.player_id, def: g.scorer_position === 'def' ? g.scorer_id : mate.player_id};
+      if(prev && prev.off !== cur.off) out.push({team:t, from:prevI, to:i, off:cur.off, def:cur.def});
+      prev = cur; prevI = i;
+    });
+  }
+  return out;
+}
 /* Spielkarte: Zeitleiste mit Toren. Oben Team 1, unten Team 2, ein Ball je Tor an seiner Zeit. */
 function pTimeline(gs){
   if(gs.length < 2) return '';
@@ -1120,7 +1143,8 @@ function pTimeline(gs){
   const x = (i, t)=> hi > lo ? Math.round(x0 + (t - lo) * (x1 - x0) / (hi - lo)) : Math.round(x0 + i * (x1 - x0) / Math.max(1, gs.length - 1));
   const y = tm=> tm === 1 ? 28 : 84;
   const init = id=>{ const p = L.players.find(q=>q.player_id === id); return p ? p.nickname.slice(0, 1).toUpperCase() : '' };
-  let o = '<svg class="tline" viewBox="0 0 ' + W + ' ' + H + '" aria-label="Zeitleiste der Tore">'
+  const sw = pSwaps(gs);
+  let o = '<div class="tlteam t1">' + pTeamLbl(1) + '</div><svg class="tline" viewBox="0 0 ' + W + ' ' + H + '" aria-label="Zeitleiste der Tore">'
     + '<line x1="' + x0 + '" x2="' + x1 + '" y1="56" y2="56" class="ax"/>';
   // Satzgrenzen zwischen dem letzten Tor eines und dem ersten des nächsten Satzes
   const sets = [...new Set(gs.map(g=>g.set_no))];
@@ -1135,7 +1159,8 @@ function pTimeline(gs){
       + '<circle cx="' + cx + '" cy="' + cy + '" r="9" class="ball t' + g.team + (g.own_goal ? ' own' : '') + '"/>'
       + '<text x="' + cx + '" y="' + (cy + 3.5) + '" class="ini">' + esc(g.own_goal ? 'E' : init(g.scorer_id)) + '</text>';
   });
-  return o + '</svg>';
+  sw.forEach(w=>{ o += '<text x="' + Math.round((x(w.from, T[w.from]) + x(w.to, T[w.to])) / 2) + '" y="' + (w.team === 1 ? 50 : 68) + '" class="swp">⇄</text>' });
+  return o + '</svg><div class="tlteam t2">' + pTeamLbl(2) + '</div>';
 }
 /* Torverlauf je Satz: Wer, Position, Zwischenstand, Zeit seit dem ersten Tor */
 function pGoalsCard(){
@@ -1145,10 +1170,13 @@ function pGoalsCard(){
   const t0 = Math.min(...gs.map(x=>Date.parse(x.t)));
   const nm = id=>{ const p = L.players.find(x=>x.player_id === id); return p ? p.nickname : null };
   let h = '<div class="card"><h2>Torverlauf</h2>' + pTimeline(gs);
+  const swaps = pSwaps(gs);
   for(const set of [...new Set(gs.map(x=>x.set_no))]){
     const sg = gs.filter(x=>x.set_no === set); let a = 0, b = 0;
     h += '<div class="blockh">Satz ' + set + '</div>';
     for(const g of sg){
+      const w = swaps.find(z=>gs[z.to] === g);
+      if(w) h += '<div class="swrow">⇄ Positionstausch · ' + (nm(w.off) ? esc(nm(w.off)) : '?') + ' vorne, ' + (nm(w.def) ? esc(nm(w.def)) : '?') + ' hinten</div>';
       if(g.team === 1) a++; else b++;
       const who = g.own_goal ? 'Eigentor' + (nm(g.scorer_id) ? ' ' + esc(nm(g.scorer_id)) : '') : (nm(g.scorer_id) ? esc(nm(g.scorer_id)) : 'Tor Team ' + g.team);
       h += '<div class="mrow"><div><b>' + a + ':' + b + '</b><small>' + who
@@ -1156,7 +1184,7 @@ function pGoalsCard(){
         + '<span>' + pMMSS(Date.parse(g.t) - t0) + '</span></div>';
     }
   }
-  return h + '<p class="hint">Zeit ab dem ersten Tor.</p></div>';
+  return h + '<p class="hint">Zeit ab dem ersten Tor.' + (swaps.length ? ' ⇄ = Positionstausch, erkannt an den Torschützen (zwischen zwei Toren des Teams).' : '') + '</p></div>';
 }
 /* Kennzahlen des Spiels: Dauer, Datum, Elo (aus der Bilanz-Zwischenablage, wenn da) */
 function pFactsCard(){

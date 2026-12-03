@@ -475,3 +475,8 @@ Mikrofon und Bewegungssensoren funktionieren nur über HTTPS oder `localhost`.
 - Gruppen mit Einladungscode und gemeinsame Challenges (gleiche Konfiguration, Rangliste je Challenge)
 - Gespielte Partien erfassen (beide Seiten bestätigen) und daraus eine Elo-Rangliste berechnen (serverseitig)
 - Löschungen zwischen Geräten übertragen
+
+## v3.40.1 (03.12.2026)
+- Spieldetail: Stand-Zeilen und Zeitleiste nennen die Spielernamen („Basti & Cara“) statt „Team 1/2“; Name oben und unten an der Zeitleiste
+- **Positionstausch im Spiel** (Doppel): wird aus den Torschützen abgeleitet (trifft A aus dem Sturm, stand der Mitspieler hinten; ändert sich das von einem Tor des Teams zum nächsten, wurde getauscht). Markierung ⇄ auf der Zeitleiste und Zeile „Positionstausch · A vorne, B hinten“ im Torverlauf. Grenze: ohne Tor dazwischen ist kein Tausch erkennbar
+- Neue Suite `spielkarte-namen`

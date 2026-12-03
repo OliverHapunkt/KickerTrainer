@@ -93,8 +93,10 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   let lb=await txt('#lobBody');
   ok(lb.includes('1 : 0'),'Ergebnis in Sätzen');
   ok(lb.includes('3:0'),'Satzstand');
-  ok(/Team 1[\s\S]{0,40}bestätigt/.test(lb),'Team des Hosts gilt als bestätigt');
-  ok(/Team 2[\s\S]{0,40}offen/.test(lb),'Eigenes Team ist noch offen');
+  const st=await pg.evaluate(()=>[...document.querySelectorAll('#lobBody .card:first-child .kv, #lobBody .card:first-child .row')].map(x=>x.textContent.trim()));
+  console.log('Stand-Zeilen:',JSON.stringify(st));
+  ok(st.length>=2&&/bestätigt$/.test(st[0]),'Team des Hosts gilt als bestätigt');
+  ok(st.length>=2&&/offen$/.test(st[1]),'Eigenes Team ist noch offen');
   ok(await pg.isVisible('#lobOk')&&await pg.isVisible('#lobNo'),'Beide Knöpfe da');
   ok(!(await pg.$('#lobFix')),'Mitspieler kann nicht korrigieren');
 
