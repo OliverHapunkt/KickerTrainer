@@ -158,8 +158,7 @@ async function showCode(code,o={}){
   for(;;){
     const v=await dlg('<h3 class="dtitle">'+(o.first?'Dein Anmelde-Code':'Dein neuer Anmelde-Code')+'</h3>'
       +'<div class="codewarn"><b>Jetzt sichern!</b> Du siehst diesen Code nur jetzt. Ohne Code kommst du nicht mehr in dein Konto'+(o.first?', es gibt keine E-Mail zum Zurücksetzen':'')+'. Mach einen <b>Screenshot</b>, schreib ihn ab oder speichere ihn in Notizen oder Passwörtern.</div>'
-      +(o.nick?'<p class="dmsg">Nickname: <b>'+esc(o.nick)+'</b></p>':'')
-      +'<div class="codebox">'+c+'</div>'
+      +'<div class="codebox"><div class="cbrow"><small>Nickname</small><b class="cbnick">'+esc(o.nick||'–')+'</b></div><div class="cbrow"><small>Code</small><span class="cbcode">'+c+'</span></div></div>'
       +'<div class="codeact"><button class="big" data-cc="copy">Kopieren</button>'+(navigator.share?'<button class="big" data-cc="share">Teilen / Speichern</button>':'')+'</div>'
       +'<label class="acchk"><input type="checkbox" class="codeok"> Ich habe den Code gesichert.</label>',
       [{t:'Weiter',v:true,cls:'primary'}],
@@ -169,7 +168,7 @@ async function showCode(code,o={}){
         const flash=(btn,txt,bad)=>{const old=btn.dataset.t||(btn.dataset.t=btn.textContent);btn.textContent=txt;btn.classList.toggle('flashbad',!!bad);btn.classList.add('flash');
           clearTimeout(btn._t);btn._t=setTimeout(()=>{btn.textContent=old;btn.classList.remove('flash','flashbad')},2200)};
         x.querySelectorAll('[data-cc]').forEach(btn=>btn.onclick=async()=>{
-          if(btn.dataset.cc==='copy'){try{await navigator.clipboard.writeText(c);flash(btn,'Kopiert ✓')}catch(e){flash(btn,'Geht hier nicht – bitte abschreiben',true)}}
+          if(btn.dataset.cc==='copy'){try{await navigator.clipboard.writeText((o.nick?'Nickname: '+o.nick+'\n':'')+'Code: '+c);flash(btn,'Kopiert ✓')}catch(e){flash(btn,'Geht hier nicht – bitte abschreiben',true)}}
           else{try{await navigator.share({title:'KickerApp Anmelde-Code',text:'KickerApp · Nickname: '+(o.nick||'–')+' · Code: '+c});flash(btn,'Geteilt ✓')}catch(e){if(e&&e.name!=='AbortError')flash(btn,'Teilen nicht möglich',true)}}})});
     if(v===true)return}}
 async function loginWith(sess,nick){
@@ -215,11 +214,11 @@ async function sendCode(again){
   if(!/^\S+@\S+\.\S+$/.test(em)){toast('Bitte eine gültige E-Mail eintragen');return}
   const b=$(again?'#acResend':'#acSend');b.disabled=true;
   try{
-    const sb=await sbInit(),{error}=await sb.auth.signInWithOtp({email:em,options:{shouldCreateUser:true}});
+    const sb=await sbInit(),{error}=await sb.auth.signInWithOtp({email:em,options:{shouldCreateUser:false}});
     if(error)throw error;
     CL.pend=em;$('#acCodeHint').textContent='Wir haben einen Code an '+em+' geschickt. Gib ihn hier ein.';
     startCd(60);acStep('code');$('#acToken').value='';setTimeout(()=>$('#acToken').focus(),50)
-  }catch(e){toast(errText(e,'Code konnte nicht gesendet werden'))}
+  }catch(e){toast(/signups? not allowed|user not found|otp_disabled/i.test((e&&(e.message||e.code))||'')?'Zu dieser Adresse gibt es kein Konto. Neue Konten gehen vorerst nur mit Code.':errText(e,'Code konnte nicht gesendet werden'))}
   finally{b.disabled=false;renderAcct()}}
 async function adopt(user,nick){ // nach erfolgreicher Anmeldung: Gerätedaten zuordnen
   const n=D.shots.length;

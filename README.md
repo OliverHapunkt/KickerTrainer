@@ -490,3 +490,7 @@ Mikrofon und Bewegungssensoren funktionieren nur über HTTPS oder `localhost`.
 - **Nachweis**: Tabelle `legal_accepts` + `accept_legal(version)` (Migration `20261204100000`); lokal `kt2_legal`
 - **jsDelivr entfernt**: `supabase-js` 2.118.0 liegt unter `js/vendor` (MIT, Lizenz beiliegend, byte-identisch zur bisherigen CDN-Datei)
 - Tests: neu `legal-gate`, `99_test_legal.sql`; `rechtliches` angepasst; `konto-code-browser` repariert (war seit v3.39 veraltet)
+
+## v3.41.1 (04.12.2026)
+- **Anmelde-Code mit Nickname**: Beim Anzeigen steht der Nickname im selben Rahmen wie der Code (ein Screenshot enthält beides); „Kopieren“ legt „Nickname: … / Code: …“ ab
+- **E-Mail vorerst nur für bestehende Konten**: Anmeldung per E-Mail erzeugt keine neuen Konten mehr (`shouldCreateUser:false`, verständliche Meldung bei unbekannter Adresse); „E-Mail hinzufügen“ ausgegraut. Bis die eigene Domain für den Mailversand steht. Rein clientseitig – die Supabase-Einstellung „Allow new users to sign up“ ist davon unabhängig

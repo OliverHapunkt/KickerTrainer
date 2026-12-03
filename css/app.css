@@ -553,6 +553,7 @@ button.big small{display:block;font-size:13px;font-weight:400;opacity:.75;margin
 .acchk{display:flex;gap:10px;align-items:flex-start;font-size:15px;margin:10px 0;line-height:1.35}
 .acchk input{width:22px;height:22px;flex:none;margin-top:1px}
 .codebox{font:700 clamp(20px,6.4vw,30px)/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:1px;white-space:nowrap;text-align:center;padding:16px 8px;margin:10px 0;border:2px dashed var(--miss,#e5484d);border-radius:12px;user-select:all;-webkit-user-select:all;word-break:break-all}
+.codebox{display:block;white-space:normal;text-align:left;padding:12px 14px;font:inherit;letter-spacing:0}.cbrow{display:flex;flex-direction:column;gap:2px;margin:4px 0}.cbrow small{color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.08em}.cbnick{font-size:22px;word-break:break-word}.cbcode{font:700 clamp(20px,6.4vw,30px)/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:1px;white-space:nowrap;user-select:all;-webkit-user-select:all}
 .codewarn{background:rgba(229,72,77,.14);border-radius:10px;padding:10px 12px;margin:8px 0;font-size:15px;line-height:1.4}
 .codewarn b{color:var(--miss,#e5484d)}
 .codeact{display:flex;gap:8px}.codeact button{flex:1}

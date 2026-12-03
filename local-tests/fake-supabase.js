@@ -764,7 +764,7 @@
       // Nach „E-Mail hinzufügen“ liefert der Server die neue Adresse beim nächsten Auffrischen
       refreshSession(){ if(window.__fake.linked){try{localStorage.setItem('__fakeemail',window.__fake.linked)}catch(e){} window.__fake.linked=null}
         return Promise.resolve(res({session:{user:ME()},user:ME()})) },
-      signInWithOtp(){ return Promise.resolve(res({})) },
+      signInWithOtp(a){ (window.__fake.otp=window.__fake.otp||[]).push(a); return Promise.resolve(a&&a.options&&a.options.shouldCreateUser===false&&a.email==='neu@beispiel.de'?res(null,{message:'Signups not allowed for otp',code:'otp_disabled'}):res({})) },
       verifyOtp({email}){ window.__fake.linked=email; return Promise.resolve(res({session:{access_token:'otp|'+email},user:{id:'otp-'+email,email}})) }
     },
     from:t=>new Q(t),

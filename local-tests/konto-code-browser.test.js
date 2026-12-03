@@ -109,7 +109,7 @@ function codeFn(body,auth){
   ok(await pg.isVisible('#acct')&&await pg.isHidden('#prof'),'Profil: Konto sichtbar, Spieler-Profil erst angemeldet');
   let t=await pg.textContent('#acOut');
   ok(/Unter 18\?/.test(t)&&/Unter 16\?/.test(t)&&/Eltern/.test(t),'Hinweis zu Alter und Eltern');
-  ok(/ab 18/.test(t),'E-Mail-Weg mit „ab 18“ gekennzeichnet');
+  ok(/nur bestehende Konten/.test(t),'E-Mail-Weg nur für bestehende Konten gekennzeichnet');
   await pg.click('#acCodeNew');await pg.waitForTimeout(100);
   ok(await pg.isVisible('#acCNick'),'Schritt Nickname sichtbar');
   ok(/nicht deinen echten/i.test(await pg.textContent('#acCNew')),'Hinweis: nicht den echten Namen');
@@ -122,7 +122,7 @@ function codeFn(body,auth){
   await pg.check('#acCAge');await pg.click('#acCCreate');await pg.waitForTimeout(300);
   t=await dlgText(pg);
   ok(/Jetzt sichern/.test(t)&&/nur jetzt/.test(t)&&/Screenshot/.test(t),'fette Warnung zum Sichern');
-  const shown=await pg.textContent('.codebox');
+  const shown=await pg.textContent('.cbcode');
   ok(/^[A-Z0-9]{3}(-[A-Z0-9]{3}){3}$/.test(shown.trim()),'Code in Dreierblöcken: '+shown);
   ok(/Kicki/.test(t),'Nickname im Code-Dialog');
   ok(await pg.isDisabled('.overlay.dlg .dbtns button'),'Weiter erst nach dem Haken');
@@ -156,7 +156,7 @@ function codeFn(body,auth){
   await pg.click('#acRegen');await pg.waitForTimeout(100);
   ok(/funktioniert danach nicht mehr/.test(await dlgText(pg)),'Rückfrage vor neuem Code');
   await pg.click('.overlay.dlg .dbtns button.primary');await pg.waitForTimeout(300);
-  const newCode=(await pg.textContent('.codebox')).trim();
+  const newCode=(await pg.textContent('.cbcode')).trim();
   ok(newCode!==shown.trim()&&/neuer/i.test(await dlgText(pg)),'neuer Code angezeigt: '+newCode);
   await pg.check('.overlay.dlg .codeok');await pg.click('.overlay.dlg .dbtns button');await pg.waitForTimeout(200);
 
@@ -169,14 +169,15 @@ function codeFn(body,auth){
   ok(await pg.isVisible('#acIn'),'Anmelden mit Nickname + neuem Code (Kleinschreibung, Leerzeichen)');
   ok((await pg.inputValue('#acLCode'))==='','Code-Feld danach geleert');
 
-  // E-Mail hinzufügen
-  await pg.click('#acLink');await pg.waitForTimeout(150);
-  await pg.fill('.overlay.dlg .dinput','kicki@beispiel.de');await pg.click('.overlay.dlg .dbtns button.primary');await pg.waitForTimeout(300);
-  ok(/kicki@beispiel\.de/.test(await dlgText(pg)),'Code an die Adresse geschickt');
-  await pg.fill('.overlay.dlg .dinput','123456');await pg.click('.overlay.dlg .dbtns button.primary');await pg.waitForTimeout(500);
-  ok(!!await toastSeen(pg,/E-Mail hinzugefügt/),'E-Mail hinzugefügt');
-  ok((await pg.textContent('#acUser'))==='kicki@beispiel.de','Anzeige jetzt mit E-Mail');
-  ok(!(await pg.isVisible('#acLink')),'„E-Mail hinzufügen“ verschwindet');
+  // E-Mail hinzufügen: vorerst gesperrt (bis die eigene Domain für den Mailversand steht)
+  ok(await pg.isDisabled('#acLink')&&/kommt später/.test(await pg.textContent('#acLink')),'„E-Mail hinzufügen“ ausgegraut');
+
+  // E-Mail-Anmeldung legt keine neuen Konten an
+  await pg.evaluate(()=>signOutLocal());await pg.waitForTimeout(200);
+  await pg.click('#acStart');await pg.fill('#acEmail','neu@beispiel.de');await pg.click('#acSend');await pg.waitForTimeout(300);
+  ok((await pg.evaluate(()=>__fake.otp.slice(-1)[0])).options.shouldCreateUser===false,'E-Mail-Anmeldung ohne Konto-Neuanlage');
+  ok(!!await toastSeen(pg,/kein Konto/),'Unbekannte Adresse: verständliche Meldung');
+  await pg.evaluate(()=>acStep('out'));
 
   // vergebener Nickname
   await pg.evaluate(()=>signOutLocal());await pg.waitForTimeout(200);

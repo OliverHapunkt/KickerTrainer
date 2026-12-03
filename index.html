@@ -11,7 +11,7 @@
 <title>KickerApp</title>
 <script>
 // Version und Datum: nur hier ändern. Hängt an CSS/JS als ?v=…, damit iOS nach einem Update keine alten Dateien mischt.
-window.KT_VER={v:'3.41.0',d:'2026-12-04'};
+window.KT_VER={v:'3.41.1',d:'2026-12-04'};
 // Kamera-Labor: aus der Live-Version genommen (Code liegt unverändert in js/lab.js). Zum Wiedereinschalten true setzen.
 window.KT_LAB=window.KT_LAB===true;
 document.write('<link rel="stylesheet" href="css/app.css?v='+KT_VER.v+'">');
@@ -155,7 +155,7 @@ document.write('<link rel="stylesheet" href="css/app.css?v='+KT_VER.v+'">');
       <p class="hint acage"><b>Unter 18?</b> Bitte die Anmeldung mit Code nutzen, dafür brauchst du keine E-Mail. <b>Unter 16?</b> Frag vorher deine Eltern.</p>
       <button class="big primary" id="acCodeNew">Neues Konto mit Code<small>ohne E-Mail</small></button>
       <button class="big" id="acCodeLogin">Anmelden mit Nickname + Code</button>
-      <button class="big" id="acStart">Mit E-Mail anmelden / registrieren<small>ab 18</small></button>
+      <button class="big" id="acStart">Mit E-Mail anmelden<small>nur bestehende Konten · neue Konten per E-Mail gibt es vorerst nicht</small></button>
     </div>
     <div id="acCNew" class="hidden">
       <label for="acCNick" class="hint" style="margin:0">Dein Nickname</label>
@@ -177,7 +177,7 @@ document.write('<link rel="stylesheet" href="css/app.css?v='+KT_VER.v+'">');
     <div id="acMail" class="hidden">
       <label for="acEmail" class="hint" style="margin:0">E-Mail-Adresse</label>
       <input type="email" id="acEmail" autocomplete="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="name@beispiel.de">
-      <p class="hint">Wir schicken dir einen Code. Ein Passwort brauchst du nicht. Mit der Anmeldung werden deine E-Mail-Adresse und deine Trainingsdaten bei unserem Dienstleister Supabase gespeichert.</p>
+      <p class="hint">Nur für Konten, die schon mit dieser E-Mail-Adresse bestehen. Wir schicken dir einen Code, ein Passwort brauchst du nicht. Neu anmelden geht vorerst nur mit „Neues Konto mit Code“.</p>
       <button class="big primary" id="acSend">Code senden</button>
       <button class="big" id="acCancel1">Abbrechen</button>
     </div>
@@ -193,7 +193,7 @@ document.write('<link rel="stylesheet" href="css/app.css?v='+KT_VER.v+'">');
       <div class="kv"><span>Abgleich</span><b id="acState"></b></div>
       <button class="big" id="acSync">Jetzt abgleichen</button>
       <button class="big" id="acRegen">Neuen Anmelde-Code erzeugen</button>
-      <button class="big" id="acLink">E-Mail hinzufügen</button>
+      <button class="big" id="acLink" disabled>E-Mail hinzufügen<small>kommt später</small></button>
       <button class="big" id="acOutBtn">Abmelden</button>
       <button class="big danger" id="acDelete">Konto löschen</button>
       <p class="hint" id="acInHint">Gelöschte Einträge werden nicht auf andere Geräte übertragen. Beim Konto löschen verschwinden E-Mail-Adresse und alle Daten im Konto, die Daten auf diesem Gerät bleiben.</p>
