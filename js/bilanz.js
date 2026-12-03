@@ -125,6 +125,47 @@ function bzEloSeries(history, kind){
   return [h[0].after - h[0].delta].concat(h.map(x=>x.after));
 }
 
+/* Spielverhalten: was die Daten außer Sieg/Niederlage hergeben.
+   Entscheidungssätze, knappe Spiele (≤ 2 Tore im letzten Satz), wer zuerst trifft, Comebacks (Rückstand im letzten Satz gedreht).
+   Torfolge gibt es nur bei „Erweitert“; Satzergebnisse bei allen. */
+function bzPlay(list){
+  const r = {dec:{n:0, w:0}, close:{n:0, w:0}, first:{n:0, w:0}, conc:{n:0, w:0}, comeback:0, blown:0, shut:{w:0, l:0}};
+  for(const m of list){
+    if(m.draw) continue;
+    const last = m.sets[m.sets.length - 1]; if(!last) continue;
+    const my = m.team === 1 ? last[0] : last[1], ot = m.team === 1 ? last[1] : last[0];
+    if(m.sets.length >= 3 && Math.abs(m.sw - m.sl) === 1){ r.dec.n++; if(m.win) r.dec.w++ }   // bis zum letzten möglichen Satz
+    if(Math.abs(my - ot) <= 2){ r.close.n++; if(m.win) r.close.w++ }
+    for(const s of m.sets){ const a = m.team === 1 ? s[0] : s[1], b = m.team === 1 ? s[1] : s[0]; if(b === 0 && a > 0) r.shut.w++; if(a === 0 && b > 0) r.shut.l++ }
+    const gs = (m.goals || []).filter(g=>g[0] === m.sets.length);
+    if(gs.length){
+      // wer trifft im Spiel zuerst (erster Satz)
+      const g1 = (m.goals || [])[0];
+      if(g1){ if(g1[1] === m.team){ r.first.n++; if(m.win) r.first.w++ } else { r.conc.n++; if(m.win) r.conc.w++ } }
+      let a = 0, b = 0, worst = 0, best = 0;
+      for(const g of gs){ if(g[1] === m.team) a++; else b++; worst = Math.min(worst, a - b); best = Math.max(best, a - b) }
+      if(m.win && worst <= -2) r.comeback++;
+      if(!m.win && best >= 2) r.blown++;
+    }
+  }
+  return r;
+}
+/* Lieblings- und Angstgegner: ab 3 Spielen, beste bzw. schlechteste Quote */
+function bzRivals(list){
+  const o = bzOpponents(list).filter(e=>e.n >= 3);
+  if(o.length < 2) return null;   // bei nur einem Gegner sagt „Liebling“ nichts
+  const by = o.slice().sort((a,b)=>b.rate - a.rate || b.n - a.n);
+  const fav = by[0], bog = by[by.length - 1];
+  const ps = bzPartners(list).filter(e=>e.n >= 3).sort((a,b)=>b.rate - a.rate || b.n - a.n);
+  return {fav, bog:bog !== fav && bog.rate < fav.rate ? bog : null, partner:ps[0] || null};
+}
+/* Je Tisch (nur Spiele mit Tisch) */
+function bzTables(list){
+  const g = new Map();
+  for(const m of list.filter(x=>x.tbl)){ const k = m.tbl; if(!g.has(k)) g.set(k, {id:k, nick:tblLabel(m.tbl, m.tn), ms:[]}); g.get(k).ms.push(m) }
+  return [...g.values()].map(e=>Object.assign(e, bzSum(e.ms))).sort((a,b)=>b.n - a.n);
+}
+
 /* Spieltag (lokales Datum) als Schlüssel: Elo und Statistik laufen je Spiel, Gruppierung je Abend */
 function bzDay(at){ const d = new Date(at); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') }
 /* Spiele nach Tag gruppieren, neueste Tage zuerst, innerhalb des Tages chronologisch (list: älteste zuerst) */
@@ -189,13 +230,26 @@ function bzRows(items, kind){
     + '<span class="bzsl"><b>' + bzSL(e) + '</b>' + (e.n >= BZ_MIN_RATE ? '<small>' + pct(e.rate) + '</small>' : '') + '</span></div>').join('');
 }
 
+/* Filter: eingeklappt nur eine Zeile mit dem, was gerade gilt. Drei Chip-Reihen nehmen sonst den halben Bildschirm. */
+function bzFilterText(){
+  const f = BZ.f, t = [];
+  t.push({'all':'Gesamte Zeit', '365':'12 Monate', '90':'3 Monate', '30':'30 Tage'}[f.range] || 'Gesamte Zeit');
+  if(f.mode !== 'all') t.push(f.mode === 'single' ? 'Einzel' : 'Doppel');
+  if(f.cat !== 'all') t.push(f.cat === 'ranked' ? 'Wertung' : 'Locker');
+  return t.join(' · ');
+}
 function bzFilters(){
-  return '<div class="filters">'
+  const act = BZ.f.range !== 'all' || BZ.f.mode !== 'all' || BZ.f.cat !== 'all';
+  return '<button class="bzfbtn' + (act ? ' act' : '') + '" id="bzFBtn" aria-expanded="' + !!BZ.fOpen + '">'
+    + '<span>Filter</span><b>' + esc(bzFilterText()) + '</b><i>' + (BZ.fOpen ? '▴' : '▾') + '</i></button>'
+    + (BZ.fOpen ? '<div class="filters">'
     + '<div class="chips sc" id="bzRange"></div>'
     + '<div class="chips sc" id="bzMode"></div>'
-    + '<div class="chips sc" id="bzCat"></div></div>';
+    + '<div class="chips sc" id="bzCat"></div></div>' : '');
 }
 function bzWireFilters(){
+  const fb = $('#bzFBtn'); if(fb) fb.onclick = ()=>{ BZ.fOpen = !BZ.fOpen; renderBilanz() };
+  if(!$('#bzRange')) return;
   const re = ()=>{ bzSaveF(); renderBilanz() };
   chips($('#bzRange'), [{v:'all',t:'Alle'},{v:'365',t:'12 M'},{v:'90',t:'3 M'},{v:'30',t:'30 T'}],
     v=>BZ.f.range===v, v=>{ BZ.f.range=v }, re);
@@ -235,7 +289,7 @@ function renderBilanz(){
   const wire = ()=>{
     chips($('#bzTabs'), [{v:'me',t:'Mein Bereich'},{v:'games',t:'Spiele'},{v:'opp',t:'Gegner'},{v:'rank',t:'Rangliste'}],
       v=>BZ.tab===v, v=>{ BZ.tab = v; BZ.opp = null; BZ.more = 40 }, ()=>{ renderBilanz(); window.scrollTo(0,0); if(BZ.tab === 'rank') bzLoadLb() });
-    if($('#bzRange')) bzWireFilters();
+    bzWireFilters();
     bzWireElo();
   };
   if(BZ.tab === 'me') h += bzEloCard();
@@ -297,6 +351,8 @@ function bzMeTab(list, disputed){
     h += '<div class="card"><h2>Deine Tore</h2><p class="lead">Tore, Sturm und Abwehr siehst du nur bei Spielen im Modus „Erweitert“.</p></div>';
   }
 
+  h += bzPlayCard(list);
+
   const d = bzDur(list);
   if(d){
     h += '<div class="card"><h2>Spieldauer</h2>' + kv('Ø pro Spiel', bzMin(d.avg) + ' min')
@@ -309,6 +365,29 @@ function bzMeTab(list, disputed){
     h += '<p class="hint">Gemessen vom ersten bis zum letzten Tor, nur bei Spielen mit Torzeiten.</p></div>';
   }
   return h;
+}
+
+function bzQ(x){ return x.n ? '<span class="nw">' + (x.n >= BZ_MIN_RATE ? pct(x.w / x.n) + ' <small>(' + x.w + '/' + x.n + ')</small>' : x.w + ' von ' + x.n) + '</span>' : '–' }
+function bzPlayCard(list){
+  const p = bzPlay(list), rv = bzRivals(list), tb = bzTables(list);
+  let h = '';
+  h += '<p class="hint" style="margin:0 0 4px">Siegquote in diesen Lagen</p>';
+  if(p.close.n) h += kv('Knappe Spiele', bzQ(p.close));
+  if(p.dec.n) h += kv('Entscheidungssätze', bzQ(p.dec));
+  if(p.first.n + p.conc.n){
+    h += kv('Du triffst zuerst', bzQ(p.first));
+    h += kv('Gegner trifft zuerst', bzQ(p.conc));
+  }
+  if(p.comeback || p.blown) h += kv('Comebacks', p.comeback + ' gedreht / ' + p.blown + ' verspielt');
+  if(p.shut.w || p.shut.l) h += kv('Zu-null-Sätze', p.shut.w + ' gewonnen / ' + p.shut.l + ' verloren');
+  if(rv){
+    h += '<div class="blockh">Gegner</div>' + kv('Lieblingsgegner', esc(rv.fav.nick) + ' <small>(' + bzSL(rv.fav) + ')</small>');
+    if(rv.bog) h += kv('Angstgegner', esc(rv.bog.nick) + ' <small>(' + bzSL(rv.bog) + ')</small>');
+    if(rv.partner) h += kv('Bester Partner', esc(rv.partner.nick) + ' <small>(' + bzSL(rv.partner) + ')</small>');
+  }
+  if(tb.length >= 2) h += '<div class="blockh">Tische</div>' + tb.slice(0, 5).map(t=>kv(esc(t.nick), bzSLR(t))).join('');
+  if(!h) return '';
+  return '<div class="card"><h2>Spielverhalten ' + tipBtn('bzPlay') + '</h2>' + h + '</div>';
 }
 
 /* Spiele: alles, was ich gespielt habe, je Tag */
@@ -329,7 +408,7 @@ function bzGameRow(m){
   const sets = m.sets.map(x=>m.team === 1 ? x[0] + ':' + x[1] : x[1] + ':' + x[0]).join('  ');
   const vs = m.opps.map(p=>esc(p.nick)).join(' & '), mit = m.partner ? ' mit ' + esc(m.partner.nick) : '';
   return '<div class="mrow" data-mid="' + m.id + '"><div><b class="' + (m.draw ? '' : m.win ? 'up' : 'down') + '">'
-    + (m.draw ? 'U' : m.win ? 'S' : 'N') + ' ' + m.sw + ':' + m.sl + '</b><small>gegen ' + vs + (mit ? ' ·' + mit : '') + ' · ' + sets
+    + (m.draw ? 'U' : m.win ? 'S' : 'N') + ' ' + (m.sets.length === 1 ? sets : m.sw + ':' + m.sl) + '</b><small>gegen ' + vs + (mit ? ' ·' + mit : '') + (m.sets.length > 1 ? ' · ' + sets : '') + (m.tbl ? ' · ' + esc(tblLabel(m.tbl, m.tn)) : '')
     + (m.cat === 'casual' ? ' · locker' : '') + (m.state === 'finished' ? ' · ⏳ unbestätigt' : '')
     + (m.elo != null && m.state === 'confirmed' ? ' · Elo ' + bzSigned(m.elo) : '') + '</small></div><span>' + new Date(m.at).toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'}) + '</span></div>';
 }
@@ -358,7 +437,7 @@ function bzBigCurve(gs){
   return '<svg class="bzbig" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">'
     + '<line x1="0" x2="' + W + '" y1="' + y(1000) + '" y2="' + y(1000) + '" class="ref"/>' + seps
     + '<polyline points="' + pts + '"/></svg>'
-    + '<div class="bzax"><span>' + Math.max(...all) + ' max</span><span>' + Math.min(...all) + ' min</span></div>';
+    + '<div class="bzax"><span>Start ' + start + '</span><span>' + gs.length + (gs.length === 1 ? ' Spiel' : ' Spiele') + '</span></div>';
 }
 function renderEloDetail(el){
   const E = BZ.el || {}, kind = BZ.eloKind;
@@ -368,7 +447,7 @@ function renderEloDetail(el){
     + '<div class="card"><h2>Elo-Verlauf ' + (kind === 'single' ? 'Einzel' : 'Doppel') + '</h2>';
   if(!gs.length) h += '<p class="lead">Noch keine gewerteten Spiele in dieser Art.</p></div>';
   else {
-    const vals = gs.map(x=>x.after);
+    const vals = [gs[0].after - gs[0].delta].concat(gs.map(x=>x.after));
     h += '<div class="bigpct">' + (cur ? cur.rating : vals[vals.length-1]) + '</div>'
       + '<p class="center hint" style="margin-top:4px">' + gs.length + (gs.length === 1 ? ' Spiel' : ' Spiele') + ' · Höchstwert ' + Math.max(...vals) + ' · Tiefstwert ' + Math.min(...vals) + '</p>'
       + bzBigCurve(gs) + '<p class="hint">Jeder Schritt ist ein Spiel, gestrichelte Linien trennen Spieltage.</p></div>';

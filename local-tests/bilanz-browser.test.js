@@ -129,6 +129,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
 
   await pg.click('#bzTabs .chip:has-text("Mein Bereich")'); await pg.waitForTimeout(300);
   console.log('== Filter ==');
+  await pg.click('#bzFBtn'); await pg.waitForTimeout(200);
   await pg.click('#bzCat button:has-text("Locker")'); await pg.waitForTimeout(300);
   ok((await body()).includes('1 – 0'),'Nur locker: 1 – 0');
   await pg.click('#bzCat button:has-text("Wertung")'); await pg.waitForTimeout(300);

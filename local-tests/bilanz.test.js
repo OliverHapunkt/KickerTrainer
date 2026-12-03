@@ -5,8 +5,8 @@ const vm=require('vm'),fs=require('fs'),path=require('path');
 const ctx={};vm.createContext(ctx);
 const src=fs.readFileSync(path.resolve(__dirname,'../js/bilanz.js'),'utf8');
 vm.runInContext(src.slice(0,src.indexOf('/* ---------- Darstellung'))
-  +';Object.assign(this,{bzEloSeries,bzNorm,bzPrep,bzSum,bzStreaks,bzOpponents,bzPartners,bzPairs,bzMonths,bzGoals,BZ_MIN_RATE});',ctx);
-const {bzEloSeries,bzNorm,bzPrep,bzSum,bzOpponents,bzPartners,bzPairs,bzMonths,bzGoals}=ctx;
+  +';Object.assign(this,{bzEloSeries,bzNorm,bzPrep,bzSum,bzStreaks,bzOpponents,bzPartners,bzPairs,bzMonths,bzGoals,bzPlay,bzRivals,bzDur,bzDays,BZ_MIN_RATE});',ctx);
+const {bzPlay,bzRivals,bzDur,bzDays,bzEloSeries,bzNorm,bzPrep,bzSum,bzOpponents,bzPartners,bzPairs,bzMonths,bzGoals}=ctx;
 let fails=0;const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m);if(!c)fails++};
 
 const ME='me', NOW=Date.parse('2026-11-25T18:00:00Z');
@@ -118,6 +118,25 @@ console.log('== Elo-Kurve und Delta ==');
  ok(bzEloSeries([],'single').length===0&&bzEloSeries(null,'single').length===0,'Ohne Verlauf leer');
  ok(bzNorm(single(1,frank,[[5,3,1]],1,{elo:24})).elo===24,'Elo-Delta wird durchgereicht');
  ok(bzNorm(single(1,frank,[[5,3,1]],1)).elo===null,'Ohne Wertung: null');}
+
+console.log('== Spielverhalten ==');
+{// Comeback: Team 1 (ich), liegt 0:2 hinten, gewinnt 5:3; Entscheidungssatz 2:1; Zu-null-Satz
+ const G=(seq)=>seq.map(t=>[1,t,null,null,false]);
+ const cb=single(1,frank,[[5,3,1]],1,{detail:'full',goals:G([2,2,1,1,1,2,1,1])});
+ const bl=single(1,frank,[[4,5,2]],1,{detail:'full',goals:G([1,1,2,2,2,1,1,2,2])});
+ const dec=single(1,jan,[[5,0,1],[3,5,2],[5,4,1]],2);
+ const L=bzPrep([cb,bl,dec],{},NOW), p=bzPlay(L);
+ ok(p.comeback===1,'Comeback erkannt (0:2 → 5:3)');
+ ok(p.blown===1,'Verspielte Führung erkannt (2:0 → 4:5)');
+ ok(p.dec.n===1&&p.dec.w===1,'Entscheidungssatz 1 von 1');
+ ok(p.close.n===3&&p.close.w===2,'Knapp: 5:3, 4:5, 5:4 → 2 von 3');
+ ok(p.first.n===1&&p.first.w===0&&p.conc.n===1&&p.conc.w===1,'Zuerst getroffen: Gegner zuerst und gewonnen, ich zuerst und verloren');
+ ok(p.shut.w===1&&p.shut.l===0,'Ein Zu-null-Satz');
+ ok(bzRivals(L)===null,'Lieblingsgegner erst ab zwei Gegnern mit je 3 Spielen');
+ ok(bzDur(L)===null,'Ohne Dauer keine Spieldauer');
+ const D=bzPrep([single(1,frank,[[5,3,1]],1,{dur:300}),single(1,frank,[[5,3,1]],1,{dur:420}),single(1,frank,[[5,3,1]],3,{dur:600})],{},NOW);
+ const d=bzDur(D); ok(d.avg===440&&d.min===300&&d.max===600&&d.days.length===2,'Dauer: Ø 7:20, je Spieltag');
+ ok(bzDays(D).length===2&&bzDays(D)[0].ms.length===2,'Spieltage: neuester zuerst');}
 
 console.log(fails?'\n'+fails+' FEHLER':'\nAlle Prüfungen bestanden');
 process.exit(fails?1:0);

@@ -44,6 +44,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   const body=()=>pg.textContent('#rankBody').then(t=>t.replace(/\s+/g,' '));
   await pg.evaluate(()=>go('rank')); await pg.waitForTimeout(900);
 
+  await pg.screenshot({path:'/tmp/b_me.png',fullPage:true});
   console.log('== Mein Bereich ==');
   let b=await body();
   ok(/Mein Bereich.*Spiele.*Gegner.*Rangliste/.test(b),'Vier Unterreiter');
@@ -51,10 +52,16 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(!b.includes('Remis'),'Kein Remis ohne Remis-Spiele');
   ok(/Spieldauer/.test(b)&&/Ø pro Spiel6:00 min/.test(b),'Spieldauer Ø 6:00 aus den Torzeiten');
   ok(/Sturm.*Abwehr/.test(b),'Sturm/Abwehr');
+  ok(/Filter\s*Gesamte Zeit/.test(b)&&!(await pg.$('#bzCat')),'Filter eingeklappt mit Zusammenfassung');
+  ok(await pg.$eval('#bzTabs .chip',x=>x.scrollWidth<=x.clientWidth+1),'„Mein Bereich“ nicht abgeschnitten');
+  ok(/Spielverhalten/.test(b)&&/Knappe Spiele60 % \(3\/5\)/.test(b),'Knappe Spiele 60 % (3/5)');
+  ok(/Du triffst zuerst60 % \(3\/5\)/.test(b),'Zuerst getroffen: 3 von 5');
+  ok(!/Lieblingsgegner/.test(b),'Kein Lieblingsgegner bei nur einem Gegner');
 
   console.log('== Elo-Verlauf ==');
   await pg.click('#bzElo'); await pg.waitForTimeout(400);
   b=await body();
+  await pg.screenshot({path:'/tmp/b_elo.png',fullPage:true});
   ok(b.includes('Elo-Verlauf Einzel')&&b.includes('5 Spiele'),'Verlauf Einzel, 5 Spiele');
   ok(await pg.$('.bzbig polyline')!==null,'Kurve gezeichnet');
   ok((await pg.$$('.bzbig .sep')).length===1,'Eine Trennlinie zwischen den zwei Spieltagen');
@@ -69,6 +76,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#bzTabs .chip:has-text("Spiele")'); await pg.waitForTimeout(300);
   b=await body();
   ok((await pg.$$('#rankBody .card')).length>=2&&(await pg.$$('#rankBody [data-mid]')).length===5,'Fünf Spiele in zwei Tageskarten');
+  await pg.screenshot({path:'/tmp/b_games.png',fullPage:true});
   ok(b.includes('gegen Basti'),'Gegner genannt');
   ok(b.includes('3 Spiele')&&b.includes('2 Spiele'),'Tageszusammenfassung');
   await pg.click('#rankBody [data-mid] >> nth=1'); await pg.waitForTimeout(800);
