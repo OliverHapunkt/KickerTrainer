@@ -154,6 +154,11 @@ Ein Chip „Reaktionsschießen“, darunter zwei Varianten (eigene Disziplinen `
 - Beim ersten Anmelden mit vorhandenen Gerätedaten gibt es eine Rückfrage, ob sie ins Konto übernommen werden. Bei Daten eines anderen Kontos auf dem Gerät ebenfalls
 - **Abmelden** behält alle Daten auf dem Gerät. **Konto löschen** entfernt E-Mail-Adresse und alle Daten im Konto, die Gerätedaten bleiben
 
+### v3.38 – Löschen nur durch den Host
+- Beendete Spiele löschen (sofort oder beantragen) kann nur noch der Host des Spiels; `request_end(…,'delete')` lehnt Mitspieler ab, der Knopf „Spiel löschen“ erscheint nur beim Host. Mitspieler widersprechen mit „Stimmt nicht“.
+- Bestätigte Wertungsspiele: Host beantragt, Gegenseite stimmt zu (wie bisher). Abbruch laufender Spiele bleibt beantragbar.
+- Migration `20261203180000_loeschen_nur_host.sql`.
+
 ### v3.37 – Spielzeit mit Pause, Bilanz-Review
 - **Spielzeit**: Uhr am Spiel (`matches.played_ms`, `run_since`), läuft ab Start, steht nach dem Ende; Korrektur startet sie nicht neu. Antippen der Zeit (Host-Kopf, eigenes Handy, Live-Karte für Mitspieler) = Pause/weiter über `match_clock()`. Pause: orange, pulsiert, „Pause“. Ein Tor in der Pause lässt sie weiterlaufen. Offline-Spiele: ohne Uhr.
 - Statistik/Detail: „Spielzeit (ohne Pausen)“; ältere Spiele weiter erstes bis letztes Tor.

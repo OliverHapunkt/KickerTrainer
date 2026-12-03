@@ -198,11 +198,12 @@ select '== Bestätigtes Spiel löschen, Elo wird neu gerechnet ==';
 select gtst('Basti bestätigt R4', :'B', $$select confirm_match((select id from t3 where name='R4'),'ok')$$, 'ok');
 select gtxt('R4 bestätigt', 'super', $$select st('R4')$$, 'confirmed');
 select gnum('Elo für Basti vorhanden', 'super', $$select count(*) from ratings where player_id=(select id from t3 where name='Basti')$$, 1);
-select gtxt('Basti beantragt Löschen', :'B', $$select request_end((select id from t3 where name='R4'),'delete')$$, 'requested');
-select gtxt('… und zieht zurück', :'B', $$select answer_end((select id from t3 where name='R4'), false)$$, 'withdrawn');
+select gmsg('Basti kann das Löschen nicht beantragen', :'B', $$select request_end((select id from t3 where name='R4'),'delete')$$, 'Löschen kann nur der Host');
+select gtxt('Host beantragt Löschen', :'H', $$select request_end((select id from t3 where name='R4'),'delete')$$, 'requested');
+select gtxt('… und zieht zurück', :'H', $$select answer_end((select id from t3 where name='R4'), false)$$, 'withdrawn');
 select gtxt('Anfrage weg', 'super', $$select st('R4')$$, 'confirmed');
-select gtxt('Basti beantragt erneut', :'B', $$select request_end((select id from t3 where name='R4'),'delete')$$, 'requested');
-select gtxt('Host stimmt zu', :'H', $$select answer_end((select id from t3 where name='R4'), true)$$, 'done');
+select gtxt('Host beantragt erneut', :'H', $$select request_end((select id from t3 where name='R4'),'delete')$$, 'requested');
+select gtxt('Basti stimmt zu', :'B', $$select answer_end((select id from t3 where name='R4'), true)$$, 'done');
 select gtxt('R4 endgültig weg', 'super', $$select st('R4')$$, 'weg');
 select gnum('Bestätigungen und Tore weg', 'super', $$select (select count(*) from match_confirmations where match_id=(select id from t3 where name='R4'))
   + (select count(*) from goals where match_id=(select id from t3 where name='R4'))$$, 0);

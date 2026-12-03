@@ -579,6 +579,7 @@
       if(!m) return res(null,{message:'Spiel nicht gefunden',code:'P0001'});
       if(!DB.match_players.some(x=>x.match_id===m.id&&x.player_id===me.id)) return res(null,{message:'Du spielst in diesem Spiel nicht mit',code:'42501'});
       if(!endFits(m.state,a.p_kind)) return res(null,{message:a.p_kind==='cancel'?'Abbrechen geht nur, solange das Spiel läuft. Ein beendetes Spiel kannst du löschen':'Löschen geht erst, wenn das Spiel beendet ist. Ein laufendes Spiel brichst du ab',code:'P0001'});
+      if(a.p_kind==='delete'&&m.host_id!==me.id) return res(null,{message:'Löschen kann nur der Host. Stimmt das Ergebnis nicht, widersprich ihm',code:'42501'});
       if(m.state==='lobby'){ if(m.host_id!==me.id) return res(null,{message:'Die Lobby schließt der Host. Du kannst aussteigen',code:'42501'}); endExec(m,'cancel'); return res('done') }
       if(m.end_req===a.p_kind&&m.end_req_by&&approvers(m.id,m.end_req_by).includes(me.id)){ endExec(m,a.p_kind); return res('done') }
       if(!approvers(m.id,me.id).length){ endExec(m,a.p_kind); return res('done') }

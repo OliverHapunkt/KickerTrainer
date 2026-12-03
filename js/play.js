@@ -1256,7 +1256,8 @@ function renderLobby(){
     }
     if(pMyTeam() && !rq){
       if(L.state === 'running' && !host) h += '<button class="big" id="lobAbort">Abbruch beantragen</button>';
-      if(['finished','confirmed','disputed'].includes(L.state)) h += '<button class="big danger" id="lobDel">Spiel löschen</button>';
+      // Löschen entscheidet der Host. Mitspieler widersprechen dem Ergebnis („Stimmt nicht“), statt zu löschen.
+      if(host && ['finished','confirmed','disputed'].includes(L.state)) h += '<button class="big danger" id="lobDel">Spiel löschen</button>';
     }
     h += !det && !lob && pIsHost() && ['finished','confirmed','disputed'].includes(L.state) && !L.next
       ? '<button class="big danger" id="lobBack">Lobby schließen</button>'
