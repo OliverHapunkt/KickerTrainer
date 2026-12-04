@@ -3,7 +3,7 @@
    Beitritt heißt: Die Mitglieder sehen deinen Nickname, deine Wertung und deine Bilanz
    im Gruppen-Bereich. Gäste gehören der Gruppe und stehen allen Mitgliedern zur Auswahl.
    Der Server prüft alles (join_group, group_view, group_leaderboard); hier ist nur Oberfläche. */
-const GR = {list:null, open:null, detail:null, lb:null, kind:'double', busy:false};
+const GR = {list:null, open:null, detail:null, lb:null, kind:'double', busy:false, sub:'groups'};
 
 function grCodeShow(c){ return c ? c.slice(0,4) + ' ' + c.slice(4) : '' }
 
@@ -55,6 +55,10 @@ function renderGroups(){
     return;
   }
   if(GR.open) return renderGroupDetail(el);
+  const subHead = '<div class="filters"><div class="chips sc" id="grSub"></div></div>';
+  const subChips = ()=>chips($('#grSub'), [{v:'groups',t:'Gruppen'},{v:'teams',t:'Teams'}], v=>GR.sub===v,
+    v=>{ GR.sub = v; if(v === 'teams') TM.list = null }, ()=>{ renderGroups(); window.scrollTo(0,0) });
+  if(GR.sub === 'teams'){ renderTeams(el, subHead); subChips(); return }
   if(GR.list === null && GR.err){
     el.innerHTML = '<div class="card"><p class="lead">' + esc(GR.err) + '</p><button class="big" id="grRetry">Nochmal versuchen</button></div>';
     $('#grRetry').onclick = ()=>{ GR.err = null; GR.tried = false; renderGroups() };
@@ -65,7 +69,7 @@ function renderGroups(){
     if(!GR.loading){ GR.loading = true; grLoadList().then(()=>{ GR.loading = false }) }
     return;
   }
-  let h = '';
+  let h = subHead;
   if(GR.list.length){
     h += '<div class="card"><h2>Meine Gruppen</h2>' + GR.list.map(g=>'<button class="pickrow" data-gid="' + g.id + '">' + esc(g.name)
       + '<small>' + g.members + (g.members === 1 ? ' Mitglied' : ' Mitglieder') + (g.role === 'owner' ? ' · Gründer' : '') + '</small></button>').join('') + '</div>';
@@ -74,7 +78,7 @@ function renderGroups(){
   }
   h += '<div class="card"><button class="big primary" id="grNew">Gruppe anlegen</button>'
      + '<button class="big" id="grJoin" style="margin-top:8px">Mit Code beitreten</button></div>';
-  el.innerHTML = h;
+  el.innerHTML = h; subChips();
   el.onclick = e=>{ const b = e.target.closest('[data-gid]'); if(b) grOpen(b.dataset.gid) };
   $('#grNew').onclick = grCreate;
   $('#grJoin').onclick = grJoin;
@@ -140,8 +144,8 @@ function renderGroupDetail(el){
   if(!lb) h += '<p class="hint" style="margin:0">Wird geladen …</p>';
   else if(!lb.rows) h += '<p class="hint" style="margin:0">Konnte nicht geladen werden.</p>';
   else if(!lb.rows.length) h += '<p class="lead">Noch keine gewerteten Spiele. Zählt nur, wenn beide Seiten ein Konto haben und bestätigen.</p>';
-  else h += lb.rows.map((r,i)=>'<div class="mrow lbrow' + (r.me ? ' me' : '') + '"><b class="lbpos">' + (i + 1) + '</b><div><b>' + esc(r.nick)
-      + '</b><small>' + r.games + (r.games === 1 ? ' Spiel' : ' Spiele') + '</small></div><span><b>' + r.rating + '</b></span></div>').join('');
+  else h += lb.rows.map((r,i)=>'<div class="mrow lbrow' + (r.me ? ' me' : '') + '"><b class="lbpos">' + (i + 1) + '</b><div><b>' + esc(r.tname || r.nick)
+      + '</b><small>' + (r.tname ? esc(r.nick) + ' · ' : '') + r.games + (r.games === 1 ? ' Spiel' : ' Spiele') + '</small></div><span><b>' + r.rating + '</b></span></div>').join('');
   h += '</div>';
   h += '<div class="card"><h2>Mitglieder (' + d.members.length + ')</h2>'
      + d.members.map(m=>'<div class="mrow"><div><b class="plink" data-prof="' + m.id + '" data-nick="' + esc(m.nick) + '">' + esc(m.nick) + '</b>' + (m.me ? '<small>du</small>' : '')

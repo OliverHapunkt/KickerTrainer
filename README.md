@@ -491,6 +491,15 @@ Mikrofon und Bewegungssensoren funktionieren nur über HTTPS oder `localhost`.
 - **jsDelivr entfernt**: `supabase-js` 2.118.0 liegt unter `js/vendor` (MIT, Lizenz beiliegend, byte-identisch zur bisherigen CDN-Datei)
 - Tests: neu `legal-gate`, `99_test_legal.sql`; `rechtliches` angepasst; `konto-code-browser` repariert (war seit v3.39 veraltet)
 
+## v3.43.0 (04.12.2026)
+- **Teams:** Gruppen › Unterreiter **Teams**. Jede feste Doppel-Paarung aus zwei Konten ist ein Team (entsteht von selbst). Anzeige: Spiele, Bilanz, Team-Elo, Stufe als Abzeichen und Fortschritt bis zur nächsten Stufe.
+- Stufen nach gemeinsam beendeten Doppeln (Wertung + locker, strittige nicht): **Team 6 · Eingespielt 25 · Veteranen 50 · Legenden 100**.
+- **Teamname ab 6 Spielen**, max. 24 Zeichen; jeder der beiden darf setzen/ändern/löschen, angezeigt wird „Name von …“. Gäste bilden keine Teams.
+- Teamname erscheint in Spielkarte/Aufstellung, Lobby („Team 1 · Name“), Zählkachel im einfachen Modus, Bilanz „Feste Paarungen“, Ranglisten „Paarungen“ (app-weit und Gruppe).
+- Server: Migration `20261204140000_teams.sql` – Tabelle `teams`, `my_teams()`, `set_team_name()`, `team_games()` (intern), `leaderboard`/`group_leaderboard` mit `tname`; Konto löschen entfernt Teamnamen. SQL-Test `99_test_teams.sql` (27).
+- Datenschutz Abschnitt 7: Teams ergänzt (ohne neue Zustimmungsrunde – freiwilliges Feld).
+- Browsertest `teams.test.js`.
+
 ## v3.42.1 (04.12.2026)
 - **Regelanzeige im Spielkopf:** Regel-Knopf zeigt „bis 5“ und – sobald es im laufenden Satz gilt – „+2 · max 8“ bzw. „Remis 4:4“. Ab Satzziel ohne Entscheidung erscheint „Verlängerung · +2 nötig, bei 8 Schluss“. Ebenso in der Mitspieler-Ansicht. `rlNow()` in regeln.js.
 - Werbeseite `info.html` (Screenshots mit Demo-Daten in `promo/`).

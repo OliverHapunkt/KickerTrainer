@@ -56,7 +56,7 @@ async function pLoadMe(){
     .eq('user_id', uid).maybeSingle();
   if(error) throw error;
   PL.uid = uid; PL.me = data || null;
-  if(PL.me) PL.lineup[0] = PL.me.id;
+  if(PL.me){ PL.lineup[0] = PL.me.id; tmLoadNames() }
   savePL();
   return PL.me;
 }
@@ -517,7 +517,7 @@ function renderMatch(){
     + (p.device && p.player_id !== P.host ? '<small class="pdev">📱 ' + pDevText(p.device) + '</small>' : '') + '</button>';
   const teamCol = t => {
     if(P.detail === 'simple')
-      return '<div class="tcol"><button class="ptile big2' + (lg && lg.team === t ? ' lastg' : '') + '" data-team="' + t + '"><b>Team ' + t + '</b>'
+      return '<div class="tcol"><button class="ptile big2' + (lg && lg.team === t ? ' lastg' : '') + '" data-team="' + t + '"><b>' + (pTeam(t).length === 2 && tmName(pTeam(t)[0].player_id, pTeam(t)[1].player_id) ? esc(tmName(pTeam(t)[0].player_id, pTeam(t)[1].player_id)) : 'Team ' + t) + '</b>'
         + '<small>' + pTeam(t).map(p=>esc(p.nickname)).join(' · ') + '</small>'
         + (pTeam(t).some(p=>p.device && p.player_id !== P.host) ? '<small class="pdev">📱 zählt selbst</small>' : '')
         + '</button></div>';
@@ -1129,8 +1129,9 @@ function pDuration(){
 }
 /* Namen eines Teams („Anna & Ben“), Rückfall „Team 1“ */
 function pTeamLbl(t){
-  const ps = ((L && L.players) || []).filter(p=>p.team === t).map(p=>p.nickname).filter(Boolean);
-  return ps.length ? esc(ps.join(' & ')) : 'Team ' + t;
+  const pl = ((L && L.players) || []).filter(p=>p.team === t), ps = pl.map(p=>p.nickname).filter(Boolean);
+  const tn = pl.length === 2 ? tmName(pl[0].player_id, pl[1].player_id) : null;
+  return tn ? esc(tn) : ps.length ? esc(ps.join(' & ')) : 'Team ' + t;
 }
 /* Positionstausch im Spiel, abgeleitet aus den Torschützen: Trifft A aus „Sturm“, steht der Mitspieler hinten (und umgekehrt).
    Ändert sich diese Aufstellung von einem Tor des Teams zum nächsten, wurde dazwischen getauscht. Ohne Tor kein Hinweis. */
@@ -1273,7 +1274,8 @@ function renderLobby(){
     + (host && L.state === 'lobby' ? '<button class="big" id="lobRules">Einstellungen ändern</button>' : '');
   for(const t of [1,2]){
     const ps = L.players.filter(p=>p.team===t);
-    h += '<div class="blockh">Team ' + t + '</div>';
+    const tn = ps.length === 2 ? tmName(ps[0].player_id, ps[1].player_id) : null;
+    h += '<div class="blockh">Team ' + t + (tn ? ' · ' + esc(tn) : '') + '</div>';
     for(const p of ps){
       h += '<div class="lrow"><b' + (p.kind === 'account' && !p.deleted_at ? ' class="plink" data-prof="' + p.player_id + '" data-nick="' + esc(p.nickname) + '"' : '') + '>' + esc(p.nickname) + (p.is_host ? ' <small>Host</small>' : '')
         + (p.device && !p.is_host ? '<span class="ldev">📱 ' + pDevText(p.device) + '</span>' : '') + '</b>';

@@ -546,7 +546,7 @@ function bzEloCard(){
   h += '</div>';
   const teams = (E.teams || []).filter(x=>x.games > 0);
   if(teams.length){
-    h += '<div class="blockh">Feste Paarungen</div>' + teams.slice(0, 5).map(x=>kv('mit ' + esc(x.nick),
+    h += '<div class="blockh">Feste Paarungen</div>' + teams.slice(0, 5).map(x=>kv('mit ' + esc(x.nick) + (tmName(PL.me && PL.me.id, x.partner) ? ' <small>' + esc(tmName(PL.me.id, x.partner)) + '</small>' : ''),
       x.rating + ' <small>(' + bzSL({w:x.wins, d:x.draws||0, l:x.games - x.wins - (x.draws||0)}) + ')</small>')).join('');
   }
   return h + (bzEloGames(E.history, 'single').length + bzEloGames(E.history, 'double').length
@@ -576,7 +576,7 @@ function renderLeaderboard(el){
   else if(!lb.rows) h += '<p class="hint" style="margin:0">Konnte nicht geladen werden.</p>';
   else if(!lb.rows.length) h += '<p class="lead">Noch niemand. In der Rangliste steht, wer zugestimmt und mindestens 10 gewertete Spiele hat.</p>';
   else h += lb.rows.map((r,i)=>'<div class="mrow lbrow' + (r.me ? ' me' : '') + '"' + (String(r.id).includes('+') ? '' : ' data-prof="' + r.id + '" data-nick="' + esc(r.nick) + '"') + '><b class="lbpos">' + (i + 1) + '</b><div><b>'
-      + esc(r.nick) + '</b><small>' + r.games + ' Spiele · ' + bzSL({w:r.wins, d:r.draws||0, l:r.games - r.wins - (r.draws||0)}) + '</small></div>'
+      + esc(r.tname || r.nick) + '</b><small>' + (r.tname ? esc(r.nick) + ' · ' : '') + r.games + ' Spiele · ' + bzSL({w:r.wins, d:r.draws||0, l:r.games - r.wins - (r.draws||0)}) + '</small></div>'
       + '<span><b>' + r.rating + '</b></span></div>').join('');
   h += '</div>';
   h += '<div class="card"><h2>Deine Teilnahme</h2><p class="lead">' + (opt

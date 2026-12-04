@@ -719,3 +719,17 @@ button.big small{display:block;font-size:13px;font-weight:400;opacity:.75;margin
   padding:calc(env(safe-area-inset-top) + 9px) 16px 9px;background:var(--acc);color:#111;font-size:15px}
 .lobbar span{font-weight:700;white-space:nowrap}
 .todobar:not(.hidden) + .lobbar{padding-top:9px}
+
+/* Teams (v3.43) */
+.tmrow{padding:12px 0;border-top:1px solid var(--line)}.tmrow:first-of-type{border-top:0;padding-top:4px}
+.tmtop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.tmname{font-size:18px;display:block}.tmtop small{color:var(--mute);font-size:13px}
+.tmbadge{flex:none;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--mute)}
+.tmbadge.s0{color:var(--acc);border-color:var(--acc)}
+.tmbadge.s1{color:#4a96ee;border-color:#4a96ee}
+.tmbadge.s2{color:#e0a030;border-color:#e0a030}
+.tmbadge.s3{color:#111;background:linear-gradient(135deg,#ffd76a,#e0a030);border-color:#e0a030}
+.tmstats{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0 6px;font-size:14px;color:var(--mute)}.tmstats b{color:var(--text)}
+.tmprog{height:6px;background:var(--panel2);border-radius:3px;overflow:hidden;margin-top:4px}.tmprog i{display:block;height:100%;background:var(--acc)}
+.tmnext,.tmby{display:block;color:var(--mute);font-size:12px;margin-top:4px}
+.tmren{padding-left:0;margin-top:6px}

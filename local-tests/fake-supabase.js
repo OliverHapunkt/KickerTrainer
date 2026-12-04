@@ -5,7 +5,15 @@
 (function(){
   // Schlüssel = echte Tabellennamen, sonst gehen Abfragen ins Leere
   const EMPTY = {players:[], matches:[], match_players:[], match_sets:[], goals:[], match_confirmations:[],
-                 ratings:[], team_ratings:[], rating_history:[], groups:[], group_members:[]};
+                 ratings:[], team_ratings:[], rating_history:[], groups:[], group_members:[], teams:[]};
+  // Gemeinsame beendete Doppel je Partner (wie team_games): {pid:{g,w,d}}
+  function tmGames(me){ const out={};
+    DB.matches.filter(m=>m.mode==='double'&&['finished','confirmed'].includes(m.state)).forEach(m=>{
+      const x=DB.match_players.find(r=>r.match_id===m.id&&r.player_id===me); if(!x) return;
+      const ss=DB.match_sets.filter(s=>s.match_id===m.id), w=ss.filter(s=>s.winner_team===x.team).length, l=ss.filter(s=>s.winner_team&&s.winner_team!==x.team).length;
+      DB.match_players.filter(r=>r.match_id===m.id&&r.team===x.team&&r.player_id!==me).forEach(r=>{
+        const o=out[r.player_id]||(out[r.player_id]={g:0,w:0,d:0}); o.g++; if(w>l)o.w++; else if(w===l)o.d++; }) });
+    return out; }
   // Datenbank und angemeldetes Konto überleben einen Neustart der Seite. Nur so
   // lassen sich zwei Personen nacheinander in derselben Umgebung nachstellen.
   let DB, seq;
@@ -264,6 +272,23 @@
       return res({id:p.id,nick:p.nickname,me:p.id===me.id,vis:p.profile_vis||'mates',ratings:rs,since:null,history:hist,
         goals:{off:gl.filter(g=>g.scorer_position==='off'&&!g.own_goal).length,def:gl.filter(g=>g.scorer_position==='def'&&!g.own_goal).length,own:gl.filter(g=>g.own_goal).length,games:new Set(gl.map(g=>g.match_id)).size}});
     },
+    my_teams: () => {
+      const me=DB.players.find(p=>p.user_id===UID()); if(!me) return res(null,{message:'Kein Spielerprofil',code:'28000'});
+      const T=tmGames(me.id), out=[];
+      Object.keys(T).forEach(pid=>{ const o=DB.players.find(p=>p.id===pid); if(!o||o.kind!=='account'||o.deleted_at) return;
+        const k=[me.id,pid].sort(), tm=(DB.teams||[]).find(t=>t.p1===k[0]&&t.p2===k[1]), tr=DB.team_ratings.find(t=>t.p1===k[0]&&t.p2===k[1]);
+        out.push({partner:pid,nick:o.nickname,games:T[pid].g,wins:T[pid].w,draws:T[pid].d,name:tm?tm.name:null,
+          named_by:tm?(DB.players.find(p=>p.id===tm.named_by)||{}).nickname:null,rating:tr?Math.round(tr.rating):null,rgames:tr?tr.games:null}) });
+      return res(out.sort((x,y)=>y.games-x.games));
+    },
+    set_team_name: a => {
+      const me=DB.players.find(p=>p.user_id===UID()), o=DB.players.find(p=>p.id===a.p_partner);
+      if(!me||!o||o.id===me.id||o.kind!=='account') return res(null,{message:'Teams gibt es nur mit einem anderen Konto',code:'P0002'});
+      const n=(tmGames(me.id)[o.id]||{g:0}).g; if(n<6) return res(null,{message:'Einen Teamnamen gibt es ab 6 gemeinsamen Spielen (bisher '+n+')',code:'P0001'});
+      const nm=String(a.p_name||'').trim(); if(nm.length>24) return res(null,{message:'Höchstens 24 Zeichen',code:'22023'});
+      const k=[me.id,o.id].sort(); DB.teams=(DB.teams||[]).filter(t=>!(t.p1===k[0]&&t.p2===k[1]));
+      if(nm) DB.teams.push({p1:k[0],p2:k[1],name:nm,named_by:me.id}); persist(); return res({name:nm||null});
+    },
     accept_legal: a => { (window.__fake.legal=window.__fake.legal||[]).push(a.p_version); return res(null) },
     match_clock: a => {
       const m=DB.matches.find(x=>x.id===a.p_match); if(!m) return res(null,{message:'Spiel nicht gefunden',code:'P0002'});
@@ -286,7 +311,7 @@
       const ok=p=>p&&p.kind==='account'&&p.ranking_opt_in&&!p.deleted_at;
       if(a.p_kind==='team') return res(DB.team_ratings.filter(t=>t.games>=10&&ok(DB.players.find(p=>p.id===t.p1))&&ok(DB.players.find(p=>p.id===t.p2)))
         .sort((x,y)=>y.rating-x.rating).map(t=>({id:t.p1+'+'+t.p2,nick:DB.players.find(p=>p.id===t.p1).nickname+' & '+DB.players.find(p=>p.id===t.p2).nickname,
-          rating:Math.round(t.rating),games:t.games,wins:t.wins,me:!!me&&(t.p1===me.id||t.p2===me.id)})));
+          rating:Math.round(t.rating),games:t.games,wins:t.wins,tname:((DB.teams||[]).find(x=>x.p1===t.p1&&x.p2===t.p2)||{}).name||null,me:!!me&&(t.p1===me.id||t.p2===me.id)})));
       return res(DB.ratings.filter(r=>r.kind===a.p_kind&&r.games>=10&&ok(DB.players.find(p=>p.id===r.player_id)))
         .sort((x,y)=>y.rating-x.rating).map(r=>{const p=DB.players.find(q=>q.id===r.player_id);
           return {id:p.id,nick:p.nickname,rating:Math.round(r.rating),games:r.games,wins:r.wins,me:!!me&&p.id===me.id}}));
