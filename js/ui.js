@@ -71,6 +71,7 @@ function askCode(title,o={}){
   const keys=['1','2','3','4','5','6','7','8','9','del','0','clr'];
   const html='<h3 class="dtitle">'+esc(title)+'</h3>'+(o.hint?'<p class="dmsg">'+esc(o.hint)+'</p>':'')
     +'<div class="kpdisp" aria-live="polite"></div>'
+    +(o.scan?'<button type="button" class="kpscan">'+(typeof QR_ICON!=='undefined'?QR_ICON:'')+' Code scannen</button>':'')
     +'<div class="kp">'+keys.map(k=>'<button type="button" class="kpk" data-k="'+k+'" aria-label="'+(k==='del'?'Löschen':k==='clr'?'Alles löschen':k)+'">'+(k==='del'?'⌫':k==='clr'?'C':k)+'</button>').join('')+'</div>';
   return dlg(html,[{t:o.ok||'OK',v:()=>val,cls:'primary',primary:true},{t:'Abbrechen',v:null,cancel:true}],x=>{
     const disp=x.querySelector('.kpdisp'),ok=x.querySelector('[data-i="0"]');
@@ -80,6 +81,7 @@ function askCode(title,o={}){
       if(k==='del')val=val.slice(0,-1);else if(k==='clr')val='';else if(val.length<len)val+=k;
       draw();if(val.length===len)setTimeout(()=>{if(x.isConnected&&val.length===len)ok.click()},180);
     });
+    if(o.scan)x.querySelector('.kpscan').onclick=async()=>{const c=await o.scan();if(c&&x.isConnected){val=String(c).slice(0,len);draw();if(val.length===len)ok.click()}};
     draw();
   }).then(v=>typeof v==='string'?v:null);
 }

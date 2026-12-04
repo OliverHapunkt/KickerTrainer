@@ -311,7 +311,8 @@ function renderPlayHome(){
   if(GR.list === null && !GR.loading && !GR.tried){ GR.loading = true; GR.tried = true; grLoadList().then(()=>{ GR.loading = false; if(curScreen()==='play') renderPlayHome() }) }
   if(pGroupId() && !PL.groupGuests){ PL.groupGuests = []; grLoadGuestsFor(pGroupId()).then(()=>{ if(curScreen()==='play') renderPlayHome() }) }
   $('#pTbl').onclick = tblChange;
-  $('#pJoinBtn').onclick = pJoin;
+  $('#pJoinBtn').onclick = ()=>pJoin();
+  if(typeof qrPending === 'function' && qrPending()){ const jc = qrPending(); qrPendingClear(); setTimeout(()=>pJoin(jc), 50) }
   if(c.invite){ $('#pLobby').onclick = pOpenLobbyNew; pLoadTodo(); pLoadRunning(); pLoadRecent();
     if(!pMeLoaded){ pMeLoaded = true; pLoadMe().then(()=>pLoadGuests()).then(()=>renderPlayHome()).catch(()=>{}) }
     return; }
@@ -893,9 +894,9 @@ async function pOpenLobbyNew(){
   finally{ pBusy = false; if(b) b.disabled = false }
 }
 
-async function pJoin(){
-  const v = await askCode('Einem Spiel beitreten',
-    {len:6, ok:'Beitreten',
+async function pJoin(pre){
+  const v = typeof pre === 'string' ? pre : await askCode('Einem Spiel beitreten',
+    {len:6, ok:'Beitreten', scan:typeof qrScan === 'function' ? qrScan : null,
      hint:'Der Code steht auf dem Gerät des Hosts. Er gilt nur, solange die Lobby offen ist.'});
   if(v === null) return;
   const code = v.replace(/\D/g, '');
@@ -1230,15 +1231,15 @@ function renderLobby(){
 
   const lob = L.lobby, lhost = pLobHost();
   if(L.state === 'lobby' && lob){
-    if(lob.code) h += '<div class="card codecard"><h2>Lobby-Code</h2><div class="code">' + esc(lob.code) + '</div>'
-      + '<p class="hint">Gilt den ganzen Abend. Neue Spieler tippen auf „Einem Spiel beitreten“ und geben ihn ein.</p>'
+    if(lob.code) h += '<div class="card codecard"><h2>Lobby-Code' + qrBtn(lob.code) + '</h2><div class="code">' + esc(lob.code) + '</div>'
+      + '<p class="hint">Gilt den ganzen Abend. Neue Spieler tippen auf „Einem Spiel beitreten“ und geben ihn ein – oder scannen ihn (Symbol oben rechts).</p>'
       + (lhost ? '<button class="big" id="lobNewCode">Neuen Code erzeugen</button>' : '') + '</div>';
     if(!host) h += pMyTeam()
       ? '<div class="card"><h2>Du bist dabei</h2><p class="lead">Der Host stellt die Teams zusammen und startet.</p></div>'
       : '<div class="card"><h2>Du sitzt auf der Bank</h2><p class="lead">Der Host setzt dich ins nächste Spiel.</p></div>';
   } else if(L.state === 'lobby'){
     if(host && L.code)
-      h += '<div class="card codecard"><h2>Code zum Beitreten</h2><div class="code">' + esc(L.code) + '</div>'
+      h += '<div class="card codecard"><h2>Code zum Beitreten' + qrBtn(L.code) + '</h2><div class="code">' + esc(L.code) + '</div>'
         + '<p class="hint">Die anderen öffnen die App, tippen auf „Einem Spiel beitreten“ und geben diesen Code ein. '
         + 'Mit dem Start wird er ungültig.</p></div>';
     else if(!host)

@@ -491,6 +491,15 @@ Mikrofon und Bewegungssensoren funktionieren nur über HTTPS oder `localhost`.
 - **jsDelivr entfernt**: `supabase-js` 2.118.0 liegt unter `js/vendor` (MIT, Lizenz beiliegend, byte-identisch zur bisherigen CDN-Datei)
 - Tests: neu `legal-gate`, `99_test_legal.sql`; `rechtliches` angepasst; `konto-code-browser` repariert (war seit v3.39 veraltet)
 
+## v3.45.0 (04.12.2026) – QR-Code für die Lobby
+- **Zeigen:** kleines QR-Symbol oben rechts in der Lobby-Code-Karte; antippen → großer QR-Code im Dialog. Design der Karte sonst unverändert.
+- **Scannen:** Beitritts-Dialog hat „Code scannen“ → Kamera im App-Fenster (bleibt angemeldet – die System-Kamera würde auf iOS in Safari öffnen), erkennt den Code und tritt bei. Ziffernblock bleibt als Ausweg; Kamera verweigert → Hinweis.
+- **QR-Inhalt:** App-Link `…/?join=CODE`. Mit der System-Kamera gescannt: App öffnet, wechselt zu „Spielen“, tritt bei (nach Anmeldung/Nickname), Adresse wird aufgeräumt.
+- Bibliotheken lokal und erst bei Bedarf geladen: `js/vendor/qrcode.js` (qrcode-generator, MIT, 20 KB), `js/vendor/jsqr.js` (jsQR, Apache-2.0, 130 KB), Lizenzen daneben. Neues Modul `js/qr.js`.
+- Datenschutz Abschnitt 10: Kamera nur beim Scannen, Bild bleibt auf dem Gerät.
+- Browsertest `qr-lobby.test.js` (Kamera per Canvas-Stream ersetzt).
+- Entscheidung „QR-Code wird nicht gebaut“ von Oliver am 04.12. aufgehoben. NFC geprüft: in Web-Apps auf iOS nicht möglich.
+
 ## v3.44.0 (04.12.2026) – Backup
 - **Server-Sicherung wöchentlich** (`.github/workflows/backup.yml`, sonntags 02:41 UTC, per Hand startbar unter Actions › „Datenbank sichern“): `pg_dump` 17 von Schema `public` + `auth.users`/`auth.identities` → tar → **gpg AES-256 mit Passphrase** → Artefakt, 90 Tage. Verschlüsselt, weil das Repo öffentlich ist.
 - **App-Sicherung:** „Sichern (JSON)“ heißt jetzt `kickerapp-sicherung-JJJJ-MM-TT.json`, enthält zusätzlich noch nicht hochgeladene Offline-Spiele; Import übernimmt sie (ohne Duplikate), altes Format geht weiter.

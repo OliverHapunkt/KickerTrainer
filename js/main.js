@@ -8,6 +8,8 @@ renderHome();
 tblInit();
 renderTabbar();
 go(MODES[curMode()].start);
+// Link mit ?join=CODE (QR-Code mit der System-Kamera gescannt): gleich in den Spiel-Bereich, dort wird beigetreten
+if(typeof qrPending==='function'&&qrPending()&&curMode()!=='play')setMode('play');
 maybeOnboarding();
 cloudBoot();
 setTimeout(()=>{ if(typeof todoBarUpdate==='function')todoBarUpdate(true) },2500);

@@ -11,7 +11,7 @@
 <title>KickerApp</title>
 <script>
 // Version und Datum: nur hier ändern. Hängt an CSS/JS als ?v=…, damit iOS nach einem Update keine alten Dateien mischt.
-window.KT_VER={v:'3.44.0',d:'2026-12-04'};
+window.KT_VER={v:'3.45.0',d:'2026-12-04'};
 // Kamera-Labor: aus der Live-Version genommen (Code liegt unverändert in js/lab.js). Zum Wiedereinschalten true setzen.
 window.KT_LAB=window.KT_LAB===true;
 document.write('<link rel="stylesheet" href="css/app.css?v='+KT_VER.v+'">');
@@ -326,7 +326,7 @@ document.write('<link rel="stylesheet" href="css/app.css?v='+KT_VER.v+'">');
 <div id="summary" class="overlay hidden"><div class="sheet" id="summaryBody"></div></div>
 <script>
 // Skripte in fester Reihenfolge laden (async=false), alle teilen sich denselben globalen Gültigkeitsbereich
-['core','ui','detector','sensors','home','training','reaktion','stats','gamification','learn','regeln','tisch','play','groups','teams','share','bilanz','tools','lab','calibrate','cloud','main'].filter(f=>f!=='lab'||window.KT_LAB).forEach(f=>{const s=document.createElement('script');s.src='js/'+f+'.js?v='+KT_VER.v;s.async=false;document.body.appendChild(s)});
+['core','ui','detector','sensors','home','training','reaktion','stats','gamification','learn','regeln','tisch','play','groups','teams','qr','share','bilanz','tools','lab','calibrate','cloud','main'].filter(f=>f!=='lab'||window.KT_LAB).forEach(f=>{const s=document.createElement('script');s.src='js/'+f+'.js?v='+KT_VER.v;s.async=false;document.body.appendChild(s)});
 </script>
 </body>
 </html>
