@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KickerApp – Tischkicker spielen, zählen, auswerten</title>
+<meta name="description" content="Kostenlose Web-App für Tischkicker: Spiele zählen, Lobby mit Freunden, Statistik, Elo-Rangliste und Training. Ohne E-Mail, ohne Passwort.">
+<meta name="theme-color" content="#0e1013">
+<meta property="og:title" content="KickerApp – Tischkicker spielen, zählen, auswerten">
+<meta property="og:description" content="Spiele tracken, Statistik und Rangliste – mit Freunden in einer Lobby. Kostenlos, in 10 Sekunden startklar.">
+<meta property="og:image" content="https://oliverhapunkt.github.io/KickerTrainer/promo/og.png">
+<meta property="og:url" content="https://oliverhapunkt.github.io/KickerTrainer/info.html">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--bg:#0e1013;--panel:#171a1f;--panel2:#1e2229;--line:#2a2f37;--text:#e8eaed;--mute:#9aa1ab;--acc:#1fb8a6;--t2:#e0a030}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,system-ui,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:980px;margin:0 auto;padding:0 20px}
+header{padding:calc(env(safe-area-inset-top) + 18px) 0 0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--acc);box-shadow:22px 0 0 var(--t2)}
+.brand span{margin-left:24px}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding:48px 0 30px}
+h1{font-size:clamp(36px,6vw,58px);line-height:1.05;margin:0 0 18px;letter-spacing:-.02em}
+h1 em{font-style:normal;color:var(--acc)}
+.lead{font-size:19px;line-height:1.5;color:var(--mute);margin:0 0 28px;max-width:30em}
+.cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--acc);color:#071513;text-decoration:none;font-weight:700;font-size:19px;padding:17px 30px;border-radius:16px;min-height:56px}
+.cta:active{transform:scale(.98)}
+.sub{display:block;margin-top:12px;font-size:14px;color:var(--mute)}
+.phone{border-radius:34px;border:1px solid var(--line);background:#000;padding:8px;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 6px #15181c}
+.phone img{display:block;width:100%;height:auto;border-radius:26px}
+.hero .phone{max-width:300px;justify-self:center;transform:rotate(2deg)}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 30px}
+.pill{padding:8px 14px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);font-size:14px;color:var(--text)}
+.pill b{color:var(--acc)}
+section.f{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center;padding:56px 0;border-top:1px solid var(--line)}
+section.f.rev .txt{order:2}
+.f .phone{max-width:280px;justify-self:center}
+.f .two{display:flex;gap:16px;justify-content:center}
+.f .two .phone{max-width:230px}
+.kick{font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:var(--acc);font-weight:700;margin:0 0 10px}
+h2{font-size:clamp(26px,3.6vw,36px);line-height:1.15;margin:0 0 14px;letter-spacing:-.01em}
+.f p{font-size:17px;line-height:1.55;color:var(--mute);margin:0 0 14px}
+ul.chk{list-style:none;padding:0;margin:0}
+ul.chk li{position:relative;padding:7px 0 7px 30px;font-size:16px;line-height:1.4}
+ul.chk li::before{content:"";position:absolute;left:2px;top:12px;width:14px;height:8px;border-left:3px solid var(--acc);border-bottom:3px solid var(--acc);transform:rotate(-45deg)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:24px 0 30px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.step b{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--acc);color:#071513;margin-bottom:10px}
+.step h3{margin:0 0 6px;font-size:17px}
+.step p{margin:0;font-size:15px;color:var(--mute);line-height:1.45}
+.final{text-align:center;padding:60px 0 50px;border-top:1px solid var(--line)}
+.final .lead{margin:0 auto 26px}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px;font-size:15px;color:var(--mute);line-height:1.5;max-width:560px;margin:28px auto 0;text-align:left}
+.note b{color:var(--text)}
+footer{padding:24px 0 calc(env(safe-area-inset-bottom) + 30px);border-top:1px solid var(--line);font-size:14px;color:var(--mute);display:flex;gap:18px;flex-wrap:wrap}
+footer a{color:var(--mute)}
+@media (max-width:760px){
+  .hero{grid-template-columns:1fr;padding-top:30px;gap:30px}
+  .hero .phone{max-width:250px}
+  section.f{grid-template-columns:1fr;gap:28px;padding:44px 0}
+  section.f.rev .txt{order:0}
+  .f .phone{max-width:250px}
+  .f .two .phone{max-width:46%}
+  .steps{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div class="brand"><i class="dot"></i><span>KickerApp</span></div></header>
+
+<div class="hero">
+  <div>
+    <h1>Kicker spielen.<br><em>Alles im Blick.</em></h1>
+    <p class="lead">Die Web-App für alle, die am Tischkicker wissen wollen, wer wirklich der Beste ist. Spiele zählen, mit Freunden in einer Lobby spielen, Statistik und Rangliste – direkt im Browser.</p>
+    <div class="pills"><span class="pill"><b>Kostenlos</b></span><span class="pill">Ohne E-Mail &amp; Passwort</span><span class="pill">iPhone, Android, Tablet</span></div>
+    <a class="cta" href="./">KickerApp öffnen ›</a>
+    <span class="sub">Kein App-Store nötig. Startklar in 10 Sekunden.</span>
+  </div>
+  <div class="phone"><img src="promo/spiel.webp" width="540" height="1080" alt="Laufendes Doppel: Spielstand 3:4, Sätze 1:0, Spielzeit 11:24, Spieler Olli, Basti, Cara und Dani"></div>
+</div>
+
+<section class="f">
+  <div class="txt">
+    <p class="kick">Spielen &amp; Zählen</p>
+    <h2>Tippen statt Strichliste.</h2>
+    <p>Großes Spielfeld, ein Tipp pro Tor – auf den Spieler, der getroffen hat. Einzel oder Doppel – Sätze und Spielzeit laufen automatisch mit. Danach gibt's die Spielkarte mit dem kompletten Torverlauf.</p>
+    <ul class="chk">
+      <li>Torschütze und Position (Sturm/Abwehr) mit einem Tipp</li>
+      <li>Sätze, „2 Tore Vorsprung“ und Obergrenze nach euren Regeln</li>
+      <li>Rückgängig, Eigentor, Positionswechsel – alles drin</li>
+    </ul>
+  </div>
+  <div class="phone"><img src="promo/detail.webp" width="540" height="1080" alt="Spielkarte mit Ergebnis und Torverlauf" loading="lazy"></div>
+</section>
+
+<section class="f rev">
+  <div class="txt">
+    <p class="kick">Lobby</p>
+    <h2>Ein Code. Alle sind dabei.</h2>
+    <p>Einer öffnet die Lobby, die anderen tippen den 6-stelligen Code ein – fertig. Teams einteilen, Spiel starten, nach dem Spiel direkt das nächste. Ein ganzer Kicker-Abend in einer Lobby.</p>
+    <ul class="chk">
+      <li>Jeder sieht den Spielstand auf dem eigenen Handy</li>
+      <li>Ergebnis wird von der Gegenseite bestätigt – kein Schummeln</li>
+      <li>Abend-Tabelle: wer hat heute die meisten Siege?</li>
+    </ul>
+  </div>
+  <div class="phone"><img src="promo/lobby.webp" width="540" height="1080" alt="Lobby mit Code 450296 und Aufstellung" loading="lazy"></div>
+</section>
+
+<section class="f">
+  <div class="txt">
+    <p class="kick">Statistik</p>
+    <h2>Jedes Spiel zählt.</h2>
+    <p>Alle Spiele landen automatisch in deiner Bilanz: Elo-Wertung für Einzel und Doppel, Verlauf, deine Bilanz mit jedem Partner und gegen jeden Gegner und wie viele Tore du aus Sturm und Abwehr machst.</p>
+    <ul class="chk">
+      <li>Elo-Wertung wie im Schach – Siege gegen Starke zählen mehr</li>
+      <li>Filter nach Zeitraum, Einzel/Doppel, Wertung/locker</li>
+      <li>Tore aus Sturm und Abwehr, Spieldauer, Spielverhalten</li>
+    </ul>
+  </div>
+  <div class="phone"><img src="promo/bilanz.webp" width="540" height="1080" alt="Bilanz: Elo Einzel 1023, Doppel 1089, feste Paarungen" loading="lazy"></div>
+</section>
+
+<section class="f rev">
+  <div class="txt">
+    <p class="kick">Rangliste &amp; Profile</p>
+    <h2>Wer ist die Nummer 1?</h2>
+    <p>Die Rangliste zeigt, wer vorne liegt – in der Gruppe oder app-weit. Tipp auf einen Namen und du siehst das Profil: Wertung, Elo-Verlauf, Torverteilung.</p>
+    <ul class="chk">
+      <li>Gruppen für deinen Stammtisch, Verein oder dein Büro</li>
+      <li>Rangliste nur, wenn du zustimmst</li>
+      <li>Dein Profil kannst du jederzeit verbergen</li>
+    </ul>
+  </div>
+  <div class="two">
+    <div class="phone"><img src="promo/rangliste.webp" width="540" height="1080" alt="Rangliste Doppel mit fünf Spielern" loading="lazy"></div>
+    <div class="phone"><img src="promo/profil.webp" width="540" height="1080" alt="Spielerprofil mit Elo-Verlauf" loading="lazy"></div>
+  </div>
+</section>
+
+<section class="f">
+  <div class="txt">
+    <p class="kick">Training</p>
+    <h2>Und wenn gerade keiner Zeit hat?</h2>
+    <p>Allein am Tisch? Der Trainingsbereich gibt dir Schuss- und Pass-Übungen mit Zielansage, misst deine Trefferquote und führt dich über einen Lernpfad Stufe für Stufe weiter. Dazu Challenges zum Sammeln.</p>
+  </div>
+  <div class="phone"><img src="promo/home.webp" width="540" height="1080" alt="Trainingsbereich mit Übung, Challenges und Lernpfad" loading="lazy"></div>
+</section>
+
+<div class="final">
+  <p class="kick">So einfach geht's</p>
+  <h2>In 10 Sekunden startklar.</h2>
+  <div class="steps">
+    <div class="step"><b>1</b><h3>Öffnen</h3><p>Link antippen – die App läuft direkt im Browser.</p></div>
+    <div class="step"><b>2</b><h3>Nickname wählen</h3><p>Du bekommst einen Code – das ist dein Konto. Keine E-Mail, kein Passwort.</p></div>
+    <div class="step"><b>3</b><h3>Losspielen</h3><p>Lobby öffnen oder mit Code beitreten. Gäste ohne Konto können auch mitspielen.</p></div>
+  </div>
+  <a class="cta" href="./">Jetzt KickerApp öffnen ›</a>
+  <div class="note"><b>Tipp:</b> Auf dem Startbildschirm ablegen, dann fühlt sie sich an wie eine echte App. iPhone/iPad: in Safari <b>Teilen › Zum Home-Bildschirm</b>. Android: im Chrome-Menü <b>App installieren</b>.</div>
+</div>
+
+<footer><span>KickerApp · ein Hobbyprojekt</span><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a><a href="nutzung.html">Nutzungsregeln</a></footer>
+</div>
+</body>
+</html>
