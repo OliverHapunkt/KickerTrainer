@@ -67,7 +67,12 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   },txt);
   await pg.click('#pJoinBtn'); await pg.waitForTimeout(400);
   ok(await pg.$('.dlg .kpscan'),'Beitritts-Dialog hat „Code scannen“');
-  await pg.click('.dlg .kpscan'); await pg.waitForTimeout(2500);
+  await pg.click('.dlg .kpscan');
+  const okSeen=await pg.waitForSelector('.qrscan.ok',{timeout:3000}).then(()=>true).catch(()=>false);
+  ok(okSeen,'Treffer sichtbar: Rahmen leuchtet grün mit Haken');
+  if(okSeen){ await pg.waitForTimeout(250); await pg.screenshot({path:'/tmp/qr_ok.png'}) }
+  ok(okSeen&&/Erkannt/.test(await pg.textContent('.qrscan .qrtip').catch(()=>'')),'Text „Erkannt · Code“');
+  await pg.waitForTimeout(2000);
   ok(await pg.evaluate(()=>window.__camAsked===1),'Kamera angefragt');
   ok(!(await pg.$('.qrscan')),'Scanner schließt nach dem Erkennen');
   ok(await vis('lobby')&&/Du bist dabei|Bank/.test(await pg.textContent('#lobBody')),'Basti per Scan in der Lobby');

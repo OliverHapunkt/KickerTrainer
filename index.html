@@ -11,17 +11,18 @@
 <title>KickerApp</title>
 <script>
 // Version und Datum: nur hier ändern. Hängt an CSS/JS als ?v=…, damit iOS nach einem Update keine alten Dateien mischt.
-window.KT_VER={v:'3.45.0',d:'2026-12-04'};
+window.KT_VER={v:'3.45.1',d:'2026-12-04'};
 // Kamera-Labor: aus der Live-Version genommen (Code liegt unverändert in js/lab.js). Zum Wiedereinschalten true setzen.
 window.KT_LAB=window.KT_LAB===true;
 document.write('<link rel="stylesheet" href="css/app.css?v='+KT_VER.v+'">');
 </script>
 </head>
 <body>
+<script>/* Farbe der Hälfte sofort setzen, bevor etwas gezeichnet wird – sonst blitzt beim Start das Gelb von „Üben“ auf */try{if((JSON.parse(localStorage.getItem('kt2_settings')||'{}')||{}).mode==='play')document.body.classList.add('play')}catch(e){}</script>
 <div id="todoBar" class="todobar hidden" role="button" tabindex="0"></div>
 <div id="lobBar" class="lobbar hidden" role="button" tabindex="0"><b>Du bist in einer Lobby</b><span>Zurück zur Lobby ›</span></div>
 
-<section id="home" class="screen tabbed">
+<section id="home" class="screen tabbed hidden">
   <header class="ptitle phead"><h1>Training</h1><button class="lvlchip hidden" id="lvlChip" aria-label="Level-Details"></button></header>
 
   <div class="card qcard">

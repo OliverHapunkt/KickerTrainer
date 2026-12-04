@@ -59,16 +59,25 @@ async function qrScan(kind){
   return new Promise(res=>{
     const o = document.createElement('div');
     o.className = 'qrscan'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Code scannen');
-    o.innerHTML = '<video playsinline muted autoplay></video><div class="qrframe"></div>'
+    o.innerHTML = '<video playsinline muted autoplay></video><div class="qrframe"><svg class="qrok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>'
       + '<p class="qrtip">' + (kind === 'group' ? 'QR-Code der Gruppe' : 'QR-Code vom Host-Handy') + ' in den Rahmen halten</p><button class="big" id="qrCancel">Abbrechen</button>';
     document.body.appendChild(o);
     const v = o.querySelector('video'), c = document.createElement('canvas'), cx = c.getContext('2d', {willReadFrequently:true});
     let done = false, last = 0;
     const end = code=>{ if(done) return; done = true; stream.getTracks().forEach(t=>t.stop()); o.remove(); res(code) };
+    /* Treffer: Bild anhalten, Rahmen leuchtet grün mit Haken – erst dann weiter, sonst wirkt das Verschwinden wie ein Grafikfehler */
+    const hit = code=>{
+      if(done || o.classList.contains('ok')) return;
+      try{ v.pause() }catch(e){}
+      o.classList.add('ok'); o.querySelector('.qrtip').textContent = 'Erkannt · ' + code;
+      try{ navigator.vibrate && navigator.vibrate([25, 40, 25]) }catch(e){}
+      if(typeof beep === 'function') try{ beep(1320, .08, .15) }catch(e){}
+      setTimeout(()=>end(code), 650);
+    };
     o.querySelector('#qrCancel').onclick = ()=>end(null);
     v.srcObject = stream; v.play().catch(()=>{});
     const tick = t=>{
-      if(done) return;
+      if(done || o.classList.contains('ok')) return;
       if(t - last > 120 && v.readyState >= 2 && v.videoWidth){
         last = t;
         const s = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight));
@@ -77,7 +86,7 @@ async function qrScan(kind){
         const r = jsQR(cx.getImageData(0, 0, c.width, c.height).data, c.width, c.height, {inversionAttempts:'attemptBoth'});
         if(r){
           const code = qrParse(r.data, kind);
-          if(code){ try{ navigator.vibrate && navigator.vibrate(30) }catch(e){} return end(code) }
+          if(code) return hit(code);
           o.querySelector('.qrtip').textContent = 'Das ist kein ' + QR_K[kind].what;
         }
       }

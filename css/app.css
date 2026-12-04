@@ -752,3 +752,12 @@ button.big small{display:block;font-size:13px;font-weight:400;opacity:.75;margin
 .grchead{display:flex;align-items:center;justify-content:space-between}
 .grchead .qrbtn{margin:-6px -4px -6px 0}
 .qrcode-num.grp{color:var(--text);font-size:26px}
+.qrframe{transition:border-color .15s,box-shadow .25s}
+.qrok{position:absolute;inset:0;margin:auto;width:46%;height:46%;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;
+  stroke-dasharray:30;stroke-dashoffset:30;opacity:0}
+.qrscan.ok .qrframe{border-color:#2ecc71;box-shadow:0 0 0 100vmax rgba(0,0,0,.6),0 0 40px 6px rgba(46,204,113,.7);background:rgba(46,204,113,.35);animation:qrPop .45s ease-out}
+.qrscan.ok .qrok{opacity:1;animation:qrTick .35s .08s ease-out forwards}
+.qrscan.ok .qrtip{color:#6fe39b}
+@keyframes qrPop{0%{transform:scale(1)}40%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes qrTick{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.qrscan.ok .qrframe{animation:none}.qrscan.ok .qrok{animation:none;stroke-dashoffset:0}}
