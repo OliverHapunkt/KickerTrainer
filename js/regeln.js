@@ -59,6 +59,19 @@ function rlShort(gps, stw, r){
     + (r.draw_at != null ? ' · Remis ' + r.draw_at + ':' + r.draw_at : '');
 }
 
+/* Was gilt im laufenden Satz? tag = Kurzform für den Regel-Knopf ("+2 · max 8"),
+   over = Hinweis, wenn das Satzziel erreicht ist, der Satz aber weiterläuft. */
+function rlNow(r, gps, stw, st){
+  const decider = st.sets1 === stw - 1 && st.sets2 === stw - 1;
+  const two = r.win_by === 2 && (r.scope === 'all' || decider);
+  const p = [];
+  if(two) p.push('+2' + (r.cap ? ' · max ' + r.cap : ''));
+  if(r.draw_at != null && decider) p.push('Remis ' + r.draw_at + ':' + r.draw_at);
+  const hi = Math.max(st.score1, st.score2);
+  const over = two && hi >= gps && !st.match_done ? (r.cap ? 'Verlängerung · +2 nötig, bei ' + r.cap + ' Schluss' : 'Verlängerung · +2 nötig') : '';
+  return {tag:p.join(' · '), over};
+}
+
 /* ---------- Bedienung ---------- */
 
 /* Regel-Felder in einen Container zeichnen. c hat winBy, scope, cap, draw, gps. after() nach jeder Änderung. */

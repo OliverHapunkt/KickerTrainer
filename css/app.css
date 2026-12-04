@@ -538,6 +538,9 @@ body.play{--acc:#1fb8a6}
 .mhbtn small{font-size:12px;color:var(--mute)}
 .msets{flex:1;display:flex;flex-direction:column;align-items:center;color:var(--text);font-size:16px;font-weight:700;text-align:center}
 .msets span{font-size:13px;color:var(--mute);font-weight:600}
+.mhbtn .mrtag{color:var(--acc);font-weight:700;white-space:nowrap}
+.msets .mover,#miSets .mover{color:var(--t2,#e0a030);font-size:12px;font-weight:700;line-height:1.25;max-width:220px}
+#miSets .mrline{font-size:12px}
 .msets b{font-size:clamp(28px,8vw,44px);font-weight:800;line-height:1.05;color:var(--acc)}
 .stbadge{display:inline-block;margin-top:3px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
 .stbadge.ok{color:var(--hit);border-color:color-mix(in srgb,var(--hit) 50%,transparent)}

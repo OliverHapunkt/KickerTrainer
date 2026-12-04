@@ -491,6 +491,11 @@ Mikrofon und Bewegungssensoren funktionieren nur über HTTPS oder `localhost`.
 - **jsDelivr entfernt**: `supabase-js` 2.118.0 liegt unter `js/vendor` (MIT, Lizenz beiliegend, byte-identisch zur bisherigen CDN-Datei)
 - Tests: neu `legal-gate`, `99_test_legal.sql`; `rechtliches` angepasst; `konto-code-browser` repariert (war seit v3.39 veraltet)
 
+## v3.42.1 (04.12.2026)
+- **Regelanzeige im Spielkopf:** Regel-Knopf zeigt „bis 5“ und – sobald es im laufenden Satz gilt – „+2 · max 8“ bzw. „Remis 4:4“. Ab Satzziel ohne Entscheidung erscheint „Verlängerung · +2 nötig, bei 8 Schluss“. Ebenso in der Mitspieler-Ansicht. `rlNow()` in regeln.js.
+- Werbeseite `info.html` (Screenshots mit Demo-Daten in `promo/`).
+- Browsertest `regelanzeige.test.js`.
+
 ## v3.42.0 (05.12.2026)
 - **Spielerprofile (Stufe 1):** Antippen eines Namens (Aufstellung, Gruppen-Mitglieder, Rangliste, Gegner-Detail) öffnet das Profil: Elo je Modus (vorläufig unter 10 Spielen), Spiele/Siege, Elo-Verlauf, Tore Sturm/Abwehr/Eigentore. Keine einzelnen Spiele, keine E-Mail, kein Training.
 - Sichtbar für Mitspieler, Gruppen- und Lobby-Mitglieder; Schalter „Profil verbergen“ unter Mehr › Spieler-Profil (`players.profile_vis`: mates/private).

@@ -484,13 +484,15 @@ function renderMatch(){
   const s = P.st, done = s.match_done;
   const L1 = P.flip ? 2 : 1, R1 = P.flip ? 1 : 2;       // welches Team links/rechts steht
   const sc = t => t === 1 ? s.score1 : s.score2, st = t => t === 1 ? s.sets1 : s.sets2;
-  const decider = s.sets1 === P.stw - 1 && s.sets2 === P.stw - 1;
+  const decider = s.sets1 === P.stw - 1 && s.sets2 === P.stw - 1, rn = rlNow(P.rules, P.gps, P.stw, s);
   $('#mHead').innerHTML = '<button class="mhbtn" id="mFlip" aria-label="Seiten tauschen">⇆ <small>Seiten</small></button>'
     + '<div class="msets">' + (done ? (s.draw || (s.sets||[]).some(x=>x.winner_team===0) ? 'Unentschieden' : 'Spiel beendet')
         : (P.stw > 1 ? '<span>Sätze</span><b>' + st(L1) + ' : ' + st(R1) + '</b><span>Satz ' + s.set_no + (decider ? ' · Entscheidung' : '') + '</span>'
                      : '<span>Satz bis ' + P.gps + '</span>'))
+    + (!done && rn.over ? '<span class="mover">' + esc(rn.over) + '</span>' : '')
     + (done || P.off ? '' : clkHtml(P.id, true))
-    + '</div><button class="mhbtn" id="mRules" aria-label="Regeln">⚙ <small>' + esc('bis ' + P.gps) + '</small></button>';
+    + '</div><button class="mhbtn" id="mRules" aria-label="Regeln">⚙ <small>' + esc('bis ' + P.gps) + '</small>'
+    + (rn.tag && !done ? '<small class="mrtag">' + esc(rn.tag) + '</small>' : '') + '</button>';
   { const ms = $('#mScore'), hs = '<b>' + sc(L1) + '</b><i>:</i><b>' + sc(R1) + '</b>';
     if(ms.dataset.h !== hs){ ms.innerHTML = hs; ms.dataset.h = hs } }   // gleich bleibend nicht neu zeichnen: sonst bricht der Tor-Effekt ab
   goalFx('match', P.id, s.score1, s.score2, s.set_no, t=>t === L1 ? 0 : 1, $('#mScore'));
@@ -2004,6 +2006,10 @@ function renderMine(){
   $('#miSets').innerHTML = L.stw > 1
     ? '<span>Sätze</span><b>' + se(t) + ' : ' + se(o) + '</b><span>Satz ' + s.set_no + (decider ? ' · Entscheidung' : '') + '</span>'
     : '<span>Satz bis ' + L.gps + '</span>';
+  { const rn = rlNow(L.rules, L.gps, L.stw, Object.assign({match_done:false}, s));
+    const rl = [L.stw > 1 ? 'bis ' + L.gps : '', rn.tag].filter(Boolean).join(' · ');
+    $('#miSets').insertAdjacentHTML('beforeend', (rl ? '<span class="mrline">' + esc(rl) + '</span>' : '')
+      + (rn.over ? '<span class="mover">' + esc(rn.over) + '</span>' : '')) }
   $('#miSets').insertAdjacentHTML('beforeend', clkHtml(L.id, true));
   const key = sc(t) + ':' + sc(o) + ':' + s.set_no;
   { const ms = $('#miScore'), hs = miTeamHtml(t, sc(t), dbl ? 'Ihr' : 'Du', true) + '<i>:</i>' + miTeamHtml(o, sc(o), 'Gegner', false);
