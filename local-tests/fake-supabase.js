@@ -499,7 +499,7 @@
         DB.match_players.filter(y=>y.match_id===x.id).forEach(y=>{ if(!DB.lobby_members.some(z=>z.lobby_id===lob.id&&z.player_id===y.player_id)) lobJoin(lob.id,y.player_id) }));
       lobSettle(lob);
       const cur = lobCurrent(lob.id);
-      return res({id:lob.id, host:lob.host_id,
+      return res({id:lob.id, host:lob.host_id, rot:lob.rot||'same', balance:lob.balance!==false, host_plays:lob.host_plays!==false,
         claim: lob.claim_by ? {by:lob.claim_by, nickname:(DB.players.find(p=>p.id===lob.claim_by)||{}).nickname, left:Math.max(0,Math.round(60-(Date.now()-lob.claim_at)/1000))} : null, open:lob.state==='open', code:lob.state==='open'?lob.code:null, current:cur?cur.id:null,
         members: DB.lobby_members.filter(x=>x.lobby_id===lob.id&&!x.banned).map(x=>{ const p=DB.players.find(y=>y.id===x.player_id)||{};
           return {player_id:x.player_id, nickname:p.nickname, kind:p.kind, present:!x.left_at} }),
@@ -513,6 +513,44 @@
         .map(x=>DB.lobbies.find(l=>l.id===x.lobby_id)).filter(l=>l&&l.state==='open').pop();
       if(!lm) return res(null);
       const cur = lobCurrent(lm.id); return res({lobby:lm.id, match:cur?cur.id:null, host:lm.host_id});
+    },
+    // Ablauf (v3.46). Im Ersatz gilt eine Lobby ohne Einstellung als „gleiche Aufstellung“ (alte Tests);
+    // die echte Datenbank startet mit „Bank zuerst“. Die Rechnung ist eine vereinfachte Kopie von lobby_lineup().
+    lobby_set_mode: a => {
+      const me = DB.players.find(p=>p.user_id===UID()), lob = DB.lobbies.find(l=>l.id===a.p_lobby);
+      if(!lob || !me) return res(null,{message:'Lobby nicht gefunden',code:'P0001'});
+      if(lob.host_id!==me.id) return res(null,{message:'Das entscheidet der Host',code:'42501'});
+      if(a.p_rot!=null && !['same','bank','king'].includes(a.p_rot)) return res(null,{message:'Unbekannter Ablauf',code:'P0001'});
+      if(a.p_rot!=null) lob.rot=a.p_rot; if(a.p_balance!=null) lob.balance=a.p_balance; if(a.p_host_plays!=null) lob.host_plays=a.p_host_plays;
+      if(lob.host_plays===false){ const cur=lobCurrent(lob.id); if(cur && cur.state==='lobby') DB.match_players=DB.match_players.filter(x=>!(x.match_id===cur.id&&x.player_id===lob.host_id)) }
+      persist(); return res({rot:lob.rot||'same', balance:lob.balance!==false, host_plays:lob.host_plays!==false});
+    },
+    lobby_suggest: a => {
+      const me = DB.players.find(p=>p.user_id===UID()), m = DB.matches.find(x=>x.id===a.p_match);
+      if(!m) return res(null,{message:'Spiel nicht gefunden',code:'P0001'});
+      const lob = DB.lobbies.find(l=>l.id===m.lobby_id);
+      if(!lob || lob.host_id!==me.id) return res(null,{message:'Das entscheidet der Host',code:'42501'});
+      if(m.state!=='lobby') return res(null,{message:'Das Spiel läuft schon',code:'P0001'});
+      const need = m.mode==='single'?1:2, fin = x=>['finished','confirmed','disputed'].includes(x.state);
+      const games = DB.matches.filter(x=>x.lobby_id===lob.id && fin(x) && x.id!==m.id).sort((u,v)=>String(u.finished_at||u.created_at)<String(v.finished_at||v.created_at)?-1:1);
+      const pv = games[games.length-1];
+      const pool = DB.lobby_members.filter(x=>x.lobby_id===lob.id && !x.left_at && !x.banned && (lob.host_plays!==false || x.player_id!==lob.host_id))
+        .map(x=>{ const pm = pv && DB.match_players.find(y=>y.match_id===pv.id&&y.player_id===x.player_id);
+          return {pid:x.player_id, joined:x.joined_at||0, n:games.filter(g=>DB.match_players.some(y=>y.match_id===g.id&&y.player_id===x.player_id)).length,
+            pteam:pm?pm.team:null, ppos:pm?pm.position:null, elo:((DB.ratings.find(r=>r.player_id===x.player_id&&r.kind===m.mode)||{}).rating)||1000} });
+      let ids=[], tms=[];
+      if((lob.rot||'same')==='same') pool.filter(x=>x.pteam).forEach(x=>{ids.push(x.pid);tms.push(x.pteam)});
+      else {
+        pool.filter(x=>!ids.includes(x.pid)).sort((u,v)=>(!!u.pteam-!!v.pteam)||(u.n-v.n)||(u.joined-v.joined)).forEach(x=>{ if(ids.length<2*need){ids.push(x.pid);tms.push(0)} });
+        if(ids.length===4 && lob.balance!==false){ const e=i=>pool.find(x=>x.pid===ids[i]).elo;
+          const sp=[[1,2,3],[2,1,3],[3,1,2]].map(([o,c,d])=>({o,d:Math.abs(e(0)+e(o)-e(c)-e(d))})).sort((u,v)=>u.d-v.d)[0];
+          tms=ids.map((_,i)=>i===0||i===sp.o?1:2); }
+        else tms=tms.map((_,i)=>{ const c1=tms.slice(0,i).filter(t=>t===1).length, c2=i-c1; return c1<=c2?1:2 });
+      }
+      DB.match_players=DB.match_players.filter(x=>x.match_id!==m.id);
+      [1,2].forEach(t=>ids.filter((_,i)=>tms[i]===t).forEach((pid,k)=>DB.match_players.push({match_id:m.id,player_id:pid,team:t,
+        position:(m.mode==='double'&&m.detail==='full')?(k===0?'off':'def'):null,is_host:pid===m.host_id})));
+      persist(); return res(ids.length);
     },
     lobby_seat: a => {
       const me = DB.players.find(p=>p.user_id===UID()), m = DB.matches.find(x=>x.id===a.p_match);

@@ -112,6 +112,8 @@ create table tl (k text primary key, v uuid); grant select on tl to authenticate
 
 -- Anlegen
 select gtst('Host legt Lobby an (Einzel bis 3)', :'H', $$select create_lobby('single','simple',3::smallint,1::smallint,null,'ranked',null)$$, 'ok');
+-- Ablauf „gleiche Aufstellung“ (v3.46): dieser Test prüft das bisherige Verhalten; Rotation in 99_test_rotation.sql
+update lobbies set rot = 'same';
 insert into tl select 'L', id from lobbies; insert into tl select 'M1', id from matches;
 insert into t3c select 'code', code from lobbies;
 select gnum('Lobby hat 6-stelligen Code', 'super', $$select count(*) from lobbies where code ~ '^[0-9]{6}$'$$, 1);

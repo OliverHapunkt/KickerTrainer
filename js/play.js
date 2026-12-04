@@ -1272,6 +1272,9 @@ function renderLobby(){
     + (L.tbl ? kv('Tisch', esc(tblLabel(L.tbl, L.tn))) : '')
     + kv('Art', L.cat === 'casual' ? 'locker – zählt nicht für Wertungen' : 'Wertung – zählt')
     + kv(L.mode === 'single' ? 'Einzel' : 'Doppel', esc(rlShort(L.gps, L.stw, L.rules)))
+    + (lob ? (host && L.state === 'lobby'
+        ? '<button type="button" class="tblline" id="lobRot">Nächstes Spiel: <b>' + esc(pRotText(lob)) + '</b> <span aria-hidden="true">›</span></button>'
+        : kv('Nächstes Spiel', esc(pRotText(lob)))) : '')
     + (host && L.state === 'lobby' ? '<button class="big" id="lobRules">Einstellungen ändern</button>' : '');
   for(const t of [1,2]){
     const ps = L.players.filter(p=>p.team===t);
@@ -1284,7 +1287,7 @@ function renderLobby(){
         if(pos) h += '<button class="lbtn" data-pos="' + p.player_id + '">'
           + (p.position === 'def' ? 'Abwehr' : 'Sturm') + '</button>';
         h += '<button class="lbtn" data-team="' + p.player_id + '">Team ' + (t === 1 ? 2 : 1) + '</button>';
-        if(!p.is_host) h += '<button class="lbtn del" data-rm="' + p.player_id + '" aria-label="Entfernen">✕</button>';
+        if(!p.is_host || lob) h += '<button class="lbtn del" data-rm="' + p.player_id + '" aria-label="' + (p.is_host ? 'Ich setze aus' : 'Entfernen') + '">✕</button>';
       } else if(pos){
         h += '<span class="lpos">' + (p.position === 'def' ? 'Abwehr' : 'Sturm') + '</span>';
       }
@@ -1296,6 +1299,8 @@ function renderLobby(){
                                        : '<span class="lpos">wartet</span>') + '</div>';
     }
   }
+  if(lob && host && L.state === 'lobby') h += '<button class="big" id="lobSuggest">↻ Aufstellung vorschlagen</button>'
+    + '<p class="hint">' + (lob.host_plays === false ? 'Du setzt aus und zählst nur. ' : '') + 'Der Vorschlag folgt dem Ablauf oben – ändern kannst du danach alles.</p>';
   h += '</div>';
   if(lob && !det) h += pBenchCard() + pEveningCard();
 
@@ -1380,6 +1385,8 @@ function renderLobby(){
   on('lobNext', ()=>pNext(L.id));
   on('lobGoNext', ()=>{ const n = L.next; pLobbyStop(); L = null; pOpenLobby(n) });
   on('lobRules', pEditRulesLobby);
+  on('lobRot', pLobRot);
+  on('lobSuggest', ()=>pLobSuggest());
   on('lobCount', ()=>pMineOpen(L.id));
   on('lobAbort', ()=>pEndRequest(L.id, 'cancel', L));
   on('lobDel', ()=>pEndRequest(L.id, 'delete', L));
@@ -1412,7 +1419,13 @@ $('#lobBody').addEventListener('click', async e=>{
     try{
       const {sb} = await pSb();
       let r;
-      if(bb.dataset.seat) r = await sb.rpc('lobby_seat', {p_match:L.id, p_player:bb.dataset.seat, p_team:+bb.dataset.st});
+      if(bb.dataset.seat){
+        if(PL.me && bb.dataset.seat === PL.me.id && L.lobby.host_plays === false){
+          const q = await sb.rpc('lobby_set_mode', {p_lobby:L.lobby.id, p_rot:null, p_balance:null, p_host_plays:true});
+          if(q.error) throw q.error;
+        }
+        r = await sb.rpc('lobby_seat', {p_match:L.id, p_player:bb.dataset.seat, p_team:+bb.dataset.st});
+      }
       else {
         const pid = bb.dataset.out || bb.dataset.ban, ban = !!bb.dataset.ban;
         const nm = (L.lobby.members.find(m=>m.player_id === pid) || {}).nickname || '';
@@ -1441,9 +1454,16 @@ $('#lobBody').addEventListener('click', async e=>{
         .eq('match_id', L.id).eq('player_id', p.player_id);
       if(r.error) throw r.error;
     } else if(b.dataset.rm){
-      const r = await sb.from('match_players').delete()
-        .eq('match_id', L.id).eq('player_id', b.dataset.rm);
-      if(r.error) throw r.error;
+      if(L.lobby && PL.me && b.dataset.rm === PL.me.id){
+        // Host setzt aus: merkt sich die Lobby, damit Vorschläge ihn nicht wieder einplanen
+        const r = await sb.rpc('lobby_set_mode', {p_lobby:L.lobby.id, p_rot:null, p_balance:null, p_host_plays:false});
+        if(r.error) throw r.error;
+        toast('Du setzt aus und zählst nur');
+      } else {
+        const r = await sb.from('match_players').delete()
+          .eq('match_id', L.id).eq('player_id', b.dataset.rm);
+        if(r.error) throw r.error;
+      }
     } else if(b.dataset.guest){
       const g = await pLobbyPickGuest();
       if(!g) return;
@@ -2220,4 +2240,48 @@ async function pReqPrompt(o, force){
     [{t:'Zustimmen', v:'ok', cls:'primary'}, {t:'Ablehnen', v:'no'}, {t:'Später', v:null, cancel:true}]);
   if(v === 'ok') await pEndAnswer(o.id, true);
   else if(v === 'no') await pEndAnswer(o.id, false);
+}
+
+/* ---------- Ablauf im Lobby-Abend (v3.46): Rotation, Elo-Ausgleich, Host setzt aus ---------- */
+const ROT = {
+  bank:{t:'Bank zuerst', d:'Wer wartet, spielt. Dann, wer heute am wenigsten gespielt hat.'},
+  king:{t:'Gewinner bleibt', d:'Sieger bleiben, Herausforderer kommen von der Bank. Nach 3 Siegen in Folge auf die Bank.'},
+  same:{t:'Gleiche Aufstellung', d:'Alle bleiben auf ihren Plätzen.'}
+};
+function pRotText(lob){
+  const r = ROT[lob.rot] || ROT.bank;
+  return r.t + (lob.rot !== 'same' && lob.balance !== false && L && L.mode === 'double' ? ' · Teams nach Elo' : '')
+    + (lob.host_plays === false ? ' · Host setzt aus' : '');
+}
+async function pLobRot(){
+  const lob = L && L.lobby; if(!lob) return;
+  let rot = lob.rot || 'bank';
+  const dbl = L.mode === 'double';
+  const html = '<h3 class="dtitle">Nächstes Spiel</h3><p class="dmsg">Nur ein Vorschlag – vor dem Start änderbar.</p>'
+    + '<div class="rotopts">' + Object.entries(ROT).map(([k,o])=>'<button type="button" class="rotopt' + (k === rot ? ' on' : '') + '" data-rot="' + k + '"><b>' + o.t + '</b><small>' + o.d + '</small></button>').join('') + '</div>'
+    + (dbl ? '<label class="row"><span>Teams nach Elo ausgleichen<small>Elo-Summen möglichst gleich</small></span><input type="checkbox" id="rotBal"' + (lob.balance !== false ? ' checked' : '') + '></label>' : '')
+    + '<label class="row"><span>Ich spiele mit<small>Aus: du stellst auf und zählst nur</small></span><input type="checkbox" id="rotHost"' + (lob.host_plays !== false ? ' checked' : '') + '></label>';
+  let bal = lob.balance !== false, hp = lob.host_plays !== false;
+  const v = await dlg(html, [{t:'Speichern & neu aufstellen', v:'re', cls:'primary'}, {t:'Nur speichern', v:'save'}, {t:'Abbrechen', v:null, cancel:true}], o=>{
+    o.querySelectorAll('[data-rot]').forEach(b=>b.onclick = ()=>{ rot = b.dataset.rot; o.querySelectorAll('[data-rot]').forEach(x=>x.classList.toggle('on', x === b)) });
+    const cb = o.querySelector('#rotBal'); if(cb) cb.onchange = ()=>{ bal = cb.checked };
+    o.querySelector('#rotHost').onchange = e=>{ hp = e.target.checked };
+  });
+  if(!v) return;
+  try{
+    const {sb} = await pSb();
+    const r = await sb.rpc('lobby_set_mode', {p_lobby:lob.id, p_rot:rot, p_balance:bal, p_host_plays:hp});
+    if(r.error) throw r.error;
+    if(v === 're') return pLobSuggest(true);
+    await pLobbyLoad(L.id); renderLobby(); toast('Gespeichert');
+  }catch(e){ toast(errText(e, 'Nicht gespeichert')) }
+}
+async function pLobSuggest(quiet){
+  if(!L || L.state !== 'lobby') return;
+  try{
+    const {sb} = await pSb();
+    const r = await sb.rpc('lobby_suggest', {p_match:L.id});
+    if(r.error) throw r.error;
+    await pLobbyLoad(L.id); renderLobby(); toast(quiet ? 'Gespeichert · neu aufgestellt' : 'Neu aufgestellt');
+  }catch(e){ toast(errText(e, 'Kein Vorschlag möglich')) }
 }

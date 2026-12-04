@@ -491,6 +491,14 @@ Mikrofon und Bewegungssensoren funktionieren nur über HTTPS oder `localhost`.
 - **jsDelivr entfernt**: `supabase-js` 2.118.0 liegt unter `js/vendor` (MIT, Lizenz beiliegend, byte-identisch zur bisherigen CDN-Datei)
 - Tests: neu `legal-gate`, `99_test_legal.sql`; `rechtliches` angepasst; `konto-code-browser` repariert (war seit v3.39 veraltet)
 
+## v3.46.0 (04.12.2026) – Ablauf im Lobby-Abend
+- **„Nächstes Spiel“** in der Lobby (Host, Knopf in der Aufstellungs-Karte): **Bank zuerst** (Standard; wer wartet, spielt; dann wer heute am wenigsten gespielt hat), **Gewinner bleibt** (Sieger bleiben, Herausforderer von der Bank; nach 3 Siegen in Folge auf die Bank), **Gleiche Aufstellung** (bisheriges Verhalten).
+- **Teams nach Elo ausgleichen** (Doppel): die vier Ausgewählten so verteilt, dass die Doppel-Elo-Summen möglichst gleich sind (ohne Wertung/Gäste 1000).
+- **Host setzt aus:** „Ich spiele mit“ abschalten oder ✕ bei sich selbst → Host stellt nur auf, startet und zählt; von der Bank selbst einsetzen = spielt wieder mit. Bestätigen müssen dann beide Teams; Löschantrag des Hosts kann jedes Konto aus dem Spiel bestätigen.
+- „↻ Aufstellung vorschlagen“ rechnet neu; das nächste Spiel bekommt den Vorschlag automatisch. Alles bleibt änderbar.
+- Server: Migration `20261204160000_lobby_rotation.sql` (`lobbies.rot/balance/host_plays`, `lobby_lineup()` intern, `lobby_set_mode()`, `lobby_suggest()`, `next_match`/`lobby_view`/`end_approvers`/`request_end` angepasst). Folgespiel aus Einzelspiel ohne Lobby: Ablauf „gleich“. SQL-Test `99_test_rotation.sql` (55), `99_test_lobby_abend` auf „gleich“ festgelegt.
+- Browsertest `lobby-ablauf.test.js`.
+
 ## v3.45.1 (04.12.2026)
 - **Scan-Treffer sichtbar:** Bild hält an, Rahmen leuchtet grün mit Haken, „Erkannt · CODE“, kurzer Ton/Vibration (Android), nach 0,65 s weiter. Vorher verschwand der Scanner schlagartig und wirkte wie ein Grafikfehler.
 - **Kein gelbes Aufblitzen beim Start:** Ursache: Die Farbe der Hälfte („Spielen“ = türkis) wurde erst in `main.js` gesetzt, also nachdem alle Skripte geladen waren; bis dahin war der gelbe Übungs-Bildschirm sichtbar. Jetzt setzt ein Mini-Skript direkt nach `<body>` die Farbe, und der Übungs-Bildschirm ist anfangs versteckt. Browsertest `start-farbe.test.js`.

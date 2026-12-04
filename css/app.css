@@ -761,3 +761,9 @@ button.big small{display:block;font-size:13px;font-weight:400;opacity:.75;margin
 @keyframes qrPop{0%{transform:scale(1)}40%{transform:scale(1.08)}100%{transform:scale(1)}}
 @keyframes qrTick{to{stroke-dashoffset:0}}
 @media (prefers-reduced-motion:reduce){.qrscan.ok .qrframe{animation:none}.qrscan.ok .qrok{animation:none;stroke-dashoffset:0}}
+
+/* Ablauf im Lobby-Abend (v3.46) */
+.rotopts{display:grid;gap:8px;margin:4px 0 10px}
+.rotopt{text-align:left;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);display:block}
+.rotopt b{display:block;font-size:16px}.rotopt small{display:block;color:var(--mute);font-size:13px;line-height:1.35;margin-top:3px}
+.rotopt.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}.rotopt.on b{color:var(--acc)}
