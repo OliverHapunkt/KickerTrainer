@@ -70,7 +70,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(await pg.$('#pLobby')&&await pg.$('#pJoinBtn'),'Zwei Knöpfe: Spiel starten, Spiel beitreten');
   ok(!(await pg.$('#pcMode'))&&!(await pg.$('#pLineup'))&&!(await pg.$('#pcInvite')),'Kein Formular mehr (Modus, Aufstellung, Einladen)');
   ok(/Spiel starten/.test(t0)&&/Spiel beitreten/.test(t0),'Beschriftungen');
-  ok(/Einzel · bis 5 · 1 Satz · \+2.*\(max 8\) · locker/.test(t0),'Standard: Einzel bis 5, ein Satz, +2 (max 8), locker: '+(t0.match(/zuletzt: [^.]*/)||[''])[0]);
+  ok(/Einzel · bis 5 · 1 Satz · 2 Tore Vorsprung \(max 8\) · locker/.test(t0),'Standard: Einzel bis 5, ein Satz, +2 (max 8), locker: '+(t0.match(/zuletzt: [^.]*/)||[''])[0]);
   await pg.screenshot({path:'/tmp/start_page.png'});
   await pg.click('#pLobby'); await pg.waitForTimeout(1000);
   ok(await vis('lobby'),'Spiel starten → Lobby');
@@ -79,7 +79,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(/\d{6}/.test(await code()),'Code zum Einladen da');
   ok(await pg.$('#lobBody [data-guest]'),'Freie Plätze mit Gästen besetzbar');
   // Einstellungen in der Lobby ändern → werden gemerkt
-  await pg.click('#lobRules'); await pg.waitForTimeout(400);
+  await pg.click('#lobSet'); await pg.waitForTimeout(300); await pg.click('.dlg [data-s="rules"]'); await pg.waitForTimeout(400);
   await pg.click('.dlg [data-f="mode"] .chip:has-text("Doppel")'); await pg.waitForTimeout(150);
   await pg.click('.dlg [data-f="cat"] .chip:has-text("Wertung")'); await pg.waitForTimeout(150);
   await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(900);
@@ -88,10 +88,10 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await DB(()=>{});
   await pg.evaluate(async()=>{const sb=await sbInit();await sb.rpc('create_group',{p_name:'Stammtisch'});await grLoadList()});
   await pg.evaluate(()=>pOpenLobby(__fake.DB.matches.filter(m=>m.state==='lobby').slice(-1)[0].id)); await pg.waitForTimeout(900);
-  ok(await pg.$('#lobGroup'),'Gruppe in der Lobby wählbar');
-  await pg.click('#lobGroup'); await pg.waitForTimeout(300);
+  ok(await pg.$('#lobSet'),'Gruppe in der Lobby wählbar (über Einstellungen)');
+  await pg.click('#lobSet'); await pg.waitForTimeout(300); await pg.click('.dlg [data-s="grp"]'); await pg.waitForTimeout(300);
   await pg.click('.dlg [data-g]:has-text("Stammtisch")'); await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(900);
-  ok(/Gruppe: Stammtisch/.test((await lob()).replace(/\s+/g,' '))&&await DB(()=>!!__fake.DB.lobbies.slice(-1)[0].group_id),'Gruppe gesetzt und angezeigt');
+  ok(/Stammtisch/.test((await lob()).replace(/\s+/g,' '))&&await DB(()=>!!__fake.DB.lobbies.slice(-1)[0].group_id),'Gruppe gesetzt und angezeigt');
   ok(await pg.evaluate(()=>!!PL.cfg.group),'Gruppe gemerkt');
   // Lobby schließen, Startseite zeigt die neuen Einstellungen
   await pg.evaluate(()=>{ const id=L.lobby.id; pLobbyStop&&pLobbyStop(); L=null; return sbInit().then(sb=>sb.rpc('lobby_close',{p_lobby:id})) });

@@ -497,6 +497,13 @@ Mikrofon und Bewegungssensoren funktionieren nur über HTTPS oder `localhost`.
 - **Zuletzt benutzt:** Änderungen in der Lobby werden gemerkt; die Startseite zeigt sie („zuletzt: Doppel · bis 5 · …“). Erster Start: Einzel, bis 5, ein Satz, +2 (max 8), locker, keine Gruppe, Tisch wie eingestellt.
 - **Ohne Netz:** das bisherige Formular, nur mit Gästen (wird später hochgeladen); bei Wechsel online/offline zeichnet sich die Seite neu.
 - Hilfe („?“) im Reiter Spiel angepasst.
+- **Review „neuer Nutzer“ (04.12.):**
+  - Erster Start: nach dem Installations-Hinweis die Frage **„Spiele zählen“ oder „Trainieren“** (setzt die Hälfte), danach Einführung nur dieser Hälfte (je 2 Folien, `ONB_P`/`ONB_T`).
+  - Konto: kein zweiter Alters-Haken (steht im Zustimmungsfenster); Text und Knöpfe gestrafft, E-Mail nur als kleiner Link „Bestehendes Konto mit E-Mail“; nach dem Anmelden zurück in Spiel bzw. Gruppen, wenn man von dort kam (`AC_BACK`).
+  - Lobby: alle Einstellungen in **einer Zeile** („⚙ Einzel · bis 5 · … ›“ → Auswahl Modus/Regeln/Tisch, Nächstes Spiel, Gruppe); „Spiel starten“ direkt unter der Aufstellung; Bank-Karte nur, wenn jemand wartet; „Aufstellung vorschlagen“ nur mit Bank oder nach dem ersten Spiel; „Neuen Code erzeugen“ als kleiner Link; „→ Team 2“ statt „Team 2“; „Ich bin weg“ für den Host nur, wenn andere da sind.
+  - Gast einsetzen ohne vorhandene Gäste: gleich das Eingabefeld.
+  - Ergebnis: „bestätigt · locker, zählt nicht für Wertungen“ statt „bestätigt und wertbar“.
+  - Regeln ohne Fachsprache: „2 Tore Vorsprung (max 8)“ statt „+2 im Entscheid“.
 - Server: Migration `20261204180000_spiel_starten.sql` (`lobby_set_group()`, `lobby_view` mit `group`/`group_name`). SQL in `99_test_rotation.sql` (jetzt 64).
 - Tests: neue Suite `spiel-starten.test.js`; ältere Browsertests laufen über einen Test-Schalter (`window.__ktClassic` in `fake-supabase.js`) weiter mit dem alten Formular und den alten Standardwerten.
 

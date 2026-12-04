@@ -106,7 +106,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
 
   for(const name of ['Jan','Mara']){
     await pg.click('#lobBody [data-guest] >> nth=0'); await pg.waitForTimeout(350);
-    await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300);   // Neuer Gast
+    if(await pg.$('.dlg .picklist')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) }   // Neuer Gast (ohne Gäste direkt)
     await pg.fill('.dlg .dinput',name); await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(700);
   }
   const voll=await txt('#lobBody');

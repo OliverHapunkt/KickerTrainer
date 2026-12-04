@@ -162,7 +162,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#pLobby'); await pg.waitForTimeout(800);
   const code=(await txt('.codecard .code')).trim();
   ok((await txt('#lobBody')).includes('Doppel'),'Lobby ist Doppel');
-  await pg.click('#lobRules'); await pg.waitForTimeout(300);
+  await pg.click('#lobSet'); await pg.waitForTimeout(300); await pg.click('.dlg [data-s="rules"]'); await pg.waitForTimeout(300);
   await pg.click('.dlg [data-f="mode"] button:has-text("Einzel")'); await pg.waitForTimeout(200);
   await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(700);
   ok((await txt('#lobBody')).includes('Einzel'),'Auf Einzel umgestellt');

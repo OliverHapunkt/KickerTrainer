@@ -81,7 +81,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   for(let i=0;i<3;i++){ await pg.click('#mArea [data-team="1"] >> nth=0'); await pg.waitForTimeout(350) }
   await pg.waitForSelector('#msumDone, #msumNext',{state:'visible',timeout:5000}); await pg.waitForTimeout(400);
   let sum=(await txt('#msumBody')).replace(/\s+/g,' ');
-  ok(sum.includes('bestätigt und wertbar'),'Gast-Spiel ist bestätigt');
+  ok(sum.includes('bestätigt · '),'Gast-Spiel ist bestätigt');
   ok(!sum.includes('Deine Wertung'),'…aber keine Elo-Änderung');
   ok(sum.includes('Zählt nicht für die Wertung'),'Auswertung erklärt, warum nicht');
   ok((await myElo('single'))===null,'Keine Wertung entstanden');

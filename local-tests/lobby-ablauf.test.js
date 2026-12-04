@@ -74,9 +74,9 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await DB(()=>{ const P=__fake.DB.players, r=(n,v)=>__fake.DB.ratings.push({player_id:P.find(p=>p.nickname===n).id,kind:'double',rating:v,games:10,wins:5});
     r('Basti',1200); r('Cleo',1100); r('Dani',900); r('Emil',800); __fake.persist() });
   await asUser(H); await pg.click('#pResume'); await pg.waitForTimeout(900);
-  ok(/Nächstes Spiel/.test(await lob())&&await pg.$('#lobRot'),'Host sieht „Nächstes Spiel: …“ als Knopf');
+  ok(await pg.$('#lobSet')&&/Gleiche Aufstellung|Bank zuerst/.test(await lob()),'Host sieht die Einstellungs-Zeile mit Ablauf');
   ok(await pg.$('#lobSuggest'),'Knopf „Aufstellung vorschlagen“');
-  await pg.click('#lobRot'); await pg.waitForTimeout(400);
+  await pg.click('#lobSet'); await pg.waitForTimeout(300); await pg.click('.dlg [data-s="rot"]'); await pg.waitForTimeout(400);
   ok((await pg.$$('.dlg .rotopt')).length===3,'Drei Abläufe zur Wahl');
   await pg.click('.dlg .rotopt[data-rot="bank"]'); await pg.waitForTimeout(100);
   await pg.click('.dlg #rotHost'); await pg.waitForTimeout(100);
@@ -105,7 +105,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(/Neu aufgestellt/.test(await toasts())&&(await DB(()=>{const D=__fake.DB,l=D.lobbies.slice(-1)[0],m=D.matches.filter(x=>x.lobby_id===l.id&&x.state==='lobby').pop();return D.match_players.filter(x=>x.match_id===m.id).length}))===4,'Vorschlag füllt wieder vier Plätze');
   // Mitspieler sieht den Ablauf, aber keinen Knopf
   await asUser(B); await pg.click('#pResume'); await pg.waitForTimeout(900);
-  ok(/Nächstes Spiel/.test(await lob())&&/Bank zuerst/.test(await lob())&&!(await pg.$('#lobRot'))&&!(await pg.$('#lobSuggest')),'Mitspieler: Ablauf sichtbar, keine Knöpfe');
+  ok(/Bank zuerst/.test(await lob())&&!(await pg.$('#lobSet'))&&!(await pg.$('#lobSuggest')),'Mitspieler: Ablauf sichtbar, keine Knöpfe');
   ok(errs.length===0,'Keine JS-Fehler '+errs.join('|'));
   await br.close(); srv.close(); console.log(fails?fails+' FEHLER':'ALLES GRÜN'); process.exit(fails?1:0);
 })();

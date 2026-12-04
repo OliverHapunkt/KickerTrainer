@@ -46,7 +46,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#pcMode button:has-text("Einzel")'); await pg.waitForTimeout(150);
   await pg.click('#pcInvite button:has-text("Per Code einladen")'); await pg.waitForTimeout(200);
   await pg.click('#pLobby'); await pg.waitForTimeout(900);
-  await pg.click('#lobRules'); await pg.waitForTimeout(400);
+  await pg.click('#lobSet'); await pg.waitForTimeout(300); await pg.click('.dlg [data-s="rules"]'); await pg.waitForTimeout(400);
   const title=await pg.textContent('.dlg .dtitle');
   await pg.click('.dlg [data-tip-k="rlLead"]'); await pg.waitForTimeout(300);
   ok(await pg.$$eval('.overlay.dlg',d=>d.length)===1&&(await pg.textContent('.dlg .dtitle'))===title,'Regel-Dialog bleibt offen');

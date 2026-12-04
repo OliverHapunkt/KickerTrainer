@@ -273,13 +273,13 @@ $('#acCancel4').onclick=()=>acStep('out');
 $('#acCCreate').onclick=async()=>{
   const nick=normNickC($('#acCNick').value);
   if(nick.length<3||nick.length>20){toast('Nickname: 3 bis 20 Zeichen');return}
-  if(!$('#acCAge').checked){await info('Kurz die Eltern fragen','<p class="dmsg">Wenn du unter 16 bist, brauchst du für ein Konto das Einverständnis deiner Eltern. Frag sie kurz und setz dann den Haken.</p>');return}
+  // Alter: bestätigt im Zustimmungsfenster davor (Nutzungsregeln: „mindestens 16 – oder Eltern einverstanden“)
   const b=$('#acCCreate');b.disabled=true;
   try{
     const j=await codeFn({action:'signup',nick});
     await showCode(j.code,{nick,first:true});
-    $('#acCNick').value='';$('#acCAge').checked=false;
-    await loginWith(j.session,nick)
+    $('#acCNick').value='';
+    await loginWith(j.session,nick);acReturn()
   }catch(e){toast(codeErr(e,'Konto konnte nicht angelegt werden'))}
   finally{b.disabled=false}};
 $('#acLGo').onclick=async()=>{
@@ -289,9 +289,12 @@ $('#acLGo').onclick=async()=>{
   try{
     const j=await codeFn({action:'login',nick,code});
     $('#acLCode').value='';
-    await loginWith(j.session,nick)
+    await loginWith(j.session,nick);acReturn()
   }catch(e){toast(codeErr(e,'Anmeldung fehlgeschlagen'))}
   finally{b.disabled=false}};
+/* Wer über „Konto nötig – Zur Anmeldung“ kam, landet nach dem Anmelden wieder dort (v3.47) */
+let AC_BACK=null;
+function acReturn(){const b=AC_BACK;AC_BACK=null;if(b&&CL.user)setTimeout(()=>go(b),300)}
 $('#acRegen').onclick=async()=>{
   if(!await ask('Du bekommst einen neuen Code. Der bisherige Code funktioniert danach nicht mehr.',{title:'Neuen Code erzeugen?',ok:'Neuen Code erzeugen'}))return;
   const b=$('#acRegen');b.disabled=true;

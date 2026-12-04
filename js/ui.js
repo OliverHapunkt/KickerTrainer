@@ -98,12 +98,25 @@ function nomoreOf(o){const c=o&&o.querySelector('.nomorecb');return!!(c&&c.check
 function hintShownThisStart(k){try{if(sessionStorage.getItem('kt_hint_'+k))return true;sessionStorage.setItem('kt_hint_'+k,'1')}catch(e){}return false}
 
 /* ---------- Einführung beim ersten Start ---------- */
-const ONB=[
-  ['target','Zielen und eintragen','Die App sagt ein Ziel an und lässt es aufleuchten. Nach dem Schuss tippst du <b>Treffer</b> oder <b>Daneben</b> (bei „Genau“ das Segment, in dem der Ball landete, oder links/rechts neben dem Tor).<br><br><b>Segment 1 = links aus Sicht des Schützen.</b> Das ⓘ im Training erklärt alle Eingaben.'],
-  ['repeat','Übung wählen','Unter <b>Training</b> siehst du die aktuelle Übung. Mit „Anpassen“ wählst du Disziplin, Technik, Ziele, Tempo und Umfang. Gute Kombinationen speicherst du als eigene Übung.'],
-  ['trophy','Fortschritt','<b>Statistik</b> zeigt deine Schwachstellen, <b>Challenges</b> geben dir Ziele. Ein Konto ist freiwillig – ohne Konto bleibt alles auf diesem Gerät.<br><br>Tipp: App über „Teilen › Zum Home-Bildschirm“ hinzufügen.'],
+/* Einführung je Hälfte, höchstens zwei Folien (v3.47: Review „neuer Nutzer“) */
+const ONB_T=[
+  ['target','Zielen und eintragen','Die App sagt ein Ziel an und lässt es aufleuchten. Nach dem Schuss tippst du <b>Treffer</b> oder <b>Daneben</b>. Segment 1 = links aus Sicht des Schützen; das ⓘ im Training erklärt alle Eingaben.'],
+  ['trophy','Üben und besser werden','Mit „Anpassen“ wählst du die Übung. <b>Statistik</b> zeigt deine Schwachstellen, <b>Challenges</b> geben dir Ziele. Ohne Konto bleibt alles auf diesem Gerät.'],
 ];
-function onboarding(fromHelp){
+const ONB_P=[
+  ['tPlay','Spiel starten','<b>Spiel starten</b> öffnet eine Lobby mit Code und QR-Code. Mitspieler treten bei, freie Plätze besetzt du mit Gästen. Gezählt wird per Tipp: <b>Spieler antippen = Tor</b>.'],
+  ['tRank','Bilanz und Rangliste','Nach dem Spiel bestätigt die Gegenseite das Ergebnis. Daraus entstehen deine <b>Bilanz</b>, Elo-Wertung, Teams und Ranglisten. Dafür brauchst du ein Konto – nur Nickname und Code, keine E-Mail.'],
+];
+const ONB=ONB_T;   // ältere Aufrufer
+/* Erster Start: Was willst du? – entscheidet, in welcher Hälfte es losgeht */
+function firstChoice(){
+  return dlg('<h3 class="dtitle" style="text-align:center">Willkommen bei der KickerApp</h3><p class="dmsg" style="text-align:center">Womit willst du anfangen? Du kannst jederzeit unten links wechseln.</p>'
+    +'<div class="fcgrid"><button type="button" class="fctile play" data-fc="play">'+icon('tPlay')+'<b>Spiele zählen</b><small>mit Freunden, Lobby, Bilanz, Rangliste</small></button>'
+    +'<button type="button" class="fctile train" data-fc="train">'+icon('tTrain')+'<b>Trainieren</b><small>Schuss- und Passübungen allein am Tisch</small></button></div>',
+    [],o=>o.querySelectorAll('[data-fc]').forEach(b=>b.onclick=()=>{dlgOpen&&dlgOpen(b.dataset.fc)}));
+}
+function onboarding(fromHelp,kind){
+  const ONB=(kind||(typeof curMode==='function'?curMode():'train'))==='play'?ONB_P:ONB_T;
   let i=0;
   return new Promise(done=>{
   const step=()=>{
@@ -152,7 +165,15 @@ async function maybeOnboarding(){
   if(S.onb)return;
   if(D.shots.length){S.onb=true;saveS();return} // bestehende Nutzer: nicht mehr zeigen
   if(hintShownThisStart('onb'))return;
-  setTimeout(()=>onboarding(),400);
+  await new Promise(r=>setTimeout(r,400));
+  let kind=S.first;
+  if(!kind){
+    kind=await firstChoice();
+    if(kind!=='play'&&kind!=='train')return;   // weggetippt: beim nächsten Start wieder fragen
+    S.first=kind;saveS();
+    if(kind!==curMode())setMode(kind);
+  }
+  onboarding(false,kind);
 }
 
 /* ---------- „?“ oben: Kurzanleitung zum Reiter ---------- */

@@ -71,7 +71,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok((await txt('#lobBody')).includes('Noch frei')&&(await txt('#lobBody [data-seat]').catch(()=>'')).includes('Team'),'Spieler auf die Bank, Platz frei');
   ok(await pg.evaluate(()=>document.querySelector('#lobStart').disabled),'Ohne zweiten Spieler kein Start');
   await pg.click('#lobBody [data-guest]'); await pg.waitForTimeout(300);
-  await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300);
+  if(await pg.$('.dlg .picklist')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) }
   await pg.fill('.dlg .dinput','Mia'); await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(500);
   ok((await txt('#lobBody')).includes('Mia'),'Neuer Spieler (Gast Mia) sitzt drin');
   await pg.click('#lobStart'); await pg.waitForTimeout(900);

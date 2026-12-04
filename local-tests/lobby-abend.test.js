@@ -75,7 +75,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(await vis('lobby'),'Lobby offen');
   ok((await lob()).includes('Lobby-Code')&&(await lob()).includes('Neuen Code erzeugen'),'Lobby-Code und „Neuen Code erzeugen“');
   const c1=await code(); ok(/^\d{6}$/.test(c1),'6-stelliger Code '+c1);
-  ok((await lob()).includes('Niemand auf der Bank'),'Bank leer');
+  ok(!(await lob()).includes('Niemand auf der Bank'),'Leere Bank: keine Bank-Karte');
 
   console.log('== Spieler kommen ==');
   await asUser(B); await setNick('Basti'); await join(c1);

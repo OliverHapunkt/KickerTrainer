@@ -48,7 +48,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#pResume'); await pg.waitForTimeout(800);
 
   console.log('== Tisch in den Einstellungen ==');
-  await pg.click('#lobRules'); await pg.waitForTimeout(300);
+  await pg.click('#lobSet'); await pg.waitForTimeout(300); await pg.click('.dlg [data-s="rules"]'); await pg.waitForTimeout(300);
   ok(await pg.$('.dlg select.tblsel')!==null,'Tisch-Auswahl unten im Einstellungs-Dialog');
   await pg.selectOption('.dlg select.tblsel','bonzini'); await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(800);
   ok(await pg.evaluate(()=>__fake.DB.matches.slice(-1)[0].tbl)==='bonzini','Tisch gewechselt (Bonzini)');
@@ -56,7 +56,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
 
   console.log('== Spiel, Speicher-Hinweis, danach zurück zur Lobby ==');
   await pg.click('#lobBody [data-guest="2"]'); await pg.waitForTimeout(300);
-  await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300);
+  if(await pg.$('.dlg .picklist')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) }
   await pg.fill('.dlg .dinput','Mia'); await pg.click('.dlg .dbtns [data-i="0"]');
   await pg.waitForTimeout(600);
   await pg.click('#lobStart'); await pg.waitForTimeout(1000);

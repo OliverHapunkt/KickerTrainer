@@ -46,7 +46,7 @@ function renderGroups(){
   if(!pLoggedIn()){
     el.innerHTML = '<div class="card"><h2>Konto nötig</h2><p class="lead">Gruppen liegen auf dem Server. Dafür brauchst du ein Konto.</p>'
       + '<button class="big primary" id="grToAcct">Zur Anmeldung</button></div>';
-    $('#grToAcct').onclick = ()=>{ go('settings'); setView('profil') };
+    $('#grToAcct').onclick = ()=>{ AC_BACK = 'groups'; go('settings'); setView('profil') };
     return;
   }
   if(!PL.me){

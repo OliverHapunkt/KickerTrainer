@@ -152,17 +152,16 @@ document.write('<link rel="stylesheet" href="css/app.css?v='+KT_VER.v+'">');
   <div class="card hidden" data-grp="profil" id="prof"></div>
   <div class="card" data-grp="profil" id="acct"><h2>Konto &amp; Sicherung</h2>
     <div id="acOut">
-      <p class="hint" style="margin:0">Ohne Konto läuft alles wie bisher: Die Daten bleiben nur auf diesem Gerät (bitte regelmäßig sichern). Mit Konto werden sie gesichert, zwischen deinen Geräten abgeglichen, und du kannst Spiele gegen andere werten.</p>
-      <p class="hint acage"><b>Unter 18?</b> Bitte die Anmeldung mit Code nutzen, dafür brauchst du keine E-Mail. <b>Unter 16?</b> Frag vorher deine Eltern.</p>
-      <button class="big primary" id="acCodeNew">Neues Konto mit Code<small>ohne E-Mail</small></button>
+      <p class="hint" style="margin:0">Mit Konto kannst du Spiele zählen und gegen andere werten; deine Daten werden gesichert und zwischen deinen Geräten abgeglichen. Ohne Konto bleibt das Training nur auf diesem Gerät.</p>
+      <button class="big primary" id="acCodeNew">Neues Konto<small>nur Nickname – ohne E-Mail, ohne Passwort</small></button>
       <button class="big" id="acCodeLogin">Anmelden mit Nickname + Code</button>
-      <button class="big" id="acStart">Mit E-Mail anmelden<small>nur bestehende Konten · neue Konten per E-Mail gibt es vorerst nicht</small></button>
+      <button class="link acmail" id="acStart">Bestehendes Konto mit E-Mail ›</button>
+      <p class="hint acage"><b>Unter 16?</b> Frag vorher deine Eltern.</p>
     </div>
     <div id="acCNew" class="hidden">
       <label for="acCNick" class="hint" style="margin:0">Dein Nickname</label>
       <input type="text" id="acCNick" maxlength="20" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="3 bis 20 Zeichen">
       <p class="hint">Nimm nicht deinen echten vollen Namen. Unter diesem Namen sehen dich deine Mitspieler.</p>
-      <label class="acchk"><input type="checkbox" id="acCAge"> Ich bin mindestens 16 – oder meine Eltern sind einverstanden.</label>
       <p class="hint">Du bekommst gleich einen Code. Mit Nickname + Code meldest du dich an. Es gibt keine E-Mail und kein Passwort-Zurücksetzen: <b>Ist der Code weg, ist das Konto weg.</b></p>
       <button class="big primary" id="acCCreate">Konto anlegen</button>
       <button class="big" id="acCancel3">Abbrechen</button>

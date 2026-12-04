@@ -214,7 +214,7 @@ function renderPlayHome(){
       + 'Dafür brauchst du ein Konto.</p>'
       + '<p class="hint" style="margin-bottom:12px">Das Üben bleibt davon unberührt und funktioniert weiter ohne Konto.</p>'
       + '<button class="big primary" id="pToAcct">Zur Anmeldung</button></div>' + pStepHint();
-    $('#pToAcct').onclick = ()=>{ go('settings'); setView('profil') };
+    $('#pToAcct').onclick = ()=>{ AC_BACK = 'play'; go('settings'); setView('profil') };
     return;
   }
   // Konto gewechselt? Dann gehört der gemerkte Stand nicht hierher – sonst stünde
@@ -250,7 +250,7 @@ function renderPlayHome(){
       + '<p class="hint">Öffnet eine Lobby. Mitspieler kommen per Code oder QR dazu, freie Plätze besetzt du mit Gästen. '
       + 'Modus und Regeln stellst du in der Lobby ein – zuletzt: <b>' + esc(pCfgShort()) + '</b>.</p>'
       + '<button class="big" id="pJoinBtn">Spiel beitreten</button>'
-      + '</div><div id="pOff"></div><div id="pTodo"></div><div id="pRunning"></div><div id="pRecent"></div>' + pStepHint();
+      + '</div><div id="pOff"></div><div id="pTodo"></div><div id="pRunning"></div><div id="pRecent"></div>';
     $('#pNick2').onclick = async ()=>{ if(await pSetNickname()) renderPlayHome() };
     $('#pLobby').onclick = pOpenLobbyNew;
     $('#pJoinBtn').onclick = ()=>pJoin();
@@ -767,7 +767,7 @@ async function pSummary(){
   // Bestätigungslage: Ein Spiel aus Host und Gästen steht sofort auf 'confirmed'.
   // Sonst fehlt noch das Wort der Gegenseite.
   if(P.state === 'confirmed'){
-    h += '<div class="blockh">Wertung</div>' + kv('Stand', 'bestätigt und wertbar');
+    h += '<div class="blockh">Ergebnis</div>' + kv('Stand', P.cat === 'casual' ? 'bestätigt · locker, zählt nicht für Wertungen' : 'bestätigt · zählt für die Wertung');
     // Elo entsteht auf dem Server in derselben Bewegung wie die Bestätigung
     if(P.cat !== 'casual' && PL.me){
       try{ const {sb} = await pSb();
@@ -1262,8 +1262,8 @@ function renderLobby(){
   const lob = L.lobby, lhost = pLobHost();
   if(L.state === 'lobby' && lob){
     if(lob.code) h += '<div class="card codecard"><h2>Lobby-Code' + qrBtn(lob.code) + '</h2><div class="code">' + esc(lob.code) + '</div>'
-      + '<p class="hint">Gilt den ganzen Abend. Neue Spieler tippen auf „Einem Spiel beitreten“ und geben ihn ein – oder scannen ihn (Symbol oben rechts).</p>'
-      + (lhost ? '<button class="big" id="lobNewCode">Neuen Code erzeugen</button>' : '') + '</div>';
+      + '<p class="hint">Mitspieler tippen auf „Spiel beitreten“ und geben den Code ein – oder scannen ihn (Symbol oben rechts). Gilt den ganzen Abend.</p>'
+      + (lhost ? '<button class="link lnew" id="lobNewCode">Neuen Code erzeugen</button>' : '') + '</div>';
     if(!host) h += pMyTeam()
       ? '<div class="card"><h2>Du bist dabei</h2><p class="lead">Der Host stellt die Teams zusammen und startet.</p></div>'
       : '<div class="card"><h2>Du sitzt auf der Bank</h2><p class="lead">Der Host setzt dich ins nächste Spiel.</p></div>';
@@ -1298,17 +1298,19 @@ function renderLobby(){
   if(det) h += pGoalsCard() + pFactsCard();
 
   // Aufstellung, je Team. Die Art steht dabei, damit jeder vor dem Start weiß, ob es zählt.
-  h += '<div class="card"><h2>Aufstellung</h2>'
+  h += '<div class="card"><h2>Aufstellung</h2>';
+  if(lob && L.state === 'lobby'){
+    const sum = (L.mode === 'single' ? 'Einzel' : 'Doppel') + ' · ' + pRuleShort(L.gps, L.stw, L.rules) + ' · ' + (L.cat === 'casual' ? 'locker' : 'Wertung')
+      + (lob.group_name ? ' · ' + lob.group_name : '');
+    h += host
+      ? '<button type="button" class="lsum" id="lobSet"><span>⚙</span><b>' + esc(sum) + '</b><small>' + esc(pRotText(lob)) + (L.tbl ? ' · ' + esc(tblLabel(L.tbl, L.tn)) : '') + '</small><i>›</i></button>'
+      : '<p class="lsum ro"><b>' + esc(sum) + '</b><small>' + (L.cat === 'casual' ? 'zählt nicht für Wertungen' : 'zählt für die Wertung') + ' · ' + esc(pRotText(lob)) + '</small></p>';
+  } else h += ''
     + (L.tbl ? kv('Tisch', esc(tblLabel(L.tbl, L.tn))) : '')
     + kv('Art', L.cat === 'casual' ? 'locker – zählt nicht für Wertungen' : 'Wertung – zählt')
     + kv(L.mode === 'single' ? 'Einzel' : 'Doppel', esc(rlShort(L.gps, L.stw, L.rules)))
-    + (lob ? (host && L.state === 'lobby'
-        ? '<button type="button" class="tblline" id="lobRot">Nächstes Spiel: <b>' + esc(pRotText(lob)) + '</b> <span aria-hidden="true">›</span></button>'
-        : kv('Nächstes Spiel', esc(pRotText(lob)))) : '')
-    + (lob && host && L.state === 'lobby' && ((PL.groups || []).length || lob.group)
-        ? '<button type="button" class="tblline" id="lobGroup">Gruppe: <b>' + esc(lob.group_name || 'keine') + '</b> <span aria-hidden="true">›</span></button>'
-        : lob && lob.group_name ? kv('Gruppe', esc(lob.group_name)) : '')
-    + (host && L.state === 'lobby' ? '<button class="big" id="lobRules">Einstellungen ändern</button>' : '');
+    + (lob ? kv('Nächstes Spiel', esc(pRotText(lob))) + (lob.group_name ? kv('Gruppe', esc(lob.group_name)) : '') : '')
+    + (host && L.state === 'lobby' && !lob ? '<button class="big" id="lobRules">Einstellungen ändern</button>' : '');
   for(const t of [1,2]){
     const ps = L.players.filter(p=>p.team===t);
     const tn = ps.length === 2 ? tmName(ps[0].player_id, ps[1].player_id) : null;
@@ -1319,7 +1321,7 @@ function renderLobby(){
       if(host && L.state === 'lobby'){
         if(pos) h += '<button class="lbtn" data-pos="' + p.player_id + '">'
           + (p.position === 'def' ? 'Abwehr' : 'Sturm') + '</button>';
-        h += '<button class="lbtn" data-team="' + p.player_id + '">Team ' + (t === 1 ? 2 : 1) + '</button>';
+        h += '<button class="lbtn" data-team="' + p.player_id + '" aria-label="In Team ' + (t === 1 ? 2 : 1) + ' wechseln">→ Team ' + (t === 1 ? 2 : 1) + '</button>';
         if(!p.is_host || lob) h += '<button class="lbtn del" data-rm="' + p.player_id + '" aria-label="' + (p.is_host ? 'Ich setze aus' : 'Entfernen') + '">✕</button>';
       } else if(pos){
         h += '<span class="lpos">' + (p.position === 'def' ? 'Abwehr' : 'Sturm') + '</span>';
@@ -1332,10 +1334,11 @@ function renderLobby(){
                                        : '<span class="lpos">wartet</span>') + '</div>';
     }
   }
-  if(lob && host && L.state === 'lobby') h += '<button class="big" id="lobSuggest">↻ Aufstellung vorschlagen</button>'
-    + '<p class="hint">' + (lob.host_plays === false ? 'Du setzt aus und zählst nur. ' : '') + 'Der Vorschlag folgt dem Ablauf oben – ändern kannst du danach alles.</p>';
+  const benched = lob ? lob.members.filter(m=>m.present && !L.players.some(p=>p.player_id === m.player_id)).length : 0;
+  if(lob && host && L.state === 'lobby' && (benched || lob.games.length))
+    h += '<button class="big" id="lobSuggest">↻ Aufstellung vorschlagen</button>';
+  if(lob && host && L.state === 'lobby' && lob.host_plays === false) h += '<p class="hint">Du setzt aus und zählst nur.</p>';
   h += '</div>';
-  if(lob && !det) h += pBenchCard() + pEveningCard();
 
   if(L.state === 'lobby'){
     const full = [1,2].every(t=>L.players.filter(p=>p.team===t).length === need);
@@ -1351,7 +1354,9 @@ function renderLobby(){
     } else if(pMyTeam()){
       h += '<button class="big" id="lobLeave">' + (lob ? 'Auf die Bank' : 'Spiel verlassen') + '</button>';
     }
+    if(lob && !det) h += pBenchCard() + pEveningCard();
   } else {
+    if(lob && !det) h += pBenchCard() + pEveningCard();
     if(!det && ['finished','confirmed','disputed'].includes(L.state) && (pMyTeam() || L.lobby) && !(L.lobby && !L.lobby.open)){
       if(L.next) h += '<button class="big primary" id="lobGoNext">Zum nächsten Spiel</button>'
         + '<p class="hint">Die Lobby geht weiter: Das nächste Spiel steht schon bereit.</p>';
@@ -1392,7 +1397,8 @@ function renderLobby(){
       h += '<button class="big" id="lobHostTo">Host übergeben</button>';
     if(!lhost && meAcc && !cl) h += '<button class="big" id="lobClaim">Host übernehmen</button>';
     if(lhost) h += '<button class="big danger" id="lobClose">Lobby schließen</button>';
-    if(!(L.state === 'running' && pMyTeam())) h += '<button class="big" id="lobGone">Ich bin weg</button>';
+    const others = lob.members.some(m=>m.present && PL.me && m.player_id !== PL.me.id);
+    if(!(L.state === 'running' && pMyTeam()) && (!lhost || others)) h += '<button class="big" id="lobGone">Ich bin weg</button>';
   } else if(lob && !det) h += '<p class="hint center">Diese Lobby ist geschlossen.</p>';
   $('#lobBody').innerHTML = h;
 
@@ -1419,6 +1425,7 @@ function renderLobby(){
   on('lobGoNext', ()=>{ const n = L.next; pLobbyStop(); L = null; pOpenLobby(n) });
   on('lobRules', pEditRulesLobby);
   on('lobRot', pLobRot);
+  on('lobSet', pLobSettings);
   on('lobGroup', pLobGroup);
   on('lobSuggest', ()=>pLobSuggest());
   on('lobCount', ()=>pMineOpen(L.id));
@@ -1541,6 +1548,7 @@ $('#lobBody').addEventListener('click', async e=>{
 async function pLobbyPickGuest(){
   const drin = L.players.map(p=>p.player_id);
   const list = PL.guests.filter(g=>!drin.includes(g.id));
+  if(!list.length) return await pAddGuest();   // noch keine Gäste: gleich anlegen, ohne Zwischenschritt
   const rows = list.length
     ? list.map(p=>'<button class="pickrow" data-pid="'+p.id+'">'+esc(p.nickname)+'<small>Gast</small></button>').join('')
     : '<p class="dmsg">Kein freier Gast. Leg einen neuen an.</p>';
@@ -1584,6 +1592,7 @@ function pBenchCard(){
   const bench = lob.members.filter(m=>m.present && !inGame(m.player_id));
   const free = t => L.players.filter(p=>p.team === t).length < need;
   const here = lob.members.filter(m=>m.present).length;
+  if(!bench.length && L.state === 'lobby') return '';   // niemand wartet: keine leere Bank-Karte
   let h = '<div class="card"><h2>Lobby · ' + here + ' da</h2>';
   if(lob.code && L.state !== 'lobby') h += kv('Code', esc(lob.code));
   h += '<div class="blockh">Bank</div>';
@@ -2348,6 +2357,26 @@ async function pLobSuggest(quiet){
 /* Kurzform der zuletzt benutzten Einstellungen („Einzel · bis 5 · +2 · locker“) */
 function pCfgShort(){
   const c = PL.cfg;
-  return (c.mode === 'double' ? 'Doppel' : 'Einzel') + ' · ' + rlShort(c.gps, c.stw, rlFromCfg(c)).replace(/^Bis/, 'bis')
-    + ' · ' + (c.cat === 'casual' ? 'locker' : 'Wertung');
+  return (c.mode === 'double' ? 'Doppel' : 'Einzel') + ' · ' + pRuleShort(c.gps, c.stw, rlFromCfg(c)) + ' · ' + (c.cat === 'casual' ? 'locker' : 'Wertung');
+}
+/* Regeln kurz und ohne Fachsprache: „bis 5 · 1 Satz · 2 Tore Vorsprung (max 8)“ */
+function pRuleShort(gps, stw, r){
+  const decider = stw === 1 || r.scope === 'all';
+  return 'bis ' + gps + ' · ' + (stw === 1 ? '1 Satz' : stw + ' Gewinnsätze')
+    + (r.win_by === 2 ? ' · 2 Tore Vorsprung' + (decider ? '' : ' im letzten Satz') + (r.cap ? ' (max ' + r.cap + ')' : '') : '')
+    + (r.draw_at != null ? ' · Remis bei ' + r.draw_at + ':' + r.draw_at : '');
+}
+/* Lobby-Einstellungen: ein Einstieg statt vieler Zeilen (v3.47) */
+async function pLobSettings(){
+  const lob = L && L.lobby; if(!lob) return;
+  const grp = (PL.groups || []).length || lob.group;
+  const v = await dlg('<h3 class="dtitle">Einstellungen</h3><div class="rotopts">'
+    + '<button type="button" class="rotopt" data-s="rules"><b>Modus, Regeln, Tisch</b><small>' + esc((L.mode === 'single' ? 'Einzel' : 'Doppel') + ' · ' + pRuleShort(L.gps, L.stw, L.rules) + ' · ' + (L.cat === 'casual' ? 'locker' : 'Wertung')) + '</small></button>'
+    + '<button type="button" class="rotopt" data-s="rot"><b>Nächstes Spiel</b><small>' + esc(pRotText(lob)) + '</small></button>'
+    + (grp ? '<button type="button" class="rotopt" data-s="grp"><b>Gruppe</b><small>' + esc(lob.group_name || 'keine') + '</small></button>' : '')
+    + '</div>', [{t:'Schließen', v:null, cancel:true}],
+    o=>o.querySelectorAll('[data-s]').forEach(b=>b.onclick = ()=>{ dlgOpen && dlgOpen(b.dataset.s) }));
+  if(v === 'rules') return pEditRulesLobby();
+  if(v === 'rot') return pLobRot();
+  if(v === 'grp') return pLobGroup();
 }

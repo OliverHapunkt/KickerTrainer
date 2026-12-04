@@ -80,7 +80,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#lobClaim'); await pg.waitForTimeout(300); await dlgBtn('Beantragen'); await pg.waitForTimeout(700);
   ok((await lob()).includes('Dein Antrag läuft')&&(await lob()).includes('Zurückziehen'),'Cleo sieht ihren Antrag');
   await asUser(H); await pg.click('#pResume'); await pg.waitForTimeout(900);
-  await pg.click('#lobRules'); await pg.waitForTimeout(300);
+  await pg.click('#lobSet'); await pg.waitForTimeout(300); await pg.click('.dlg [data-s="rules"]'); await pg.waitForTimeout(300);
   ok(await pg.$$eval('.overlay.dlg',d=>d.length)===1,'Host hat den Regel-Dialog offen');
   await pg.evaluate(()=>pLobbyPoll(0)); await pg.waitForTimeout(700);
   ok(await pg.$$eval('.overlay.dlg',d=>d.length)===1&&(await pg.textContent('.dlg .dtitle')).includes('Regeln'),'Antrag reißt den offenen Dialog nicht weg');

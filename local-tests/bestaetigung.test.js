@@ -75,7 +75,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   const sum=await txt('#msumBody');
   ok(sum.includes('wartet auf Bestätigung'),'Host sieht: wartet auf Bestätigung');
   ok(sum.includes('Basti'),'Die Auswertung sagt, auf wen gewartet wird');
-  ok(!sum.includes('bestätigt und wertbar'),'Noch nicht wertbar');
+  ok(!sum.includes('bestätigt · '),'Noch nicht wertbar');
   ok(await pg.isVisible('#msumFix'),'Host kann aus der Auswertung heraus korrigieren');
   ok(await dbState()==='finished','Zustand ist beendet, nicht bestätigt');
   ok(await dbRev()===1,'rev ist 1');
@@ -175,7 +175,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   for(let i=0;i<3;i++){ await pg.click('#mArea .ptile >> nth=0'); await pg.waitForTimeout(300) }
   await pg.waitForTimeout(700);
   const sum2=await txt('#msumBody');
-  ok(sum2.includes('bestätigt und wertbar'),'Spiel aus Host und Gästen zählt sofort');
+  ok(sum2.includes('bestätigt · '),'Spiel aus Host und Gästen zählt sofort');
   ok(!sum2.includes('wartet auf Bestätigung'),'Es wartet auf niemanden');
   ok(await pg.isVisible('#msumFix'),'Korrigieren bleibt möglich');
   ok(await pg.evaluate(()=>__fake.DB.match_confirmations.filter(c=>c.rev===1).length>=0),'Ohne Zutun von jemandem');

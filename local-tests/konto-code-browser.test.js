@@ -64,7 +64,10 @@ function codeFn(body,auth){
     await pg.check('.dlg .nomorecb');
     await pg.click('.overlay.dlg .dbtns button.primary');await pg.waitForTimeout(700);
     t=await dlgText(pg);
-    ok(/Zielen und eintragen/.test(t),'danach die Einführung');
+    ok(/Womit willst du anfangen/.test(t),'danach die Auswahl Spielen/Trainieren');
+    await pg.click('.dlg [data-fc="play"]');await pg.waitForTimeout(700);
+    t=await dlgText(pg);
+    ok(/Spiel starten/.test(t)&&await pg.evaluate(()=>curMode()==='play'),'„Spiele zählen“: Spielen-Hälfte und deren Einführung');
     ok(await pg.evaluate(()=>S.pwa===true),'Hinweis als gesehen gemerkt');
     await pg.reload({waitUntil:'networkidle'});await pg.waitForTimeout(700);
     t=await dlgText(pg);
@@ -84,7 +87,7 @@ function codeFn(body,auth){
     await ctx.addInitScript(()=>{Object.defineProperty(navigator,'standalone',{get:()=>true})});
     await pg.goto(URL,{waitUntil:'networkidle'});await pg.waitForTimeout(700);
     const t=await dlgText(pg);
-    ok(!/Web-App/.test(t)&&/Zielen/.test(t),'als App gestartet: kein Hinweis, gleich die Einführung');
+    ok(!/Web-App/.test(t)&&/Womit willst du anfangen/.test(t),'als App gestartet: kein Hinweis, gleich die Auswahl');
     await ctx.close()}
 
   // 3. Konto mit Code
@@ -108,18 +111,16 @@ function codeFn(body,auth){
   await pg.click('[data-go="profil"]');await pg.waitForTimeout(100);
   ok(await pg.isVisible('#acct')&&await pg.isHidden('#prof'),'Profil: Konto sichtbar, Spieler-Profil erst angemeldet');
   let t=await pg.textContent('#acOut');
-  ok(/Unter 18\?/.test(t)&&/Unter 16\?/.test(t)&&/Eltern/.test(t),'Hinweis zu Alter und Eltern');
-  ok(/nur bestehende Konten/.test(t),'E-Mail-Weg nur für bestehende Konten gekennzeichnet');
+  ok(/Unter 16\?/.test(t)&&/Eltern/.test(t),'Hinweis zu Alter und Eltern');
+  ok(/Bestehendes Konto mit E-Mail/.test(t),'E-Mail-Weg nur für bestehende Konten gekennzeichnet');
   await pg.click('#acCodeNew');await pg.waitForTimeout(100);
   ok(await pg.isVisible('#acCNick'),'Schritt Nickname sichtbar');
   ok(/nicht deinen echten/i.test(await pg.textContent('#acCNew')),'Hinweis: nicht den echten Namen');
   await pg.fill('#acCNick','ab');await pg.click('#acCCreate');
   ok(!!await toastSeen(pg,/3 bis 20/),'zu kurzer Nickname abgelehnt');
   await pg.fill('#acCNick','  Kicki  ');await pg.click('#acCCreate');await pg.waitForTimeout(200);
-  ok(/Eltern/.test(await dlgText(pg)),'ohne Haken: Hinweis Eltern fragen');
-  ok(!SRV.calls.includes('signup'),'ohne Haken nichts angelegt');
-  await pg.click('.overlay.dlg .dbtns button');await pg.waitForTimeout(100);
-  await pg.check('#acCAge');await pg.click('#acCCreate');await pg.waitForTimeout(300);
+  ok(!(await pg.$('#acCAge')),'Kein zweiter Alters-Haken (steht im Zustimmungsfenster)');
+  await pg.waitForTimeout(300);
   t=await dlgText(pg);
   ok(/Jetzt sichern/.test(t)&&/nur jetzt/.test(t)&&/Screenshot/.test(t),'fette Warnung zum Sichern');
   const shown=await pg.textContent('.cbcode');
@@ -181,7 +182,7 @@ function codeFn(body,auth){
 
   // vergebener Nickname
   await pg.evaluate(()=>signOutLocal());await pg.waitForTimeout(200);
-  await pg.click('#acCodeNew');await pg.fill('#acCNick','KICKI');await pg.check('#acCAge');await pg.click('#acCCreate');
+  await pg.click('#acCodeNew');await pg.fill('#acCNick','KICKI');await pg.click('#acCCreate');
   ok(!!await toastSeen(pg,/schon vergeben/),'vergebener Nickname gemeldet');
 
   // Bildschirmbreite

@@ -24,7 +24,9 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok((await title())==='App auf den Home-Bildschirm','Hinweis erscheint');
   ok(!!(await pg.$('.dlg .nomorecb')),'Haken „Nicht mehr anzeigen“ da');
   await btn('Verstanden'); await pg.waitForTimeout(700);
-  ok((await title())==='Zielen und eintragen','Danach die Einführung');
+  ok((await title())==='Willkommen bei der KickerApp','Danach die Auswahl: Spiele zählen oder Trainieren');
+  await pg.click('.dlg [data-fc="train"]'); await pg.waitForTimeout(700);
+  ok((await title())==='Zielen und eintragen','Danach die Einführung (Training)');
   await btn('Überspringen'); await pg.waitForTimeout(300);
   await pg.reload({waitUntil:'networkidle'}); await pg.waitForTimeout(1000);
   ok(!(await title()),'Im selben Start kein zweites Mal');
