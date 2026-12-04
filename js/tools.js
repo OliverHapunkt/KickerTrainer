@@ -25,8 +25,8 @@ $('#btnMicTest').onclick=async()=>{cal.cancel();if(mic.on||mot.on)detStop();else
 
 /* ---------- Export / Import ---------- */
 /* Sicherung: Trainingsdaten (shots/sessions oben, wie bisher – ältere Versionen lesen das weiter) plus noch nicht
-   hochgeladene Offline-Spiele. Merkt sich den Zeitpunkt für die Wochen-Erinnerung (bkDue). */
-function bkMark(){S.lastExp=Date.now();saveS();renderDataHint();bkHint()}
+   hochgeladene Offline-Spiele. Merkt sich den Zeitpunkt („Zuletzt vor N Tagen gesichert“ in Mehr › Daten). */
+function bkMark(){S.lastExp=Date.now();saveS();renderDataHint()}
 $('#btnExport').onclick=async()=>{
   const o=Object.assign({},D,{kickerapp:{v:2,at:new Date().toISOString(),ver:KT_VER.v}},typeof OFF!=='undefined'&&OFF.length?{offm:OFF}:{});
   const name='kickerapp-sicherung-'+new Date().toISOString().slice(0,10)+'.json',blob=new Blob([JSON.stringify(o)],{type:'application/json'});
@@ -35,27 +35,8 @@ $('#btnExport').onclick=async()=>{
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
   bkMark();
 };
-/* Erinnerung: ohne Konto liegen die Trainingsdaten nur auf diesem Gerät. Fällig, wenn es Daten gibt und die letzte
-   Sicherung älter als 7 Tage ist (bzw. nie gemacht und die ersten Daten älter als 7 Tage). „Später“ schiebt um 7 Tage. */
-const BK_DAYS=7;
-function bkDue(){
-  if(CL&&CL.user)return false;
-  try{if(localStorage.getItem('sb-ihbyurdtfjwhpladpmwz-auth-token'))return false}catch(e){}   // angemeldet, Sitzung lädt noch
-  if(!D.shots.length)return false;
-  const ref=Math.max(S.lastExp||0,S.bkSnooze||0,S.lastExp?0:D.shots[0].t||0);
-  return Date.now()-ref>BK_DAYS*864e5;
-}
+/* Keine sichtbare Erinnerung (Wunsch Oliver 04.12.): Sicherung läuft leise auf dem Server; ohne Konto bleibt die Datei-Sicherung freiwillig in Mehr › Daten. */
 function bkAge(){return S.lastExp?Math.floor((Date.now()-S.lastExp)/864e5):null}
-function bkHint(){
-  let el=$('#bkHint');const due=bkDue();
-  if(!due){if(el)el.remove();return}
-  if(!el){el=document.createElement('div');el.id='bkHint';el.className='card bkcard';const h=$('#home .ptitle');if(!h)return;h.after(el)}
-  const a=bkAge();
-  el.innerHTML='<b>Sicherung fällig</b><p>'+(a==null?'Deine Trainingsdaten sind noch nie gesichert worden.':'Letzte Sicherung vor '+a+' Tagen.')
-    +' Ohne Konto liegen sie nur auf diesem Gerät.</p><div class="two eq"><button class="big primary" id="bkNow">Jetzt sichern</button><button class="big" id="bkLater">Später</button></div>';
-  $('#bkNow').onclick=()=>$('#btnExport').click();
-  $('#bkLater').onclick=()=>{S.bkSnooze=Date.now();saveS();bkHint()};
-}
 $('#btnCSV').onclick=async()=>{
   const ex=exSet(),q=v=>v==null?'':String(v).includes(';')?'"'+String(v).replace(/"/g,'""')+'"':String(v);
   const rows=[['Datum','Uhrzeit','Session','Disziplin','Phase','Technik','Ziel','Gelandet','Erfolg','Richtung','Reaktion_ms','Signal','Korrigiert','Auto','Ausgeschlossen','Notiz']];

@@ -494,7 +494,7 @@ Mikrofon und Bewegungssensoren funktionieren nur über HTTPS oder `localhost`.
 ## v3.44.0 (04.12.2026) – Backup
 - **Server-Sicherung wöchentlich** (`.github/workflows/backup.yml`, sonntags 02:41 UTC, per Hand startbar unter Actions › „Datenbank sichern“): `pg_dump` 17 von Schema `public` + `auth.users`/`auth.identities` → tar → **gpg AES-256 mit Passphrase** → Artefakt, 90 Tage. Verschlüsselt, weil das Repo öffentlich ist.
 - **App-Sicherung:** „Sichern (JSON)“ heißt jetzt `kickerapp-sicherung-JJJJ-MM-TT.json`, enthält zusätzlich noch nicht hochgeladene Offline-Spiele; Import übernimmt sie (ohne Duplikate), altes Format geht weiter.
-- **Wochen-Erinnerung ohne Konto:** Karte „Sicherung fällig“ oben im Training, wenn Trainingsdaten existieren und die letzte Sicherung > 7 Tage her ist; „Später“ = 7 Tage Ruhe. Mit Konto keine Erinnerung (Daten liegen auf dem Server). Mehr › Daten zeigt „Zuletzt vor N Tagen gesichert“.
+- **Keine sichtbare Erinnerung** (Wunsch Oliver): Sicherung läuft leise auf dem Server. Mehr › Daten zeigt nur „Zuletzt vor N Tagen gesichert“.
 - Datenschutz: Abschnitt 9 (Sicherungskopien, 90 Tage) und 11 ergänzt.
 - Browsertest `sicherung.test.js`.
 

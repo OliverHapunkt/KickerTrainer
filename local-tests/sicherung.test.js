@@ -1,4 +1,4 @@
-/* Browsertest: Sicherung – Wochen-Erinnerung ohne Konto, „Später“, Export merkt Zeitpunkt, neues Format mit Offline-Spielen, Import alt+neu. */
+/* Browsertest: Sicherung – keine sichtbare Erinnerung, Export merkt Zeitpunkt, neues Format mit Offline-Spielen, Import alt+neu. */
 const {chromium}=require('playwright');
 const http=require('http'),fs=require('fs'),path=require('path');
 const ROOT=path.resolve(__dirname,'..'), HERE=__dirname;
@@ -21,21 +21,14 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
     localStorage.setItem('kt2_data', JSON.stringify({shots:[{s:'x1',t,d:'s3',st:'shot',k:'a',g:1,l:1,h:1}],sessions:[{id:'x1',start:t}]}));
   }catch(e){}},[old]);
   await pg.goto('http://127.0.0.1:8152/',{waitUntil:'networkidle'}); await pg.waitForTimeout(900);
-  ok(await pg.$('#bkHint'),'Ohne Konto, Daten 10 Tage alt, nie gesichert: Erinnerung auf Training');
-  ok(/noch nie gesichert/.test(await pg.textContent('#bkHint')),'Text: noch nie gesichert');
-  await pg.screenshot({path:'/tmp/sicherung.png'});
-  await pg.click('#bkLater'); await pg.waitForTimeout(300);
-  ok(!(await pg.$('#bkHint')),'„Später“ blendet aus');
-  await pg.reload({waitUntil:'networkidle'}); await pg.waitForTimeout(700);
-  ok(!(await pg.$('#bkHint')),'… auch nach Neustart (eine Woche Ruhe)');
-  await pg.evaluate(()=>{S.bkSnooze=Date.now()-8*864e5;saveS();renderHome()}); await pg.waitForTimeout(300);
-  ok(await pg.$('#bkHint'),'Nach einer Woche wieder da');
-  const [dl]=await Promise.all([pg.waitForEvent('download'), pg.click('#bkNow')]);
+  ok(!(await pg.$('#bkHint')),'Keine sichtbare Erinnerung im Training');
+  await pg.evaluate(()=>go('settings')); await pg.waitForTimeout(300);
+  const [dl]=await Promise.all([pg.waitForEvent('download'), pg.evaluate(()=>document.querySelector('#btnExport').click())]);
   const file='/tmp/sicherung.json'; await dl.saveAs(file); await pg.waitForTimeout(300);
   const o=JSON.parse(fs.readFileSync(file,'utf8'));
   ok(Array.isArray(o.shots)&&o.shots.length===1&&o.kickerapp&&o.kickerapp.v===2,'Datei: Trainingsdaten + Kennung v2');
   ok(/kickerapp-sicherung-\d{4}-\d\d-\d\d\.json/.test(dl.suggestedFilename()),'Dateiname '+dl.suggestedFilename());
-  ok(!(await pg.$('#bkHint'))&&await pg.evaluate(()=>Date.now()-S.lastExp<5000),'Nach Sicherung: Zeitpunkt gemerkt, Hinweis weg');
+  ok(await pg.evaluate(()=>Date.now()-S.lastExp<5000),'Nach Sicherung: Zeitpunkt gemerkt');
   await pg.evaluate(()=>go('settings')); await pg.waitForTimeout(300);
   ok(/Zuletzt heute gesichert/.test(await pg.evaluate(()=>{renderDataHint();return document.querySelector('#dataHint').textContent})),'Mehr › Daten: „Zuletzt heute gesichert“');
   // Import: neues Format mit Offline-Spiel + altes Format
@@ -48,9 +41,6 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(await pg.evaluate(()=>D.shots.length===3),'Import altes Format geht weiter');
   await pg.setInputFiles('#fileImport', nf); await pg.waitForTimeout(500);
   ok(await pg.evaluate(()=>D.shots.length===3&&OFF.filter(m=>m.id==='om1').length===1),'Doppelter Import: keine Duplikate');
-  // Mit Konto: keine Erinnerung
-  await pg.evaluate(()=>{S.lastExp=0;S.bkSnooze=0;saveS();CL.user={id:'u1'};go('home')}); await pg.waitForTimeout(400);
-  ok(!(await pg.$('#bkHint')),'Mit Konto: keine Erinnerung (Daten liegen auf dem Server)');
   ok(errs.length===0,'Keine JS-Fehler '+errs.join('|'));
   await br.close(); srv.close(); console.log(fails?fails+' FEHLER':'ALLES GRÜN'); process.exit(fails?1:0);
 })();
