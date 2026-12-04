@@ -491,6 +491,26 @@ Mikrofon und Bewegungssensoren funktionieren nur über HTTPS oder `localhost`.
 - **jsDelivr entfernt**: `supabase-js` 2.118.0 liegt unter `js/vendor` (MIT, Lizenz beiliegend, byte-identisch zur bisherigen CDN-Datei)
 - Tests: neu `legal-gate`, `99_test_legal.sql`; `rechtliches` angepasst; `konto-code-browser` repariert (war seit v3.39 veraltet)
 
+## v3.44.0 (04.12.2026) – Backup
+- **Server-Sicherung wöchentlich** (`.github/workflows/backup.yml`, sonntags 02:41 UTC, per Hand startbar unter Actions › „Datenbank sichern“): `pg_dump` 17 von Schema `public` + `auth.users`/`auth.identities` → tar → **gpg AES-256 mit Passphrase** → Artefakt, 90 Tage. Verschlüsselt, weil das Repo öffentlich ist.
+- **App-Sicherung:** „Sichern (JSON)“ heißt jetzt `kickerapp-sicherung-JJJJ-MM-TT.json`, enthält zusätzlich noch nicht hochgeladene Offline-Spiele; Import übernimmt sie (ohne Duplikate), altes Format geht weiter.
+- **Wochen-Erinnerung ohne Konto:** Karte „Sicherung fällig“ oben im Training, wenn Trainingsdaten existieren und die letzte Sicherung > 7 Tage her ist; „Später“ = 7 Tage Ruhe. Mit Konto keine Erinnerung (Daten liegen auf dem Server). Mehr › Daten zeigt „Zuletzt vor N Tagen gesichert“.
+- Datenschutz: Abschnitt 9 (Sicherungskopien, 90 Tage) und 11 ergänzt.
+- Browsertest `sicherung.test.js`.
+
+### Backup einrichten (einmalig)
+GitHub › Repo › Settings › Secrets and variables › Actions › *New repository secret*:
+1. `SUPABASE_DB_URL` – Supabase › **Connect** › **Session pooler** (Port 5432), `[YOUR-PASSWORD]` durch das Datenbank-Passwort ersetzen. Nicht „Direct connection“ (nur IPv6, GitHub-Runner können kein IPv6).
+2. `BACKUP_PASSPHRASE` – lange Zufallsphrase, **im Passwortmanager ablegen**. Ohne sie ist jede Sicherung wertlos.
+Danach Actions › „Datenbank sichern“ › *Run workflow* zum Testen.
+
+### Wiederherstellen
+1. Artefakt herunterladen, entschlüsseln: `gpg -d kickerapp-JJJJ-MM-TT.tgz.gpg | tar xz`
+2. Leeres Supabase-Projekt: alle Migrationen aus `supabase/migrations` einspielen (Schema).
+3. Daten: `PGOPTIONS='-c session_replication_role=replica' pg_restore -d "$DB" --data-only --no-owner auth.dump` und danach dasselbe mit `public.dump`.
+4. App auf das neue Projekt zeigen lassen (URL/Key in `js/cloud.js`), Edge Function `code-login` neu ausrollen.
+Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurückspielen in frische Datenbank, Zeilenzahlen identisch.
+
 ## v3.43.0 (04.12.2026)
 - **Teams:** Gruppen › Unterreiter **Teams**. Jede feste Doppel-Paarung aus zwei Konten ist ein Team (entsteht von selbst). Anzeige: Spiele, Bilanz, Team-Elo, Stufe als Abzeichen und Fortschritt bis zur nächsten Stufe.
 - Stufen nach gemeinsam beendeten Doppeln (Wertung + locker, strittige nicht): **Team 6 · Eingespielt 25 · Veteranen 50 · Legenden 100**.

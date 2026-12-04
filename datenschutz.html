@@ -158,6 +158,13 @@ löschen. Ist das Spiel schon bestätigt und gewertet, muss jemand aus dem ander
 zustimmen (bei einem Spiel nur mit Gästen genügt der Host). Gelöscht wird dann mit allen
 Toren, Bestätigungen und seinem Anteil an den Wertungen endgültig. Der Vorschlag selbst
 (wer, wann) wird nur bis zur Entscheidung gespeichert.</p>
+<p><strong>Sicherungskopien:</strong> Einmal pro Woche wird die Datenbank gesichert (Konten,
+Spiele, Gruppen, Wertungen, Trainingsdaten mit Konto), damit bei einem Ausfall nichts verloren geht.
+Die Sicherung wird vor dem Speichern mit einer nur mir bekannten Passphrase verschlüsselt (AES-256)
+und bei GitHub (Abschnitt 3) abgelegt; GitHub kann den Inhalt nicht lesen. Jede Sicherung wird nach
+90 Tagen automatisch gelöscht. Gelöschte Daten können also bis zu 90 Tage in älteren Sicherungen
+enthalten sein; sie werden nur bei einer Wiederherstellung nach einem Ausfall genutzt
+(Art. 6 Abs. 1 lit. f DSGVO, Schutz vor Datenverlust).</p>
 <p>In der App: <em>Mehr › Konto &amp; Sicherung › Konto löschen</em> entfernt E-Mail-Adresse
 und Trainingsdaten. <em>Mehr › Daten › Alle Daten löschen</em> löscht die Trainingsdaten,
 ohne das Konto aufzugeben.</p>
@@ -184,6 +191,7 @@ löschen – dann sind auch die lokalen Trainingsdaten weg.</p>
 <ul>
   <li>Konto, Trainings- und Spieldaten: bis zur Löschung durch dich (Spieldaten danach anonymisiert, siehe Abschnitt 9)</li>
   <li>Offene Spiel-Lobbys mit Beitrittscode: verfallen nach 12 Stunden</li>
+  <li>Verschlüsselte Wochen-Sicherungen der Datenbank: 90 Tage (Abschnitt 9)</li>
   <li>Verbindungsdaten beim Hosting: nach den Fristen von GitHub, auf die ich keinen Einfluss habe</li>
 </ul>
 

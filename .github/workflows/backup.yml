@@ -1,0 +1,60 @@
+# Wöchentliche Sicherung der Supabase-Datenbank (der kostenlose Plan hat keine eigenen Backups).
+#
+# Was:   Schema public (alle Spiele, Spieler, Gruppen, Lobbys, Wertungen, Training) + auth.users/identities (Konten).
+# Wie:   pg_dump (Postgres 17) → tar → verschlüsselt mit gpg (AES-256, Passphrase) → Artefakt, 90 Tage aufbewahrt.
+# Warum verschlüsselt: Das Repo ist öffentlich; Artefakte kann jeder angemeldete GitHub-Nutzer herunterladen.
+#        Ohne Passphrase ist die Datei wertlos. Passphrase NUR im Passwortmanager und als Secret.
+#
+# Einmalig einrichten (GitHub › Repo › Settings › Secrets and variables › Actions › New repository secret):
+#   SUPABASE_DB_URL     Supabase › Connect › „Session pooler“ (Port 5432), Passwort eingesetzt.
+#                       Nicht die „Direct connection“ – die ist nur per IPv6 erreichbar, GitHub-Runner können kein IPv6.
+#   BACKUP_PASSPHRASE   lange Zufallsphrase, z. B. aus dem Passwortmanager
+#
+# Wiederherstellen: siehe README, Abschnitt „Backup“.
+name: Datenbank sichern
+on:
+  schedule:
+    - cron: '41 2 * * 0'      # sonntags 02:41 UTC
+  workflow_dispatch:
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Secrets vorhanden?
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          test -n "$DB"   || { echo "::error::Secret SUPABASE_DB_URL fehlt (siehe Kopf dieser Datei)"; exit 1; }
+          test -n "$PASS" || { echo "::error::Secret BACKUP_PASSPHRASE fehlt (siehe Kopf dieser Datei)"; exit 1; }
+      - name: pg_dump 17 installieren
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsS -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17 >/dev/null
+          /usr/lib/postgresql/17/bin/pg_dump --version
+      - name: Sichern und verschlüsseln
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          PGD=/usr/lib/postgresql/17/bin/pg_dump
+          D=kickerapp-$(date -u +%Y-%m-%d)
+          mkdir "$D"
+          $PGD "$DB" -Fc --no-owner --no-privileges -n public -f "$D/public.dump"
+          $PGD "$DB" -Fc --no-owner --no-privileges --data-only -t auth.users -t auth.identities -f "$D/auth.dump"
+          /usr/lib/postgresql/17/bin/pg_restore -l "$D/public.dump" | grep -c "TABLE DATA" | xargs echo "Tabellen mit Daten:"
+          echo "Stand $(date -u +%FT%TZ)" > "$D/LIESMICH.txt"
+          tar czf "$D.tgz" "$D"
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$PASS" --symmetric --cipher-algo AES256 -o "$D.tgz.gpg" "$D.tgz"
+          rm -rf "$D" "$D.tgz"
+          ls -l "$D.tgz.gpg"
+          echo "NAME=$D" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: ${{ env.NAME }}.tgz.gpg
+          retention-days: 90
+          if-no-files-found: error

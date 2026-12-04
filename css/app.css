@@ -733,3 +733,7 @@ button.big small{display:block;font-size:13px;font-weight:400;opacity:.75;margin
 .tmprog{height:6px;background:var(--panel2);border-radius:3px;overflow:hidden;margin-top:4px}.tmprog i{display:block;height:100%;background:var(--acc)}
 .tmnext,.tmby{display:block;color:var(--mute);font-size:12px;margin-top:4px}
 .tmren{padding-left:0;margin-top:6px}
+
+/* Sicherungs-Erinnerung (v3.44) */
+.bkcard{border-color:#5a4520;background:linear-gradient(180deg,#221c12,var(--panel) 80%)}
+.bkcard p{margin:6px 0 12px;color:var(--mute);font-size:15px;line-height:1.4}

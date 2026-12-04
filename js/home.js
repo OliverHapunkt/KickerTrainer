@@ -155,6 +155,7 @@ function renderHome(){
   if(typeof tblRefresh==='function')tblRefresh();
   if(typeof renderGam==='function')renderGam();
   if(typeof renderLp==='function')renderLp();
+  if(typeof bkHint==='function')bkHint();
   chips($('#cDisc'),Object.entries(DISC).filter(([v])=>v!=='r3s').map(([v,x])=>({v,t:x.react?'Reaktionsschießen':x.n})),v=>v==='r3'?!!DISC[c.d].react:c.d===v,v=>{
     if(v==='r3'&&DISC[c.d].react)return; // beide Reaktions-Varianten hängen an einem Chip, gewechselt wird darunter
     c.d=v;const n=DISC[v];if(!n.techs.includes(c.tech))c.tech=n.techs[0];if(n.techs2&&!n.techs2.includes(c.tech2))c.tech2=n.techs2[0];c.wt=(c.wt||[]).filter(x=>n.techs.includes(x));if(!c.wt.length)c.wt=[c.tech];if(n.techs2){c.wt2=(c.wt2||[]).filter(x=>n.techs2.includes(x));if(!c.wt2.length)c.wt2=[c.tech2]}});
