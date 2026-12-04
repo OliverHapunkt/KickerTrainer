@@ -61,9 +61,12 @@ function ask(msg,o={}){
 }
 function askText(title,o={}){
   return dlg('<h3 class="dtitle">'+esc(title)+'</h3>'+(o.hint?'<p class="dmsg">'+esc(o.hint)+'</p>':'')
-      +'<input type="text" class="dinput" maxlength="'+(o.max||60)+'" placeholder="'+esc(o.placeholder||'')+'" value="'+esc(o.value||'')+'">',
+      +'<input type="text" class="dinput" maxlength="'+(o.max||60)+'" placeholder="'+esc(o.placeholder||'')+'" value="'+esc(o.value||'')+'">'
+      +(o.scan?'<button type="button" class="kpscan" style="margin-top:10px">'+(typeof QR_ICON!=='undefined'?QR_ICON:'')+' Code scannen</button>':''),
     [{t:o.ok||'Speichern',v:x=>x.querySelector('.dinput').value,cls:'primary',primary:true},{t:'Abbrechen',v:null,cancel:true}],
-    x=>{const i=x.querySelector('.dinput');setTimeout(()=>{i.focus();i.select()},60)}).then(v=>typeof v==='string'?v:null);
+    x=>{const i=x.querySelector('.dinput');
+      if(o.scan)x.querySelector('.kpscan').onclick=async()=>{const c=await o.scan();if(c&&x.isConnected){i.value=c;x.querySelector('[data-i="0"]').click()}};
+      else setTimeout(()=>{i.focus();i.select()},60)}).then(v=>typeof v==='string'?v:null);
 }
 // askCode('Titel',{len,hint,ok}) → Promise<string|null>. Eigener Ziffernblock im Dialog: keine Systemtastatur, die die Oberfläche verdeckt.
 function askCode(title,o={}){

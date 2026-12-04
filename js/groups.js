@@ -81,7 +81,8 @@ function renderGroups(){
   el.innerHTML = h; subChips();
   el.onclick = e=>{ const b = e.target.closest('[data-gid]'); if(b) grOpen(b.dataset.gid) };
   $('#grNew').onclick = grCreate;
-  $('#grJoin').onclick = grJoin;
+  $('#grJoin').onclick = ()=>grJoin();
+  if(typeof qrPending === 'function' && qrPending('group')){ const gc = qrPending('group'); qrPendingClear('group'); setTimeout(()=>grJoin(gc), 50) }
 }
 
 function grOpen(id){
@@ -106,10 +107,11 @@ async function grCreate(){
   finally{ GR.busy = false }
 }
 
-async function grJoin(){
+async function grJoin(pre){
   if(GR.busy) return;
-  const v = await askText('Mit Code beitreten', {placeholder:'8 Zeichen', max:12, ok:'Weiter',
-    hint:'Den Code bekommst du von jemandem aus der Gruppe.'});
+  const v = typeof pre === 'string' ? pre : await askText('Mit Code beitreten', {placeholder:'8 Zeichen', max:12, ok:'Weiter',
+    scan:typeof qrScan === 'function' ? ()=>qrScan('group') : null,
+    hint:'Den Code bekommst du von jemandem aus der Gruppe – eintippen oder den QR-Code scannen.'});
   if(v === null) return;
   GR.busy = true;
   try{
@@ -135,7 +137,7 @@ function renderGroupDetail(el){
   if(d.err){ el.innerHTML = h + '<div class="card"><p class="lead">' + esc(d.err) + '</p></div>'; $('#grBack').onclick = grClose; return }
   const admin = d.role === 'owner' || d.role === 'admin';
   h += '<div class="card"><h2>' + esc(d.name) + '</h2>'
-     + '<p class="lead">Einladungscode</p><p class="grcode" id="grCode">' + esc(grCodeShow(d.code)) + '</p>'
+     + '<p class="lead grchead">Einladungscode' + qrBtn(d.code, 'group').replace('data-qrk', 'data-qrl="' + esc(grCodeShow(d.code)) + '" data-qrk') + '</p><p class="grcode" id="grCode">' + esc(grCodeShow(d.code)) + '</p>'
      + '<button class="big" id="grCopy">Code kopieren</button>'
      + '<p class="hint">Wer den Code kennt, kann beitreten und sieht dann Nickname, Wertung und Bilanz der Mitglieder.</p></div>';
   h += '<div class="filters"><div class="chips sc" id="grKind"></div></div>';

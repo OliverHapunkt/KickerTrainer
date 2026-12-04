@@ -96,6 +96,46 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.reload({waitUntil:'networkidle'}); await pg.waitForTimeout(900);
   ok(await pg.evaluate(()=>!sessionStorage.getItem('kt_join')),'Kein zweiter Beitritt nach Neuladen');
 
+  // ---------- Gruppe ----------
+  await asUser(H);
+  const gcode=await pg.evaluate(async()=>{const sb=await sbInit();const r=await sb.rpc('create_group',{p_name:'Stammtisch'});return r.data&&(r.data.invite_code||r.data.code)});
+  const gid=await pg.evaluate(()=>__fake.DB.groups.slice(-1)[0].id);
+  await pg.evaluate(id=>{go('groups');grOpen(id)},gid); await pg.waitForTimeout(900);
+  ok(await pg.$('#groupsBody .grchead .qrbtn'),'Gruppe: QR-Symbol neben „Einladungscode“');
+  await pg.click('#groupsBody .qrbtn'); await pg.waitForTimeout(700);
+  const gtxt=await pg.evaluate(async()=>{ await qrLoad('js/vendor/jsqr.js','jsQR');
+    const svg=document.querySelector('.dlg .qrbig svg').outerHTML, img=new Image();
+    await new Promise(r=>{img.onload=r;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
+    const c=document.createElement('canvas');c.width=c.height=400;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,400,400);x.drawImage(img,0,0,400,400);
+    const r=jsQR(x.getImageData(0,0,400,400).data,400,400);return r&&r.data});
+  ok(gtxt&&gtxt.endsWith('?group='+gcode),'Gruppen-QR enthält Link ?group=: '+gtxt);
+  ok(/Gruppe/.test(await pg.textContent('.dlg .dtitle')),'Dialogtitel nennt die Gruppe');
+  await pg.screenshot({path:'/tmp/qr_group.png'});
+  await pg.evaluate(()=>document.querySelector('.dlg .dbtns button').click()); await pg.waitForTimeout(300);
+  // Basti scannt die Gruppe
+  await asUser(B);
+  await pg.evaluate(async(t)=>{
+    await qrLoad('js/vendor/qrcode.js','qrcode'); const q=qrcode(0,'M');q.addData(t);q.make();
+    const c=document.createElement('canvas');c.width=c.height=480;const x=c.getContext('2d');
+    const img=new Image();await new Promise(r=>{img.onload=r;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(q.createSvgTag({cellSize:8,margin:4}))});
+    setInterval(()=>{x.fillStyle='#777';x.fillRect(0,0,480,480);x.drawImage(img,90,90,300,300)},50);
+    navigator.mediaDevices.getUserMedia=async()=>c.captureStream(15);
+  },gtxt);
+  await pg.evaluate(()=>{GR.sub='groups';GR.open=null;GR.list=null;go('groups')}); await pg.waitForTimeout(800);
+  await pg.click('#grJoin'); await pg.waitForTimeout(400);
+  ok(await pg.$('.dlg .kpscan'),'Gruppen-Beitritt hat „Code scannen“');
+  await pg.click('.dlg .kpscan'); await pg.waitForTimeout(2500);
+  ok(/Dieser Gruppe beitreten/.test(await pg.evaluate(()=>{const d=document.querySelector('.dlg');return d?d.textContent:''})),'Nach Scan: Rückfrage wie beim Eintippen');
+  await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(900);
+  ok(await pg.evaluate(([b])=>__fake.DB.group_members.some(m=>m.player_id===b),[B]),'Basti ist in der Gruppe');
+  // Lobby-Scanner lehnt Gruppen-Code ab
+  ok(await pg.evaluate(t=>qrParse(t,'lobby')===null&&qrParse(t,'group')!==null,gtxt),'Lobby-Scanner ignoriert Gruppen-QR');
+  // Link ?group= (System-Kamera)
+  await asUser(C);
+  await pg.goto('http://127.0.0.1:8153/?group='+gcode,{waitUntil:'networkidle'}); await pg.waitForTimeout(1800);
+  ok(/Dieser Gruppe beitreten/.test(await pg.evaluate(()=>{const d=document.querySelector('.dlg');return d?d.textContent:''})),'Link ?group: Beitritts-Rückfrage erscheint');
+  ok(!/group=/.test(await pg.evaluate(()=>location.href)),'Adresse aufgeräumt');
+
   ok(await pg.evaluate(()=>qrParse('123456')==='123456'&&qrParse('https://x/?join=654321')==='654321'&&qrParse('1234567')===null&&qrParse('hallo')===null),'qrParse');
   ok(errs.length===0,'Keine JS-Fehler '+errs.join('|'));
   await br.close(); srv.close(); console.log(fails?fails+' FEHLER':'ALLES GRÜN'); process.exit(fails?1:0);

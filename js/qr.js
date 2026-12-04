@@ -1,5 +1,6 @@
 'use strict';
-/* ---------- QR-Code für den Lobby-Code (v3.45) ----------
+/* ---------- QR-Code für Lobby- und Gruppen-Code (v3.45) ----------
+   kind 'lobby' (6 Ziffern, Link ?join=) oder 'group' (8 Zeichen, Link ?group=).
    Zeigen: kleines Symbol in der Lobby-Karte, antippen → großer QR-Code im Dialog (stört sonst nicht).
    Scannen: im Beitritts-Dialog „Code scannen“ → Kamera im App-Fenster (bleibt angemeldet, anders als die
    System-Kamera, die auf iOS in Safari öffnet). Das Kamerabild bleibt auf dem Gerät.
@@ -15,31 +16,40 @@ function qrLoad(src, glob){
     s.onerror = ()=>no(new Error('Laden fehlgeschlagen')); document.head.appendChild(s);
   });
 }
-function qrJoinUrl(code){ return location.origin + location.pathname.replace(/index\.html$/, '') + '?join=' + code }
-/* Code aus gescanntem Text: Link mit join=…, sonst genau sechs Ziffern */
-function qrParse(t){
-  t = String(t || '').trim();
-  const m = t.match(/[?&]join=(\d{6})(?!\d)/); if(m) return m[1];
-  return /^\d{6}$/.test(t) ? t : null;
+const QR_K = {
+  lobby:{p:'join', re:/^\d{6}$/, url:/[?&]join=(\d{6})(?!\d)/, what:'Lobby-Code', title:'Zum Beitreten scannen',
+         how:'In der KickerApp: Spiel › „Einem Spiel beitreten“ › <b>Code scannen</b>.'},
+  group:{p:'group', re:/^[A-Za-z0-9]{8}$/, url:/[?&]group=([A-Za-z0-9]{8})(?![A-Za-z0-9])/, what:'Gruppen-Code', title:'Gruppe – zum Beitreten scannen',
+         how:'In der KickerApp: Gruppen › „Mit Code beitreten“ › <b>Code scannen</b>.'}
+};
+function qrJoinUrl(code, kind){ return location.origin + location.pathname.replace(/index\.html$/, '') + '?' + QR_K[kind || 'lobby'].p + '=' + code }
+/* Code aus gescanntem Text: App-Link mit join=/group=, sonst der nackte Code */
+function qrParse(t, kind){
+  const k = QR_K[kind || 'lobby']; t = String(t || '').trim();
+  const m = t.match(k.url); if(m) return m[1];
+  t = t.replace(/[\s-]/g, '');
+  return k.re.test(t) ? t : null;
 }
 const QR_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" class="ic"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z" fill="none" stroke="currentColor" stroke-width="2"/>'
   + '<path d="M14 14h2v2h-2zM18 14h2v2h-2zM16 16h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z" fill="currentColor"/></svg>';
-function qrBtn(code){ return '<button class="qrbtn" data-qr="' + esc(code) + '" aria-label="Code als QR-Code zeigen">' + QR_ICON + '</button>' }
+function qrBtn(code, kind){ return '<button class="qrbtn" data-qr="' + esc(code) + '" data-qrk="' + (kind || 'lobby') + '" aria-label="Code als QR-Code zeigen">' + QR_ICON + '</button>' }
 
-async function qrShow(code){
+async function qrShow(code, kind, label){
+  const k = QR_K[kind || 'lobby'];
   let svg;
   try{
     const q = (await qrLoad('js/vendor/qrcode.js', 'qrcode'))(0, 'M');
-    q.addData(qrJoinUrl(code)); q.make();
+    q.addData(qrJoinUrl(code, kind)); q.make();
     svg = q.createSvgTag({cellSize:8, margin:4, scalable:true});
   }catch(e){ toast('QR-Code konnte nicht erzeugt werden'); return }
-  info('Zum Beitreten scannen', '<div class="qrbig">' + svg + '</div><div class="qrcode-num">' + esc(code) + '</div>'
-    + '<p class="dmsg">In der KickerApp: Spiel › „Einem Spiel beitreten“ › <b>Code scannen</b>. Ohne App geht auch die Handy-Kamera.</p>');
+  info(k.title, '<div class="qrbig">' + svg + '</div><div class="qrcode-num' + (kind === 'group' ? ' grp' : '') + '">' + esc(label || code) + '</div>'
+    + '<p class="dmsg">' + k.how + ' Ohne App geht auch die Handy-Kamera.</p>');
 }
-document.addEventListener('click', e=>{ const b = e.target.closest('[data-qr]'); if(b){ e.preventDefault(); qrShow(b.dataset.qr) } });
+document.addEventListener('click', e=>{ const b = e.target.closest('[data-qr]'); if(b){ e.preventDefault(); qrShow(b.dataset.qr, b.dataset.qrk, b.dataset.qrl) } });
 
-/* Kamera öffnen und auf einen Lobby-Code warten. → Promise<Code|null> */
-async function qrScan(){
+/* Kamera öffnen und auf einen Code warten. → Promise<Code|null> */
+async function qrScan(kind){
+  kind = kind || 'lobby';
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ toast('Kamera hier nicht verfügbar – bitte eintippen'); return null }
   let jsQR;
   try{ jsQR = await qrLoad('js/vendor/jsqr.js', 'jsQR') }catch(e){ toast('Scanner konnte nicht geladen werden'); return null }
@@ -50,7 +60,7 @@ async function qrScan(){
     const o = document.createElement('div');
     o.className = 'qrscan'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Code scannen');
     o.innerHTML = '<video playsinline muted autoplay></video><div class="qrframe"></div>'
-      + '<p class="qrtip">QR-Code vom Host-Handy in den Rahmen halten</p><button class="big" id="qrCancel">Abbrechen</button>';
+      + '<p class="qrtip">' + (kind === 'group' ? 'QR-Code der Gruppe' : 'QR-Code vom Host-Handy') + ' in den Rahmen halten</p><button class="big" id="qrCancel">Abbrechen</button>';
     document.body.appendChild(o);
     const v = o.querySelector('video'), c = document.createElement('canvas'), cx = c.getContext('2d', {willReadFrequently:true});
     let done = false, last = 0;
@@ -66,9 +76,9 @@ async function qrScan(){
         cx.drawImage(v, 0, 0, c.width, c.height);
         const r = jsQR(cx.getImageData(0, 0, c.width, c.height).data, c.width, c.height, {inversionAttempts:'attemptBoth'});
         if(r){
-          const code = qrParse(r.data);
+          const code = qrParse(r.data, kind);
           if(code){ try{ navigator.vibrate && navigator.vibrate(30) }catch(e){} return end(code) }
-          o.querySelector('.qrtip').textContent = 'Das ist kein Lobby-Code';
+          o.querySelector('.qrtip').textContent = 'Das ist kein ' + QR_K[kind].what;
         }
       }
       requestAnimationFrame(tick);
@@ -80,10 +90,11 @@ async function qrScan(){
 /* Link mit ?join=CODE: Adresse aufräumen, Code merken, sobald möglich beitreten (nach Anmeldung/Nickname) */
 (function(){
   try{
-    const u = new URL(location.href), c = u.searchParams.get('join');
+    const u = new URL(location.href), c = u.searchParams.get('join'), g = u.searchParams.get('group');
     if(c && /^\d{6}$/.test(c)) sessionStorage.setItem('kt_join', c);
-    if(u.searchParams.has('join')){ u.searchParams.delete('join'); history.replaceState(null, '', u.pathname + (u.search || '') + u.hash) }
+    if(g && /^[A-Za-z0-9]{8}$/.test(g)) sessionStorage.setItem('kt_group', g);
+    if(u.searchParams.has('join') || u.searchParams.has('group')){ u.searchParams.delete('join'); u.searchParams.delete('group'); history.replaceState(null, '', u.pathname + (u.search || '') + u.hash) }
   }catch(e){}
 })();
-function qrPending(){ try{ return sessionStorage.getItem('kt_join') }catch(e){ return null } }
-function qrPendingClear(){ try{ sessionStorage.removeItem('kt_join') }catch(e){} }
+function qrPending(kind){ try{ return sessionStorage.getItem(kind === 'group' ? 'kt_group' : 'kt_join') }catch(e){ return null } }
+function qrPendingClear(kind){ try{ sessionStorage.removeItem(kind === 'group' ? 'kt_group' : 'kt_join') }catch(e){} }

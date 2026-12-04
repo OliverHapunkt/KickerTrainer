@@ -749,3 +749,6 @@ button.big small{display:block;font-size:13px;font-weight:400;opacity:.75;margin
 .qrframe{position:relative;width:min(68vw,300px);aspect-ratio:1;border:3px solid var(--acc);border-radius:20px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}
 .qrtip{position:relative;color:#fff;font-weight:600;margin:20px 0;text-align:center}
 .qrscan .big{position:relative;max-width:320px}
+.grchead{display:flex;align-items:center;justify-content:space-between}
+.grchead .qrbtn{margin:-6px -4px -6px 0}
+.qrcode-num.grp{color:var(--text);font-size:26px}
