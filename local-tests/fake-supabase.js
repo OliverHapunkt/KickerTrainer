@@ -3,6 +3,8 @@
    aus record_goal/undo_goal. KEIN Supabase – die Serverlogik selbst ist mit
    SQL-Tests geprüft (supabase/local-tests). */
 (function(){
+  // v3.47: Ältere Tests prüfen das direkte Spiel über das alte Formular. Neue Startseite nur mit __newstart.
+  try{ Object.defineProperty(window, '__ktClassic', {configurable:true, get(){ try{ return !localStorage.getItem('__newstart') }catch(e){ return true } }}) }catch(e){}
   // Schlüssel = echte Tabellennamen, sonst gehen Abfragen ins Leere
   const EMPTY = {players:[], matches:[], match_players:[], match_sets:[], goals:[], match_confirmations:[],
                  ratings:[], team_ratings:[], rating_history:[], groups:[], group_members:[], teams:[]};
@@ -448,7 +450,7 @@
         created_at:new Date().toISOString(),rev:1,win_by:1,win_by_scope:'decider',goal_cap:null,draw_at:null};
       applyRules(m,a.p_rules);
       lobLeaveOthers(me.id, null);
-      const lob={id:uid(),host_id:me.id,code:m.join_code,state:'open',created_at:new Date().toISOString()};
+      const lob={id:uid(),host_id:me.id,code:m.join_code,state:'open',created_at:new Date().toISOString(),group_id:a.p_group_id||null};
       DB.lobbies.push(lob); DB.lobby_members.push({lobby_id:lob.id,player_id:me.id,left_at:null,banned:false,joined_at:Date.now()});
       m.lobby_id=lob.id;
       DB.matches.push(m);
@@ -499,7 +501,7 @@
         DB.match_players.filter(y=>y.match_id===x.id).forEach(y=>{ if(!DB.lobby_members.some(z=>z.lobby_id===lob.id&&z.player_id===y.player_id)) lobJoin(lob.id,y.player_id) }));
       lobSettle(lob);
       const cur = lobCurrent(lob.id);
-      return res({id:lob.id, host:lob.host_id, rot:lob.rot||'same', balance:lob.balance!==false, host_plays:lob.host_plays!==false,
+      return res({id:lob.id, host:lob.host_id, rot:lob.rot||'same', balance:lob.balance!==false, host_plays:lob.host_plays!==false, group:lob.group_id||null, group_name:lob.group_id?((DB.groups.find(g=>g.id===lob.group_id)||{}).name||null):null,
         claim: lob.claim_by ? {by:lob.claim_by, nickname:(DB.players.find(p=>p.id===lob.claim_by)||{}).nickname, left:Math.max(0,Math.round(60-(Date.now()-lob.claim_at)/1000))} : null, open:lob.state==='open', code:lob.state==='open'?lob.code:null, current:cur?cur.id:null,
         members: DB.lobby_members.filter(x=>x.lobby_id===lob.id&&!x.banned).map(x=>{ const p=DB.players.find(y=>y.id===x.player_id)||{};
           return {player_id:x.player_id, nickname:p.nickname, kind:p.kind, present:!x.left_at} }),
@@ -524,6 +526,14 @@
       if(a.p_rot!=null) lob.rot=a.p_rot; if(a.p_balance!=null) lob.balance=a.p_balance; if(a.p_host_plays!=null) lob.host_plays=a.p_host_plays;
       if(lob.host_plays===false){ const cur=lobCurrent(lob.id); if(cur && cur.state==='lobby') DB.match_players=DB.match_players.filter(x=>!(x.match_id===cur.id&&x.player_id===lob.host_id)) }
       persist(); return res({rot:lob.rot||'same', balance:lob.balance!==false, host_plays:lob.host_plays!==false});
+    },
+    lobby_set_group: a => {
+      const me = DB.players.find(p=>p.user_id===UID()), lob = DB.lobbies.find(l=>l.id===a.p_lobby);
+      if(!lob || !me) return res(null,{message:'Lobby nicht gefunden',code:'P0001'});
+      if(lob.host_id!==me.id) return res(null,{message:'Das entscheidet der Host',code:'42501'});
+      if(a.p_group && !DB.group_members.some(x=>x.group_id===a.p_group&&x.player_id===me.id)) return res(null,{message:'Du bist in dieser Gruppe nicht Mitglied',code:'42501'});
+      lob.group_id=a.p_group||null; DB.matches.filter(x=>x.lobby_id===lob.id&&x.state==='lobby').forEach(x=>x.group_id=lob.group_id);
+      persist(); return res({group:lob.group_id});
     },
     lobby_suggest: a => {
       const me = DB.players.find(p=>p.user_id===UID()), m = DB.matches.find(x=>x.id===a.p_match);

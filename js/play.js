@@ -16,7 +16,8 @@
  */
 
 const LS_PLAY = 'kt2_play';
-const PL0 = () => ({uid:null, me:null, guests:[], cfg:{mode:'double',detail:'full',gps:5,stw:2,invite:false,cat:'ranked',winBy:1,scope:'decider',cap:null,draw:false},
+const PL0 = () => ({uid:null, me:null, guests:[], cfg:window.__ktClassic ? {mode:'double',detail:'full',gps:5,stw:2,invite:false,cat:'ranked',winBy:1,scope:'decider',cap:null,draw:false}   // alte Tests
+                            : {mode:'single',detail:'full',gps:5,stw:1,invite:false,cat:'casual',winBy:2,scope:'decider',cap:8,draw:false},   // v3.47: Standard für neue Nutzer
                     presets:[],
                     lineup:[null,null,null,null], queue:[]});
 let PL = Object.assign(PL0(), load(LS_PLAY, {}));
@@ -238,8 +239,33 @@ function renderPlayHome(){
     return;
   }
 
-  const c = PL.cfg, ready = pLineupReady();
-  let h = '<div class="card qcard"><div class="qhead"><h2>Neues Spiel</h2>'
+  // v3.47: Mit Netz nur „Spiel starten“ (= Lobby) und „Spiel beitreten“. Einstellungen macht der Host in der Lobby,
+  // die App merkt sich die zuletzt benutzten. Ohne Netz bleibt das direkte Spiel nur mit Gästen (unten).
+  // window.__ktClassic: nur die Browsertests (fake-supabase.js) – sie prüfen das direkte Spiel über das alte Formular
+  const offline = navigator.onLine === false;
+  if(!offline && !window.__ktClassic){
+    el.innerHTML = '<div class="card qcard"><div class="qhead"><h2>Spielen</h2>'
+      + '<button class="link" id="pNick2">' + esc(PL.me.nickname) + '</button></div>'
+      + '<button class="big primary" id="pLobby">Spiel starten</button>'
+      + '<p class="hint">Öffnet eine Lobby. Mitspieler kommen per Code oder QR dazu, freie Plätze besetzt du mit Gästen. '
+      + 'Modus und Regeln stellst du in der Lobby ein – zuletzt: <b>' + esc(pCfgShort()) + '</b>.</p>'
+      + '<button class="big" id="pJoinBtn">Spiel beitreten</button>'
+      + '</div><div id="pOff"></div><div id="pTodo"></div><div id="pRunning"></div><div id="pRecent"></div>' + pStepHint();
+    $('#pNick2').onclick = async ()=>{ if(await pSetNickname()) renderPlayHome() };
+    $('#pLobby').onclick = pOpenLobbyNew;
+    $('#pJoinBtn').onclick = ()=>pJoin();
+    if(typeof qrPending === 'function' && qrPending()){ const jc = qrPending(); qrPendingClear(); setTimeout(()=>pJoin(jc), 50) }
+    offRenderCard(); offUpload();
+    if(GR.list === null && !GR.loading && !GR.tried){ GR.loading = true; GR.tried = true; grLoadList().then(()=>{ GR.loading = false }) }
+    pLoadTodo(); pLoadRunning(); pLoadRecent();
+    if(!pMeLoaded){ pMeLoaded = true; pLoadMe().then(()=>pLoadGuests()).then(()=>renderPlayHome()).catch(()=>{}) }
+    return;
+  }
+
+  const c = PL.cfg; if(offline) c.invite = false;   // ohne Netz: nur Gäste
+  const ready = pLineupReady();
+  let h = (offline ? '<div class="card"><p class="lead" style="margin:0">📴 <b>Ohne Netz</b> – Spiel nur mit Gästen. Es wird hochgeladen, sobald wieder Verbindung besteht.</p></div>' : '')
+    + '<div class="card qcard"><div class="qhead"><h2>Neues Spiel</h2>'
     + '<button class="link" id="pNick2">' + esc(PL.me.nickname) + '</button></div>';
   h += rlPresetBar();
   h += '<div class="sub"><label>Modus ' + tipBtn('pMode') + '</label><div class="chips sc" id="pcMode"></div></div>';
@@ -259,8 +285,9 @@ function renderPlayHome(){
        + '<p class="hint" id="pcGroupHint"></p></div>';
   h += '<div class="sub"><label>Tisch</label><button type="button" class="tblline" id="pTbl">Tisch: <b>'
      + esc(tblLabel(tblCur().t, tblCur().n)) + '</b> <span aria-hidden="true">›</span></button></div>';
-  h += '<div class="sub"><label>Mitspieler ' + tipBtn('pJoin') + '</label><div class="chips sc" id="pcInvite"></div>'
-     + '<p class="hint" id="pcInviteHint"></p></div>';
+  if(!offline)
+    h += '<div class="sub"><label>Mitspieler ' + tipBtn('pJoin') + '</label><div class="chips sc" id="pcInvite"></div>'
+       + '<p class="hint" id="pcInviteHint"></p></div>';
   if(!c.invite)
     h += '<div class="sub"><label>Aufstellung ' + tipBtn('pLineup') + '</label><div class="lineup" id="pLineup"></div></div>';
   if(c.invite) h += '<button class="big primary" id="pLobby">Lobby öffnen</button>';
@@ -297,11 +324,13 @@ function renderPlayHome(){
     v=>{ c.cat=v; savePL() }, renderPlayHome);
   $('#pcCatHint').textContent = c.cat === 'casual'
     ? 'Zählt nur für deine Bilanz, nicht für Wertungen.' : 'Zählt für die Wertung und für deine Bilanz.';
-  chips($('#pcInvite'), [{v:false,t:'Nur Gäste'},{v:true,t:'Per Code einladen'}], v=>!!c.invite===v,
-    v=>{ c.invite=v; savePL() }, renderPlayHome);
-  $('#pcInviteHint').textContent = c.invite
-    ? 'Die App zeigt einen Code. Wer ihn eingibt, spielt mit eigenem Konto mit. Freie Plätze kannst du mit Gästen auffüllen.'
-    : 'Du trägst alle Mitspieler selbst ein, das Spiel beginnt sofort.';
+  if($('#pcInvite')){
+    chips($('#pcInvite'), [{v:false,t:'Nur Gäste'},{v:true,t:'Per Code einladen'}], v=>!!c.invite===v,
+      v=>{ c.invite=v; savePL() }, renderPlayHome);
+    $('#pcInviteHint').textContent = c.invite
+      ? 'Die App zeigt einen Code. Wer ihn eingibt, spielt mit eigenem Konto mit. Freie Plätze kannst du mit Gästen auffüllen.'
+      : 'Du trägst alle Mitspieler selbst ein, das Spiel beginnt sofort.';
+  }
   if($('#pcGroup')){
     chips($('#pcGroup'), [{v:null,t:'Keine'}].concat(PL.groups.map(g=>({v:g.id,t:g.name}))), v=>pGroupId()===v,
       v=>{ c.group = v; PL.groupGuests = []; savePL(); grLoadGuestsFor(v).then(()=>{ if(curScreen()==='play') renderPlayHome() }) },
@@ -868,7 +897,8 @@ $('#mInfo').onclick = ()=>info('Zählen',
   + '<p class="dmsg">Ohne Netz zählt die App weiter und holt das Speichern später nach. Die Kopfzeile sagt, wenn etwas aussteht.</p>'
   + '<p class="dmsg"><b>Offline-Spiel</b>: Ohne Netz kannst du auch neue Spiele mit Gästen anlegen, beliebig viele. Sie liegen auf dem Gerät und werden hochgeladen, sobald wieder Netz da ist. Regeln ändern und Mitspieler per Code einladen gehen erst online.</p>');
 
-window.addEventListener('online', ()=>{ pFlush(); offUpload() });
+window.addEventListener('online', ()=>{ pFlush(); offUpload(); if(curScreen() === 'play' && !L) renderPlayHome() });
+window.addEventListener('offline', ()=>{ if(curScreen() === 'play' && !L) renderPlayHome() });
 
 /* ---------- Lobby: Mitspieler per Code ----------
    Ein Bildschirm für beide Seiten. Der Host ordnet zu und startet, die anderen
@@ -1275,6 +1305,9 @@ function renderLobby(){
     + (lob ? (host && L.state === 'lobby'
         ? '<button type="button" class="tblline" id="lobRot">Nächstes Spiel: <b>' + esc(pRotText(lob)) + '</b> <span aria-hidden="true">›</span></button>'
         : kv('Nächstes Spiel', esc(pRotText(lob)))) : '')
+    + (lob && host && L.state === 'lobby' && ((PL.groups || []).length || lob.group)
+        ? '<button type="button" class="tblline" id="lobGroup">Gruppe: <b>' + esc(lob.group_name || 'keine') + '</b> <span aria-hidden="true">›</span></button>'
+        : lob && lob.group_name ? kv('Gruppe', esc(lob.group_name)) : '')
     + (host && L.state === 'lobby' ? '<button class="big" id="lobRules">Einstellungen ändern</button>' : '');
   for(const t of [1,2]){
     const ps = L.players.filter(p=>p.team===t);
@@ -1386,6 +1419,7 @@ function renderLobby(){
   on('lobGoNext', ()=>{ const n = L.next; pLobbyStop(); L = null; pOpenLobby(n) });
   on('lobRules', pEditRulesLobby);
   on('lobRot', pLobRot);
+  on('lobGroup', pLobGroup);
   on('lobSuggest', ()=>pLobSuggest());
   on('lobCount', ()=>pMineOpen(L.id));
   on('lobAbort', ()=>pEndRequest(L.id, 'cancel', L));
@@ -1409,8 +1443,34 @@ async function pEditRulesLobby(){
       if(r.error) throw r.error;
       if(tb.t){ S.tbl = {t:tb.t, n:tb.n || ''}; saveS(); if(typeof tblRefresh === 'function') tblRefresh() }   // nächstes Spiel/Training: derselbe Tisch
     }
+    // Zuletzt benutzt: das nächste „Spiel starten“ beginnt mit diesen Einstellungen
+    const c = PL.cfg;
+    if(ch.p_mode) c.mode = ch.p_mode; if(ch.p_category) c.cat = ch.p_category;
+    c.detail = ch.p_detail; c.gps = ch.p_gps; c.stw = ch.p_stw;
+    c.winBy = ch.p_win_by; c.scope = ch.p_scope; c.cap = ch.p_cap; c.draw = ch.p_draw_at != null;
+    savePL();
     await pLobbyLoad(L.id); renderLobby(); toast('Geändert');
   }catch(e){ toast(errText(e, 'Nicht geändert')) }
+}
+
+/* Gruppe der Lobby (v3.47): früher beim Anlegen gewählt, jetzt in der Lobby */
+async function pLobGroup(){
+  const lob = L && L.lobby; if(!lob) return;
+  const list = [{id:null, name:'Keine Gruppe'}].concat(PL.groups || []);
+  let sel = lob.group || null;
+  const v = await dlg('<h3 class="dtitle">Gruppe</h3><p class="dmsg">Mit Gruppe erscheinen die Spiele dort, und ihre Gäste stehen zur Auswahl.</p>'
+    + '<div class="rotopts">' + list.map(g=>'<button type="button" class="rotopt' + ((g.id || null) === sel ? ' on' : '') + '" data-g="' + (g.id || '') + '"><b>' + esc(g.name) + '</b></button>').join('') + '</div>',
+    [{t:'Übernehmen', v:true, cls:'primary'}, {t:'Abbrechen', v:null, cancel:true}],
+    o=>o.querySelectorAll('[data-g]').forEach(b=>b.onclick = ()=>{ sel = b.dataset.g || null; o.querySelectorAll('[data-g]').forEach(x=>x.classList.toggle('on', x === b)) }));
+  if(!v) return;
+  try{
+    const {sb} = await pSb();
+    const r = await sb.rpc('lobby_set_group', {p_lobby:lob.id, p_group:sel});
+    if(r.error) throw r.error;
+    PL.cfg.group = sel; PL.groupGuests = null; savePL();
+    if(sel) grLoadGuestsFor(sel).catch(()=>{});
+    await pLobbyLoad(L.id); renderLobby(); toast('Gespeichert');
+  }catch(e){ toast(errText(e, 'Nicht gespeichert')) }
 }
 
 $('#lobBody').addEventListener('click', async e=>{
@@ -2284,4 +2344,10 @@ async function pLobSuggest(quiet){
     if(r.error) throw r.error;
     await pLobbyLoad(L.id); renderLobby(); toast(quiet ? 'Gespeichert · neu aufgestellt' : 'Neu aufgestellt');
   }catch(e){ toast(errText(e, 'Kein Vorschlag möglich')) }
+}
+/* Kurzform der zuletzt benutzten Einstellungen („Einzel · bis 5 · +2 · locker“) */
+function pCfgShort(){
+  const c = PL.cfg;
+  return (c.mode === 'double' ? 'Doppel' : 'Einzel') + ' · ' + rlShort(c.gps, c.stw, rlFromCfg(c)).replace(/^Bis/, 'bis')
+    + ' · ' + (c.cat === 'casual' ? 'locker' : 'Wertung');
 }

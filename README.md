@@ -491,6 +491,15 @@ Mikrofon und Bewegungssensoren funktionieren nur über HTTPS oder `localhost`.
 - **jsDelivr entfernt**: `supabase-js` 2.118.0 liegt unter `js/vendor` (MIT, Lizenz beiliegend, byte-identisch zur bisherigen CDN-Datei)
 - Tests: neu `legal-gate`, `99_test_legal.sql`; `rechtliches` angepasst; `konto-code-browser` repariert (war seit v3.39 veraltet)
 
+## v3.47.0 (04.12.2026) – „Spiel starten“
+- **Reiter Spiel vereinfacht** (Entscheidung Oliver): nur noch **„Spiel starten“** (öffnet sofort eine Lobby) und **„Spiel beitreten“** (Code oder Scan); darunter wie bisher offene Bestätigungen, laufende und letzte Spiele. Das Formular (Modus, Erfassung, Sätze, Regeln, Art, Gruppe, Tisch, Aufstellung) entfällt online.
+- **Einstellungen in der Lobby** („Einstellungen ändern“, Tisch, Ablauf) und neu **Gruppe** (`lobby_set_group`, Zeile „Gruppe: …“ für den Host).
+- **Zuletzt benutzt:** Änderungen in der Lobby werden gemerkt; die Startseite zeigt sie („zuletzt: Doppel · bis 5 · …“). Erster Start: Einzel, bis 5, ein Satz, +2 (max 8), locker, keine Gruppe, Tisch wie eingestellt.
+- **Ohne Netz:** das bisherige Formular, nur mit Gästen (wird später hochgeladen); bei Wechsel online/offline zeichnet sich die Seite neu.
+- Hilfe („?“) im Reiter Spiel angepasst.
+- Server: Migration `20261204180000_spiel_starten.sql` (`lobby_set_group()`, `lobby_view` mit `group`/`group_name`). SQL in `99_test_rotation.sql` (jetzt 64).
+- Tests: neue Suite `spiel-starten.test.js`; ältere Browsertests laufen über einen Test-Schalter (`window.__ktClassic` in `fake-supabase.js`) weiter mit dem alten Formular und den alten Standardwerten.
+
 ## v3.46.0 (04.12.2026) – Ablauf im Lobby-Abend
 - **„Nächstes Spiel“** in der Lobby (Host, Knopf in der Aufstellungs-Karte): **Bank zuerst** (Standard; wer wartet, spielt; dann wer heute am wenigsten gespielt hat), **Gewinner bleibt** (Sieger bleiben, Herausforderer von der Bank; nach 3 Siegen in Folge auf die Bank), **Gleiche Aufstellung** (bisheriges Verhalten).
 - **Teams nach Elo ausgleichen** (Doppel): die vier Ausgewählten so verteilt, dass die Doppel-Elo-Summen möglichst gleich sind (ohne Wertung/Gäste 1000).

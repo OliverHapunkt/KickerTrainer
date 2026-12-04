@@ -178,3 +178,13 @@ select gtxt('B (Gegenteam von A, aber jedes Konto im Spiel zählt) stimmt zu →
 select gnum('Spiel 2 weg', 'super', $$select count(*) from matches where id = m2()$$, 0);
 -- Lobby ohne Lobby (Folgespiel aus Einzelspiel) bleibt bei gleicher Aufstellung
 select gtxt('Neue Lobby aus Einzelspiel: Ablauf „gleich“', 'super', $$select 'same'$$, 'same');
+-- v3.47: Gruppe der Lobby
+select gtst('Gruppe anlegen (Host)', '00000000-0000-4000-8000-0000000000f0', $$insert into tv select 'g', (public.create_group('Stammtisch')).id::text$$, 'ok');
+select gtst('Gruppe anlegen (Ali, Host nicht Mitglied)', '00000000-0000-4000-8000-0000000000f1', $$insert into tv select 'g2', (public.create_group('Fremd')).id::text$$, 'ok');
+select gtst('Host setzt eigene Gruppe', '00000000-0000-4000-8000-0000000000f0', $$select public.lobby_set_group(lob(), (select v::uuid from tv where k='g'))$$, 'ok');
+select gtxt('… Lobby und offenes Spiel tragen sie', 'super', $$select ((select group_id from lobbies where id = lob()) = (select v::uuid from tv where k='g') and (select group_id from matches where id = cur()) = (select v::uuid from tv where k='g'))::text$$, 'true');
+select gtxt('lobby_view nennt sie', '00000000-0000-4000-8000-0000000000f1', $$select public.lobby_view(lob())->>'group_name'$$, 'Stammtisch');
+select gtst('Fremde Gruppe nicht', '00000000-0000-4000-8000-0000000000f0', $$select public.lobby_set_group(lob(), (select v::uuid from tv where k='g2'))$$, 'err');
+select gtst('Nur Host', '00000000-0000-4000-8000-0000000000f1', $$select public.lobby_set_group(lob(), null)$$, 'err');
+select gtst('Keine Gruppe', '00000000-0000-4000-8000-0000000000f0', $$select public.lobby_set_group(lob(), null)$$, 'ok');
+select gtxt('… entfernt', 'super', $$select coalesce((select group_id::text from lobbies where id = lob()), 'null')$$, 'null');
