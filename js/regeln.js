@@ -152,8 +152,8 @@ async function rlEditDialog(m){
     let h = '';
     if(lobby) h += '<div class="sub"><label>Modus</label><div class="chips sc" data-f="mode"></div></div>'
       + '<div class="sub"><label>Art</label><div class="chips sc" data-f="cat"></div></div>';
-    h += '<div class="sub"><label>Erfassung</label><div class="chips sc" data-f="detail"></div></div>'
-      + '<div class="sub"><label>Satz bis … Tore</label><div data-f="gps"></div></div>'
+    if(!m.noDetail) h += '<div class="sub"><label>Erfassung</label><div class="chips sc" data-f="detail"></div></div>';
+    h += '<div class="sub"><label>Satz bis … Tore</label><div data-f="gps"></div></div>'
       + '<div class="sub"><label>Spiel bis … Gewinnsätze</label><div class="chips sc" data-f="stw"></div></div>'
       + '<div data-f="rules"></div>'
       + (tb ? '<div class="sub tblsub"><label>Tisch</label><select class="tblsel" data-f="tbl">'
@@ -166,7 +166,7 @@ async function rlEditDialog(m){
       chips(f('mode'), [{v:'single',t:'Einzel'},{v:'double',t:'Doppel'}], v=>c.mode===v, v=>{ c.mode = v }, re);
       chips(f('cat'), [{v:'ranked',t:'Wertung'},{v:'casual',t:'Locker'}], v=>c.cat===v, v=>{ c.cat = v }, re);
     }
-    chips(f('detail'), [{v:'simple',t:'Einfach'},{v:'full',t:'Erweitert'}], v=>c.detail===v, v=>{ c.detail = v }, re);
+    if(!m.noDetail) chips(f('detail'), [{v:'simple',t:'Einfach'},{v:'full',t:'Erweitert'}], v=>c.detail===v, v=>{ c.detail = v }, re);
     slider(f('gps'), {min:3, max:15, step:1, value:c.gps, fmt:n=>n + ' Tore', onInput:v=>{ c.gps = v }, after:re});
     chips(f('stw'), [1,2,3].map(n=>({v:n, t:n === 1 ? 'Nur ein Satz' : n + ' Sätze'})), v=>c.stw===v, v=>{ c.stw = v }, re);
     rlFields(f('rules'), c, re);

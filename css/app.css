@@ -790,3 +790,21 @@ button.big small{display:block;font-size:13px;font-weight:400;opacity:.75;margin
 .bbbars i{flex:1;background:var(--acc);border-radius:2px 2px 0 0;min-height:2px;opacity:.85}
 .bbaxis{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-bottom:8px}
 #betrieb .kv small{color:var(--mute);margin-left:4px}
+
+/* Ergebnis eintragen (v3.49) */
+.plink2{display:block;margin:10px auto 0;font-size:15px}
+.mresult{display:block;margin:8px auto 0;font-size:14px;color:var(--mute)}
+.ergsheet .sub{margin-top:12px}.ergsheet .sub>label{display:block;font-size:13px;color:var(--mute);margin-bottom:6px}
+.ergteams{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;text-align:center;font-size:17px}.ergteams span{color:var(--mute);font-size:14px}
+.ergrow,.ergslot{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit;font-size:16px;text-align:left}
+.ergrow i,.ergslot i{font-style:normal;color:var(--mute)}
+.ergslots{display:flex;flex-direction:column;gap:6px}.ergslot.empty{color:var(--mute)}.ergslot:disabled{opacity:1}
+.ergset{margin-bottom:8px}.ergset small{display:block;color:var(--mute);font-size:12px;margin-bottom:4px}
+.ergpair{display:flex;align-items:center;justify-content:center;gap:8px}.ergpair>b{font-size:24px;color:var(--mute)}
+.ergstep{display:flex;align-items:center;gap:4px}
+.ergb{width:44px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:24px;font-weight:700}
+.ergstep input{width:56px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);text-align:center;font-size:24px;font-weight:700;-moz-appearance:textfield}
+.ergstep input::-webkit-outer-spin-button,.ergstep input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.ergres{margin:6px 0 0;font-size:14px;color:var(--mute);text-align:center}.ergres.ok{color:var(--acc);font-weight:600;font-size:16px}
+.ergh{margin:10px 0 0;font-size:13px}
+.ergsheet .dbtns .big:disabled{opacity:.4}

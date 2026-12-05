@@ -1,0 +1,61 @@
+/* Browsertest: Ergebnis eintragen – solo gegen Gast, Stand je Satz, Turnier, Bilanz-Filter, Link im Zählbildschirm. */
+const {chromium}=require('playwright');
+const http=require('http'),fs=require('fs'),path=require('path');
+const ROOT=path.resolve(__dirname,'..'), HERE=__dirname;
+const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css'};
+const srv=http.createServer((rq,rs)=>{let p=rq.url.split('?')[0];if(p==='/')p='/index.html';
+  const base=p==='/fake-supabase.js'?HERE:ROOT;
+  try{const b=fs.readFileSync(path.join(base,p));rs.writeHead(200,{'Content-Type':MIME[path.extname(p)]||'application/octet-stream'});rs.end(b)}catch(e){rs.writeHead(404);rs.end()}
+});
+const ME='11111111-0000-4000-8000-000000000001', G='22222222-0000-4000-8000-000000000002';
+let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails++};
+(async()=>{
+  await new Promise(r=>srv.listen(8154,'127.0.0.1',r));
+  const br=await chromium.launch();
+  const ctx=await br.newContext({viewport:{width:390,height:844}});
+  await ctx.addInitScript({path:HERE+'/fake-supabase.js'});
+  const pg=await ctx.newPage(); const errs=[];
+  pg.on('pageerror',e=>errs.push('pageerror: '+e.message));
+  pg.on('console',m=>{if(m.type()==='error')errs.push('console: '+m.text())});
+  await pg.addInitScript(u=>{try{
+    localStorage.setItem('sb-ihbyurdtfjwhpladpmwz-auth-token', JSON.stringify({user:{id:u}}));
+    localStorage.setItem('__fakeuid', u); localStorage.setItem('__newstart','1');
+    localStorage.setItem('kt2_settings', JSON.stringify({onb:true, pwa:true, mode:'play', play:{mode:'single',gps:5,stw:2}}));
+  }catch(e){}}, ME);
+  await pg.goto('http://127.0.0.1:8154/',{waitUntil:'networkidle'}); await pg.waitForTimeout(600);
+  await pg.evaluate(([a,g])=>{__fake.DB.players.push({id:a,user_id:a,nickname:'Ich',kind:'account'},{id:g,user_id:null,nickname:'Gastmann',kind:'guest',owner_id:a})},[ME,G]);
+  await pg.evaluate(()=>go('play')); await pg.waitForTimeout(1200);
+  ok(await pg.isVisible('#pResult'),'Link „Ergebnis nachtragen“ auf der Spielen-Seite');
+  await pg.evaluate(()=>{ if(typeof PL!=='undefined'){ PL.guests = [{id:'22222222-0000-4000-8000-000000000002',nickname:'Gastmann',kind:'guest'}]; PL.cfg.stw = 2; PL.cfg.winBy = 1; PL.cfg.cap = null; PL.me = PL.me || {id:'11111111-0000-4000-8000-000000000001',nickname:'Ich',kind:'account'} } });
+  await pg.click('#pResult'); await pg.waitForTimeout(300);
+  ok(await pg.isVisible('.ergov'),'Formular offen');
+  ok(await pg.isDisabled('#ergOk'),'Speichern gesperrt ohne Gegner und Ergebnis');
+  await pg.click('[data-pick="2:0"]'); await pg.waitForTimeout(200);
+  await pg.click('.pickrow'); await pg.waitForTimeout(200);
+  ok(/Gastmann/.test(await pg.textContent('.ergov')),'Gast gewählt');
+  const set=(i,k,n)=>pg.fill(`input[data-set="${i}"][data-side="${k}"]`,String(n));
+  await set(0,0,5); await set(0,1,3); await pg.waitForTimeout(100);
+  ok(/Satz 2/.test(await pg.textContent('.ergov')),'Nach entschiedenem Satz erscheint Satz 2');
+  ok(await pg.isDisabled('#ergOk'),'Noch nicht fertig (Gewinnsätze 2)');
+  await set(1,0,2); await set(1,1,5); await pg.waitForTimeout(100); await set(2,0,5); await set(2,1,4); await pg.waitForTimeout(100);
+  ok(/Endstand 2 : 1 Sätze/.test(await pg.textContent('.ergov')),'Endstand 2 : 1');
+  ok(!(await pg.isDisabled('#ergOk')),'Speichern frei');
+  await pg.fill('#ergEvent','Betriebssport-Cup');
+  await pg.fill('#ergDate','2020-01-01');
+  await pg.evaluate(()=>{const o=__fake.RPC||null});
+  await pg.click('#ergOk'); await pg.waitForTimeout(150);
+  const rr=await pg.evaluate(()=>__fake.recordResult);
+  ok(rr && rr.p_sets.length===3 && rr.p_sets[0][0]===5 && rr.p_event==='Betriebssport-Cup','record_result mit 3 Sätzen und Turnier');
+  ok(rr && rr.p_category==='casual' && rr.p_players.length===2,'Gast ⇒ locker, 2 Spieler');
+  const m=await pg.evaluate(()=>__fake.DB.matches.find(x=>x.result_only));
+  ok(m && m.state==='finished' || m && m.state==='confirmed','Spiel gespeichert und beendet: '+(m&&m.state));
+  ok(await pg.isVisible('.dlg'),'„Noch eins?“-Dialog');
+  await pg.evaluate(()=>{ const b=[...document.querySelectorAll('.dlg button')].find(x=>/Fertig/.test(x.textContent)); b&&b.click() }); await pg.waitForTimeout(200);
+  // Bilanz-Filter
+  await pg.evaluate(()=>go('rank')); await pg.waitForTimeout(1200);
+  await pg.evaluate(()=>{BZ.fOpen=true; renderBilanz()}); await pg.waitForTimeout(300);
+  ok(await pg.isVisible('#bzEvent'),'Bilanz: Turnier-Filter sichtbar');
+  ok(/Betriebssport-Cup/.test(await pg.textContent('#bzEvent')),'Turnier als Chip');
+  ok(errs.length===0,'Keine Fehler: '+errs.join(' | '));
+  await br.close(); srv.close(); console.log(fails?fails+' FEHLER':'ALLE BESTANDEN'); process.exit(fails?1:0);
+})();

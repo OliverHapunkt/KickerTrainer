@@ -33,7 +33,7 @@ function bzNorm(m){
   return {id:m.id, at:Date.parse(m.at), mode:m.mode, detail:m.detail, cat:m.category || 'ranked', tbl:m.table || null, tn:m.table_name || '',
     state:m.state, host:!!m.host, win:!draw && sw > sl, draw, sw, sl, gf, ga, sets:m.sets, team:T,
     me:meId, partner:mine.find(p=>p.id !== meId) || null, opps, goals:m.goals || [],
-    elo:m.elo == null ? null : m.elo, dur:m.dur > 0 ? m.dur : 0};
+    event:m.event || '', resultOnly:!!m.result_only, elo:m.elo == null ? null : m.elo, dur:m.dur > 0 ? m.dur : 0};
 }
 
 /* Rohliste → aufbereitete, gefilterte Liste. f = {range, mode, cat}, now = Zeitpunkt. */
@@ -43,7 +43,8 @@ function bzPrep(raw, f, now){
   return (raw || []).map(bzNorm)
     .filter(m=>m && m.state !== 'disputed' && m.at >= from
       && (!f || f.mode === 'all' || !f.mode || m.mode === f.mode)
-      && (!f || f.cat === 'all' || !f.cat || m.cat === f.cat))
+      && (!f || f.cat === 'all' || !f.cat || m.cat === f.cat)
+      && (!f || !f.event || f.event === 'all' || m.event === f.event))
     .sort((a,b)=>a.at - b.at);                               // älteste zuerst, für Serien
 }
 
@@ -189,7 +190,7 @@ function bzEloGames(history, kind){
 
 /* ---------- Darstellung ---------- */
 const LS_BZ = 'kt2_bilanz';
-const BZ = {f:{range:'all', mode:'all', cat:'all'}, tab:'me', more:40, eloKind:'single', opp:null, view:null, lbKind:'single', lb:null, el:null, raw:null, err:null, loading:false};
+const BZ = {f:{range:'all', mode:'all', cat:'all', event:'all'}, tab:'me', more:40, eloKind:'single', opp:null, view:null, lbKind:'single', lb:null, el:null, raw:null, err:null, loading:false};
 (function(){ const x = load(LS_BZ, null); if(x && x.f) BZ.f = Object.assign(BZ.f, x.f) })();
 function bzSaveF(){ const x = load(LS_BZ, {}); x.f = BZ.f; save(LS_BZ, x) }
 
@@ -236,17 +237,21 @@ function bzFilterText(){
   t.push({'all':'Gesamte Zeit', '365':'12 Monate', '90':'3 Monate', '30':'30 Tage'}[f.range] || 'Gesamte Zeit');
   if(f.mode !== 'all') t.push(f.mode === 'single' ? 'Einzel' : 'Doppel');
   if(f.cat !== 'all') t.push(f.cat === 'ranked' ? 'Wertung' : 'Locker');
+  if(f.event && f.event !== 'all') t.push(f.event);
   return t.join(' · ');
 }
 function bzFilters(){
-  const act = BZ.f.range !== 'all' || BZ.f.mode !== 'all' || BZ.f.cat !== 'all';
+  const act = BZ.f.range !== 'all' || BZ.f.mode !== 'all' || BZ.f.cat !== 'all' || (BZ.f.event && BZ.f.event !== 'all');
   return '<button class="bzfbtn' + (act ? ' act' : '') + '" id="bzFBtn" aria-expanded="' + !!BZ.fOpen + '">'
     + '<span>Filter</span><b>' + esc(bzFilterText()) + '</b><i>' + (BZ.fOpen ? '▴' : '▾') + '</i></button>'
     + (BZ.fOpen ? '<div class="filters">'
     + '<div class="chips sc" id="bzRange"></div>'
     + '<div class="chips sc" id="bzMode"></div>'
-    + '<div class="chips sc" id="bzCat"></div></div>' : '');
+    + '<div class="chips sc" id="bzCat"></div>'
+    + (bzEvents().length ? '<div class="chips scroll" id="bzEvent"></div>' : '') + '</div>' : '');
 }
+/* Turniere/Anlässe aus den eigenen Spielen (nur wenn es welche gibt) */
+function bzEvents(){ return Array.from(new Set((BZ.raw || []).map(m=>m && m.event).filter(Boolean))).sort() }
 function bzWireFilters(){
   const fb = $('#bzFBtn'); if(fb) fb.onclick = ()=>{ BZ.fOpen = !BZ.fOpen; renderBilanz() };
   if(!$('#bzRange')) return;
@@ -257,6 +262,8 @@ function bzWireFilters(){
     v=>BZ.f.mode===v, v=>{ BZ.f.mode=v }, re);
   chips($('#bzCat'), [{v:'all',t:'Alle'},{v:'ranked',t:'Wertung'},{v:'casual',t:'Locker'}],
     v=>BZ.f.cat===v, v=>{ BZ.f.cat=v }, re);
+  if($('#bzEvent')) chips($('#bzEvent'), [{v:'all',t:'Alle Anlässe'}].concat(bzEvents().map(e=>({v:e, t:e}))),
+    v=>(BZ.f.event || 'all')===v, v=>{ BZ.f.event=v }, re);
 }
 
 /* Einstieg aus dem Tab. Zeigt sofort den Zwischenstand, holt dann frisch. */

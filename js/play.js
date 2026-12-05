@@ -250,10 +250,12 @@ function renderPlayHome(){
       + '<p class="hint">Öffnet eine Lobby. Mitspieler kommen per Code oder QR dazu, freie Plätze besetzt du mit Gästen. '
       + 'Modus und Regeln stellst du in der Lobby ein – zuletzt: <b>' + esc(pCfgShort()) + '</b>.</p>'
       + '<button class="big" id="pJoinBtn">Spiel beitreten</button>'
+      + '<button class="link plink2" id="pResult">Ergebnis nachtragen ›</button>'
       + '</div><div id="pOff"></div><div id="pTodo"></div><div id="pRunning"></div><div id="pRecent"></div>';
     $('#pNick2').onclick = async ()=>{ if(await pSetNickname()) renderPlayHome() };
     $('#pLobby').onclick = pOpenLobbyNew;
     $('#pJoinBtn').onclick = ()=>pJoin();
+    $('#pResult').onclick = ()=>ergSolo();
     if(typeof qrPending === 'function' && qrPending()){ const jc = qrPending(); qrPendingClear(); setTimeout(()=>pJoin(jc), 50) }
     offRenderCard(); offUpload();
     if(GR.list === null && !GR.loading && !GR.tried){ GR.loading = true; GR.tried = true; grLoadList().then(()=>{ GR.loading = false }) }
@@ -560,6 +562,9 @@ function renderMatch(){
   $('#mOwn').classList.toggle('on', !!P.own);
   $('#mOwn').classList.toggle('hidden', P.detail !== 'full' || done);
   $('#mEnd').textContent = done ? 'Auswertung' : 'Ende';
+  // Noch nichts gezählt? Dann kann der Host stattdessen das Endergebnis eintragen (v3.49)
+  const emp = !done && !P.off && PL.me && P.host === PL.me.id && navigator.onLine !== false && !s.score1 && !s.score2 && !s.sets1 && !s.sets2 && !pQueued();
+  const rb = $('#mResult'); if(rb) rb.classList.toggle('hidden', !emp);
 }
 
 /* Lokale Vorhersage – dieselben Regeln wie record_goal auf dem Server.
@@ -855,6 +860,7 @@ function pSwap(team){
     .then(r=>{ if(r.error) throw r.error }).catch(()=>toast('Tausch noch nicht gespeichert'));
 }
 $('#mUndo').onclick = ()=>pUndo();
+$('#mResult').onclick = ()=>ergLive();
 async function pEditRulesMatch(){
   if(!P || P.st.match_done) return;
   if(P.off){ info('Offline-Spiel', '<p class="dmsg">Die Regeln eines Offline-Spiels lassen sich nicht ändern. '
@@ -949,7 +955,7 @@ async function pJoin(pre){
 async function pLobbyLoad(id){
   const {sb} = await pSb();
   const [m, mp] = await Promise.all([
-    sb.from('matches').select('id,host_id,mode,detail,goals_per_set,sets_to_win,state,join_code,rev,finished_at,started_at,category,tbl,tbl_name,played_ms,run_since,win_by,win_by_scope,goal_cap,draw_at,end_req,end_req_by,end_req_at,lobby_id').eq('id', id).single(),
+    sb.from('matches').select('id,host_id,mode,detail,goals_per_set,sets_to_win,state,join_code,rev,finished_at,started_at,category,tbl,tbl_name,played_ms,run_since,win_by,win_by_scope,goal_cap,draw_at,end_req,end_req_by,end_req_at,lobby_id,result_only,event').eq('id', id).single(),
     sb.from('match_players').select('player_id,team,position,is_host,device').eq('match_id', id)]);
   if(m.error) throw pGone(m.error); if(mp.error) throw mp.error;
   const ids = mp.data.map(x=>x.player_id);
@@ -961,7 +967,7 @@ async function pLobbyLoad(id){
   L = {id, host:m.data.host_id, mode:m.data.mode, detail:m.data.detail,
        gps:m.data.goals_per_set, stw:m.data.sets_to_win, state:m.data.state,
        code:m.data.join_code, rev:m.data.rev, finished_at:m.data.finished_at, started_at:m.data.started_at, played_ms:+m.data.played_ms || 0, det:PDET.id === id, cat:m.data.category || 'ranked', tbl:m.data.tbl || null, tn:m.data.tbl_name || '',
-       rules:rlFromMatch(m.data), req:{kind:m.data.end_req, by:m.data.end_req_by, at:m.data.end_req_at},
+       resultOnly:!!m.data.result_only, event:m.data.event || '', rules:rlFromMatch(m.data), req:{kind:m.data.end_req, by:m.data.end_req_by, at:m.data.end_req_at},
        players:mp.data.map(x=>Object.assign({}, x, {
          nickname:(nm[x.player_id]||{}).nickname||'?',
          kind:(nm[x.player_id]||{}).kind, deleted_at:(nm[x.player_id]||{}).deleted_at}))};
@@ -1211,7 +1217,7 @@ function pTimeline(gs){
 /* Torverlauf je Satz: Wer, Position, Zwischenstand, Zeit seit dem ersten Tor */
 function pGoalsCard(){
   const gs = L.goals || [];
-  if(L.detail !== 'full') return '<div class="card"><h2>Torverlauf</h2><p class="lead">Nur das Ergebnis wurde erfasst, ohne Torschützen.</p></div>';
+  if(L.detail !== 'full') return '<div class="card"><h2>Torverlauf</h2><p class="lead">' + (L.resultOnly ? 'Das Ergebnis wurde direkt eingetragen, ohne Torverlauf und ohne Zeiten.' : 'Nur das Ergebnis wurde erfasst, ohne Torschützen.') + '</p></div>';
   if(!gs.length) return '';
   const t0 = Math.min(...gs.map(x=>Date.parse(x.t)));
   const nm = id=>{ const p = L.players.find(x=>x.player_id === id); return p ? p.nickname : null };
@@ -1236,7 +1242,8 @@ function pGoalsCard(){
 function pFactsCard(){
   let h = '';
   const d = pDuration();
-  if(L.finished_at) h += kv('Gespielt', fmtDate(Date.parse(L.finished_at), true));
+  if(L.finished_at) h += kv('Gespielt', fmtDate(Date.parse(L.finished_at), !L.resultOnly));
+  if(L.event) h += kv('Turnier / Anlass', esc(L.event));
   if(d) h += kv(L.played_ms > 0 ? 'Spielzeit' : 'Dauer', pMMSS(d) + ' min' + (L.played_ms > 0 ? ' <small>(ohne Pausen)</small>' : ' <small>(erstes bis letztes Tor)</small>'));
   const bz = typeof BZ !== 'undefined' && BZ.raw ? BZ.raw.find(x=>x.id === L.id) : null;
   if(bz && bz.elo != null && bz.state === 'confirmed') h += kv('Dein Elo', bzSigned(bz.elo));

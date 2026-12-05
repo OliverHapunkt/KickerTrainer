@@ -339,7 +339,7 @@
       const at = m => m.finished_at || m.started_at || m.created_at;
       const out = DB.matches.filter(m=>ids.includes(m.id) && ['finished','confirmed','disputed'].includes(m.state))
         .sort((a,b)=>at(a)<at(b)?1:-1).map(m=>({id:m.id, me:me.id, at:at(m), mode:m.mode, detail:m.detail,
-          category:m.category||'ranked', table:m.tbl||null, table_name:m.tbl_name||null, state:m.state, host:m.host_id===me.id,
+          category:m.category||'ranked', result_only:!!m.result_only, event:m.event||null, table:m.tbl||null, table_name:m.tbl_name||null, state:m.state, host:m.host_id===me.id,
           team:DB.match_players.find(x=>x.match_id===m.id&&x.player_id===me.id).team,
           players:DB.match_players.filter(x=>x.match_id===m.id).map(x=>{const p=DB.players.find(y=>y.id===x.player_id)||{};
             const r=DB.ratings.find(y=>y.player_id===x.player_id&&y.kind===(m.mode==='single'?'single':'double'));
@@ -350,6 +350,33 @@
           dur:m.played_ms>0?Math.round(m.played_ms/1000):(ts=>ts.length>=2?Math.round((Math.max(...ts)-Math.min(...ts))/1000):null)(DB.goals.filter(g=>g.match_id===m.id&&g.t).map(g=>Date.parse(g.t))),
           goals:m.detail==='full' ? DB.goals.filter(g=>g.match_id===m.id).map(g=>[g.set_no,g.team,g.scorer_id,g.scorer_position,g.own_goal]) : []}));
       return res(out);
+    },
+    // Wie enter_result/record_result: Stände Satz für Satz über record_goal einspielen, danach Tor-Zeilen weg
+    enter_result: a => {
+      const m = DB.matches.find(x=>x.id===a.p_match);
+      if(!m) return res(null,{message:'Spiel nicht gefunden',code:'P0001'});
+      window.__fake.enterResult = {sets:a.p_sets, event:a.p_event, at:a.p_at};
+      const backup = JSON.stringify(DB);
+      if(a.p_event && a.p_event.length > 40) return res(null,{message:'Die Bezeichnung ist zu lang',code:'P0001'});
+      if(DB.goals.some(g=>g.match_id===m.id)) return res(null,{message:'Es wurde schon gezählt',code:'P0001'});
+      for(const s of a.p_sets){
+        const order = s[0] >= s[1] ? [[2,s[1]],[1,s[0]]] : [[1,s[0]],[2,s[1]]];   // Verlierer zuerst, damit der Satz erst beim letzten Tor endet
+        for(const [t,n] of order) for(let i=0;i<n;i++){ const r=RPC.record_goal({p_match:m.id,p_team:t}); if(r.error){ DB=JSON.parse(backup); persist(); return res(null,{message:'Der Stand passt nicht zu den Regeln dieses Spiels',code:'P0001'}) } }
+      }
+      m.detail='simple'; m.result_only=true; m.event=a.p_event||null;
+      DB.goals = DB.goals.filter(g=>g.match_id!==m.id);
+      if(a.p_at){ m.finished_at=a.p_at; m.started_at=a.p_at }
+      if(DB.match_players.some(x=>x.match_id===m.id&&DB.players.find(p=>p.id===x.player_id).kind==='guest')) m.category='casual';
+      persist(); return res(state(m.id));
+    },
+    record_result: a => {
+      const backup = JSON.stringify(DB);
+      window.__fake.recordResult = a;
+      const c = RPC.create_match({p_id:a.p_id,p_mode:a.p_mode,p_detail:'simple',p_goals_per_set:a.p_goals_per_set,p_sets_to_win:a.p_sets_to_win,p_players:a.p_players,p_category:a.p_category,p_rules:a.p_rules});
+      if(c.error) return c;
+      const r = RPC.enter_result({p_match:a.p_id,p_sets:a.p_sets,p_event:a.p_event,p_at:a.p_at});
+      if(r.error){ DB=JSON.parse(backup); persist() }
+      return r;
     },
     create_match: a => {
       const need = a.p_mode==='single'?1:2;

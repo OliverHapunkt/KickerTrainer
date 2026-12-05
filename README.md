@@ -491,6 +491,16 @@ Mikrofon und Bewegungssensoren funktionieren nur über HTTPS oder `localhost`.
 - **jsDelivr entfernt**: `supabase-js` 2.118.0 liegt unter `js/vendor` (MIT, Lizenz beiliegend, byte-identisch zur bisherigen CDN-Datei)
 - Tests: neu `legal-gate`, `99_test_legal.sql`; `rechtliches` angepasst; `konto-code-browser` repariert (war seit v3.39 veraltet)
 
+## v3.49.0 (05.12.2026) – Ergebnis eintragen
+
+- Spiele ohne Zähler und Uhr: Stand je Satz direkt eintragen, auch nachträglich (Datum bis 1 Jahr zurück) und mit Feld „Turnier / Anlass“ (max. 40 Zeichen).
+- Zwei Wege: **Spielen › „Ergebnis nachtragen ›“** (ohne Lobby, Ich + eigene Gäste, `record_result`; mit Gästen immer „locker“, serverseitig erzwungen) und **„Stattdessen Endergebnis eintragen ›“** im Zählbildschirm des Hosts, solange nichts gezählt wurde (`enter_result`; mit Konten kann es Wertung sein, die Gegenseite bestätigt wie sonst).
+- Server spielt die Stände Tor für Tor durch `record_goal` (Regeln, Elo, Bestätigung bleiben identisch), löscht danach die künstlichen Tor-Zeilen. Spiel trägt `result_only`, kein Torverlauf, keine Zeiten (Spieldetail erklärt das).
+- Bilanz: Filter „Turnier / Anlass“, sobald es welche gibt.
+- Korrektur eines falschen Eintrags: löschen und neu eintragen (`reopen_match` gilt nur 2 h und ohne Tore sinnlos).
+- Migration `20261205120000_ergebnis_eintragen.sql`; Tests `99_test_ergebnis.sql` (42), `ergebnis.test.js`
+- Bekannt: `bilanz-browser.test.js` „Lobby nennt die Art“ schlug schon vorher fehl.
+
 ## v3.48.0 (05.12.2026) – Betrieb (nur Admin)
 
 - **Mehr › Betrieb** zeigt dem Betreiber Zahlen zur Nutzung: Registrierungen (gesamt, 7/30 Tage, Code/E-Mail, Verlauf, zuletzt neu mit Nickname), aktive Konten, Spiele (Verlauf, Einzel/Doppel, Wertung/locker, Abbruchquote, Ø Spielzeit), Lobbys, Gruppen, Teams, Training, Bindung (Anteil Konten mit 1 bzw. 3 Spielen), Zustimmungen
