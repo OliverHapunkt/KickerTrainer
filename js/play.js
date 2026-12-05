@@ -205,16 +205,48 @@ function pStepHint(){
     + 'Mit Gruppen teilst du Gäste und eine eigene Rangliste.</p>';
 }
 
+/* „Tisch Keller“, aber nicht „Tisch Tisch 1“ */
+function pTableLabel(n){ return /^tisch\b/i.test(n) ? n : 'Tisch ' + n }
+
+/* Konto anlegen auf der Spiel-Seite: Zustimmung, Nickname, Code sichern – dann geht es dort weiter, wo man war (z. B. Tisch-Scan) */
+async function pAcNew(){
+  if(!await legalGate()) return;
+  const nick = await askText('Wie sollen dich die anderen sehen?', {max:20, ok:'Konto anlegen', placeholder:'Dein Nickname',
+    hint:'3 bis 20 Zeichen. Nimm nicht deinen vollen echten Namen. Gleich bekommst du einen Code, mit dem du dich später wieder anmeldest.'});
+  if(nick === null) return;
+  if(await acSignupNick(nick)) go('play');
+}
+async function pAcHave(){
+  if(!await legalGate()) return;
+  let n = null, c = null;
+  const v = await dlg('<h3 class="dtitle">Anmelden</h3>'
+    + (typeof isStandalone === 'function' && !isStandalone()
+      ? '<div class="codewarn"><b>Du hast die KickerApp schon auf dem Handy?</b> Dann öffne sie und scanne den QR-Code dort: Spiel › „Spiel beitreten“ › Code scannen. In der App bist du schon angemeldet.</div>'
+        + '<p class="dmsg">Oder hier im Browser anmelden:</p>' : '')
+    + '<input class="dinput" id="pAcN" placeholder="Nickname" autocomplete="username" autocapitalize="off" maxlength="20">'
+    + '<input class="dinput" id="pAcC" placeholder="Code (12 Zeichen)" autocomplete="current-password" autocapitalize="characters" maxlength="16" style="margin-top:8px">',
+    [{t:'Anmelden', v:'go', cls:'primary'}, {t:'Abbrechen', v:null, cancel:true}],
+    o=>{ n = o.querySelector('#pAcN'); c = o.querySelector('#pAcC') });
+  if(v !== 'go') return;
+  if(await acLoginNick(n.value, c.value)) go('play');
+}
+
 function renderPlayHome(){
   const el = $('#playBody');
   if(!el) return;
   if(!pLoggedIn()){
-    el.innerHTML = '<div class="card"><h2>Konto nötig</h2>'
-      + '<p class="lead">Spiele gehören mehreren Personen gemeinsam – sie liegen deshalb auf dem Server und nicht nur auf diesem Gerät. '
-      + 'Dafür brauchst du ein Konto.</p>'
-      + '<p class="hint" style="margin-bottom:12px">Das Üben bleibt davon unberührt und funktioniert weiter ohne Konto.</p>'
-      + '<button class="big primary" id="pToAcct">Zur Anmeldung</button></div>' + pStepHint();
+    // Konto direkt hier anlegen bzw. anmelden – ohne Umweg über Mehr › Profil (v3.53)
+    const scanned = typeof qrPending === 'function' && (qrPending('table') || qrPending());
+    el.innerHTML = '<div class="card"><h2>Mitspielen</h2>'
+      + '<p class="lead">' + (scanned ? 'Fast geschafft: Zum Mitspielen brauchst du ein Konto. ' : 'Gespielte Spiele landen bei allen Mitspielern in der Bilanz. Dafür brauchst du ein Konto. ')
+      + 'Du brauchst nur einen Nickname, keine E-Mail.</p>'
+      + '<button class="big primary" id="pAcNew">Ich bin neu</button>'
+      + '<button class="big" id="pAcHave" style="margin-top:8px">Ich habe schon ein Konto</button>'
+      + '<button class="link plink2" id="pToAcct">Mit E-Mail anmelden ›</button>'
+      + '<p class="hint" style="margin-top:12px">Das Üben funktioniert auch ohne Konto.</p></div>' + pStepHint();
     $('#pToAcct').onclick = ()=>{ AC_BACK = 'play'; go('settings'); setView('profil') };
+    $('#pAcNew').onclick = ()=>pAcNew();
+    $('#pAcHave').onclick = ()=>pAcHave();
     return;
   }
   // Konto gewechselt? Dann gehört der gemerkte Stand nicht hierher – sonst stünde
@@ -249,15 +281,16 @@ function renderPlayHome(){
       + '<button class="big primary" id="pLobby">Spiel starten</button>'
       + '<p class="hint">Öffnet eine Lobby. Mitspieler kommen per Code oder QR dazu, freie Plätze besetzt du mit Gästen. '
       + 'Modus und Regeln stellst du in der Lobby ein – zuletzt: <b>' + esc(pCfgShort()) + '</b>.</p>'
-      + '<button class="big" id="pJoinBtn">Spiel beitreten</button>'
+      + '<button class="big" id="pJoinBtn">Spiel beitreten<small>per Code oder QR-Code</small></button>'
       + '<button class="link plink2" id="pResult">Ergebnis nachtragen ›</button>'
       + '</div><div id="pOff"></div><div id="pTodo"></div><div id="pRunning"></div><div id="pRecent"></div>';
     $('#pNick2').onclick = async ()=>{ if(await pSetNickname()) renderPlayHome() };
     $('#pLobby').onclick = pOpenLobbyNew;
     $('#pJoinBtn').onclick = ()=>pJoin();
     $('#pResult').onclick = ()=>ergSolo();
-    if(typeof qrPending === 'function' && qrPending()){ const jc = qrPending(); qrPendingClear(); setTimeout(()=>pJoin(jc), 50) }
-    if(typeof qrPending === 'function' && qrPending('table')){ const tc = qrPending('table'); qrPendingClear('table'); setTimeout(()=>pTableEnter(tc), 50) }
+    // Gescannten Code erst nach dem Laden des Profils einlösen – sonst überschreibt das Nachladen die frisch geöffnete Lobby (v3.53)
+    if(pMeLoaded && typeof qrPending === 'function' && qrPending()){ const jc = qrPending(); qrPendingClear(); setTimeout(()=>pJoin(jc), 50) }
+    if(pMeLoaded && typeof qrPending === 'function' && qrPending('table')){ const tc = qrPending('table'); qrPendingClear('table'); setTimeout(()=>pTableEnter(tc), 50) }
     offRenderCard(); offUpload();
     if(GR.list === null && !GR.loading && !GR.tried){ GR.loading = true; GR.tried = true; grLoadList().then(()=>{ GR.loading = false }) }
     pLoadTodo(); pLoadRunning(); pLoadRecent();
@@ -816,8 +849,8 @@ async function pSummary(){
     + '<div class="sumfoot">' + foot + '</div>';
   $('#msummary').classList.remove('hidden');
   const dn = $('#msumDone');
-  if(dn) dn.onclick = ()=>{ $('#msummary').classList.add('hidden'); pClose() };
-  if(canNext) $('#msumNext').onclick = ()=>pNext(P.id);
+  if(dn) dn.onclick = ()=>{ $('#msummary').classList.add('hidden'); pClose(); pwaAfterGame() };
+  if(canNext) $('#msumNext').onclick = ()=>{ pNext(P.id); pwaAfterGame() };
   const fx = $('#msumFix');
   if(fx) fx.onclick = P.off ? ()=>{ $('#msummary').classList.add('hidden'); offUndo() } : pReopen;
 }
@@ -1295,8 +1328,12 @@ function renderLobby(){
 
   const lob = L.lobby, lhost = pLobHost();
   if(L.state === 'lobby' && lob){
-    if(lob.code) h += '<div class="card codecard"><h2>Lobby-Code' + qrBtn(lob.code) + '</h2><div class="code">' + esc(lob.code) + '</div>'
-      + '<p class="hint">Mitspieler tippen auf „Spiel beitreten“ und geben den Code ein – oder scannen ihn (Symbol oben rechts). Gilt den ganzen Abend.</p>'
+    // Am Tisch kommen die anderen über den Aufkleber; der Code ist dann nur der Ausweichweg (v3.53)
+    if(lob.code) h += '<div class="card codecard"><h2>' + (lob.table_name ? 'Mitspieler dazuholen' : 'Lobby-Code') + qrBtn(lob.code) + '</h2>'
+      + (lob.table_name ? '<p class="lead">Die anderen scannen einfach den QR-Code am Tisch „' + esc(lob.table_name) + '“ und sind dabei.</p>'
+          + '<p class="hint">Klappt das nicht, geht es auch mit diesem Code unter „Spiel beitreten“:</p><div class="code">' + esc(lob.code) + '</div>'
+        : '<div class="code">' + esc(lob.code) + '</div>'
+          + '<p class="hint">Mitspieler tippen auf „Spiel beitreten“ und geben den Code ein – oder scannen ihn (Symbol oben rechts). Gilt den ganzen Abend.</p>')
       + (lhost ? '<button class="link lnew" id="lobNewCode">Neuen Code erzeugen</button>' : '') + '</div>';
     if(!host) h += pMyTeam()
       ? '<div class="card"><h2>Du bist dabei</h2><p class="lead">Der Host stellt die Teams zusammen und startet.</p></div>'
@@ -1335,7 +1372,7 @@ function renderLobby(){
   h += '<div class="card"><h2>Aufstellung</h2>';
   if(lob && L.state === 'lobby'){
     const sum = (L.mode === 'single' ? 'Einzel' : 'Doppel') + ' · ' + pRuleShort(L.gps, L.stw, L.rules) + ' · ' + (L.cat === 'casual' ? 'locker' : 'Wertung')
-      + (lob.group_name ? ' · ' + lob.group_name : '') + (lob.table_name ? ' · Tisch ' + lob.table_name : '');
+      + (lob.group_name ? ' · ' + lob.group_name : '') + (lob.table_name ? ' · ' + pTableLabel(lob.table_name) : '');
     h += host
       ? '<button type="button" class="lsum" id="lobSet"><span>⚙</span><b>' + esc(sum) + '</b><small>' + esc(pRotText(lob)) + (L.tbl ? ' · ' + esc(tblLabel(L.tbl, L.tn)) : '') + '</small><i>›</i></button>'
       : '<p class="lsum ro"><b>' + esc(sum) + '</b><small>' + (L.cat === 'casual' ? 'zählt nicht für Wertungen' : 'zählt für die Wertung') + ' · ' + esc(pRotText(lob)) + '</small></p>';

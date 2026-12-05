@@ -68,17 +68,19 @@ async function tqOpen(t, gid){
   const busy = t.status && t.status.state !== 'free';
   const btns = (busy ? [{t:'Zuschauen', v:'watch', cls:'primary'}, {t:'Tischbuch', v:'book'}] : [{t:'Tischbuch', v:'book', cls:'primary'}])
     .concat([{t:'QR zum Drucken öffnen', v:'print'}]);
-  if(t.manage) btns.push({t:'Bearbeiten', v:'edit'}, {t:t.locked ? 'Entsperren' : 'Sperren', v:'lock'}, {t:'Code erneuern', v:'code'}, {t:'Löschen', v:'del', cls:'dangerbtn'});
+  if(t.manage) btns.push({t:'Hausregeln', v:'house'}, {t:'Bearbeiten', v:'edit'}, {t:t.locked ? 'Entsperren' : 'Sperren', v:'lock'}, {t:'Code erneuern', v:'code'}, {t:'Löschen', v:'del', cls:'dangerbtn'});
   btns.push({t:'Schließen', v:null, cancel:true});
   const v = await dlg('<h3 class="dtitle">' + esc(t.name) + '</h3>'
     + '<p class="dmsg"><span class="tqdot ' + st.cls + '"></span>' + (t.locked ? 'gesperrt – Scannen öffnet keine Lobby' : esc(st.t)) + '</p>'
     + (t.model ? '<p class="dmsg">' + esc(tblLabel(t.model, t.model_name)) + '</p>' : '')
+    + (t.house ? '<p class="dmsg"><b>Hausregeln:</b> ' + esc(tqHouseText(t.house)) + '</p>' : '')
     + (svg ? '<div class="qrbig">' + svg + '</div>' : '') + '<div class="qrcode-num grp">' + esc(t.code) + '</div>'
     + '<p class="dmsg">Scannen öffnet die Lobby an diesem Tisch oder tritt ihr bei. In der App: Spiel › „Spiel beitreten“ › Code scannen, oder mit der Handy-Kamera.</p>', btns);
   if(v === 'print') return tqPrint(t);
   if(v === 'book') return tqBook(t, gid);
   if(v === 'watch') return tqWatch(t);
   if(v === 'edit') return tqEdit(t, gid);
+  if(v === 'house') return tqHouse(t, gid);
   if(v === 'lock') return tqSave(t, gid, {locked:!t.locked}, t.locked ? 'Tisch entsperrt' : 'Tisch gesperrt');
   if(v === 'code'){
     if(await ask('Der alte QR-Code funktioniert danach nicht mehr. Den Aufkleber musst du neu drucken.', {title:'Code erneuern?', ok:'Erneuern'}))
@@ -174,6 +176,35 @@ async function tqBook(t, gid){
       + b.last.map(x=>'<div class="mrow"><div><b>' + team(x.team1) + '</b> gegen <b>' + team(x.team2) + '</b><small>' + esc(fmtDate(Date.parse(x.at))) + '</small></div><span><b>' + x.w1 + ':' + x.w2 + '</b></span></div>').join('');
   }
   await dlg(h, [{t:'Schließen', v:null, cancel:true, cls:'primary'}]);
+}
+
+/* ---------- Hausregeln (v3.53) ----------
+   Jede Lobby, die per Scan an diesem Tisch entsteht, startet mit diesen Regeln. Der Host kann sie in der Lobby noch ändern. */
+function tqHouseText(h){
+  return (h.mode === 'double' ? 'Doppel' : 'Einzel') + ' · ' + rlShort(h.gps, h.stw, h.rules || {}) + ' · ' + (h.cat === 'casual' ? 'locker' : 'Wertung');
+}
+async function tqHouse(t, gid){
+  if(t.house){
+    const w = await dlg('<h3 class="dtitle">Hausregeln</h3><p class="dmsg">' + esc(tqHouseText(t.house)) + '</p>'
+      + '<p class="dmsg">Jede neue Lobby an diesem Tisch startet damit. Der Host kann sie in der Lobby noch ändern.</p>',
+      [{t:'Ändern', v:'edit', cls:'primary'}, {t:'Entfernen', v:'del'}, {t:'Abbrechen', v:null, cancel:true}]);
+    if(w === 'del') return tqHouseSave(t, gid, null, 'Hausregeln entfernt');
+    if(w !== 'edit') return;
+  }
+  const h = t.house || {mode:PL.cfg.mode, detail:'simple', gps:PL.cfg.gps, stw:PL.cfg.stw, cat:PL.cfg.cat, rules:rlFromCfg(PL.cfg)};
+  const ch = await rlEditDialog({mode:h.mode, detail:h.detail || 'simple', gps:h.gps, stw:h.stw, cat:h.cat, rules:h.rules || {}, state:'lobby'});
+  if(!ch) return;
+  return tqHouseSave(t, gid, {mode:ch.p_mode, detail:ch.p_detail, gps:ch.p_gps, stw:ch.p_stw, cat:ch.p_category,
+    rules:{win_by:ch.p_win_by, scope:ch.p_scope, cap:ch.p_cap, draw_at:ch.p_draw_at}}, 'Hausregeln gespeichert');
+}
+async function tqHouseSave(t, gid, house, msg){
+  try{
+    const {sb} = await pSb();
+    const {error} = await sb.rpc('table_set_house', {p_table:t.id, p_house:house});
+    if(error) throw error;
+    toast(msg);
+  }catch(e){ toast(errText(e, 'Hausregeln nicht gespeichert')) }
+  return tqLoad(gid);
 }
 
 function tqPrint(t){

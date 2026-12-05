@@ -157,6 +157,17 @@ select gmsg('… Nicht-Mitglied darf nicht zuschauen', :c, $$select public.table
 update public.matches set state = 'finished', finished_at = now() where id = '55550000-0000-4000-8000-000000000002';
 select gtxt('… danach: letztes Spiel als beendet', :a, $$select public.table_watch(tid())->>'state'$$, 'done');
 
+-- Hausregeln (v3.53)
+select gmsg('Mitglied darf keine Hausregeln setzen', :c, $$select public.table_set_house(tid(), '{"mode":"double","gps":7,"stw":2,"cat":"casual","rules":{"win_by":2,"scope":"all","cap":10}}')$$, 'nicht ändern');
+select gtst('Ersteller setzt Hausregeln', :a, $$select public.table_set_house(tid(), '{"mode":"double","gps":7,"stw":2,"cat":"casual","rules":{"win_by":2,"scope":"all","cap":10}}')$$, 'ok');
+select gnum('… Probe hat keine Lobby hinterlassen', 'super', $$select count(*) from public.lobbies where host_id = 'a0000000-0000-4000-8000-0000000000aa' and state = 'open' and table_id is null and id <> '77770000-0000-4000-8000-000000000001'$$, 0);
+select gmsg('Unsinnige Hausregeln abgelehnt', :a, $$select public.table_set_house(tid(), '{"mode":"double","gps":0,"stw":2}')$$, 'gehen nicht');
+select gtxt('Hausregeln in der Tischliste', :b, $$select (public.tables_list('99990000-0000-4000-8000-000000000001'))->0->'house'->>'gps'$$, '7');
+update public.lobbies set state = 'closed', code = null where table_id = (select id from public.kicker_tables where name='Keller') and state = 'open';
+select gtxt('Scan übernimmt die Hausregeln (statt Einzel bis 5)', :c, $$select (public.table_enter(tcode(), 'single', 'simple', 5::smallint, 1::smallint, 'ranked', null))->>'created'$$, 'true');
+select gtxt('… Doppel bis 7, 2 Gewinnsätze, locker, max 10', 'super', $$select mode||' '||goals_per_set||' '||sets_to_win||' '||category||' '||goal_cap from public.matches where lobby_id = tlob() and state = 'lobby'$$, 'double 7 2 casual 10');
+select gtst('Hausregeln entfernen', :a, $$select public.table_set_house(tid(), null)$$, 'ok');
+
 -- Verwalten
 select gmsg('Mitglied kann nicht sperren', :b, $$select public.table_edit(tid(), 'Keller', '99990000-0000-4000-8000-000000000001', 'leonhart', null, true)$$, 'nicht ändern');
 select gtst('Ersteller sperrt', :a, $$select public.table_edit(tid(), 'Keller', '99990000-0000-4000-8000-000000000001', 'leonhart', null, true)$$, 'ok');

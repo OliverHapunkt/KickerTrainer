@@ -108,6 +108,8 @@ async function qrScan(kind){
     if(c && /^\d{6}$/.test(c)) sessionStorage.setItem('kt_join', c);
     if(g && /^[A-Za-z0-9]{8}$/.test(g)) sessionStorage.setItem('kt_group', g);
     if(t && /^[A-Za-z0-9]{8}$/.test(t)) sessionStorage.setItem('kt_table', t.toUpperCase());
+    // Über einen QR-Link gekommen: Installations-Hinweis und Einführung nicht jetzt (v3.53)
+    if((c && /^\d{6}$/.test(c)) || (g && /^[A-Za-z0-9]{8}$/.test(g)) || (t && /^[A-Za-z0-9]{8}$/.test(t))) sessionStorage.setItem('kt_vialink', '1');
     if(u.searchParams.has('join') || u.searchParams.has('group') || u.searchParams.has('t')){ u.searchParams.delete('join'); u.searchParams.delete('group'); u.searchParams.delete('t'); history.replaceState(null, '', u.pathname + (u.search || '') + u.hash) }
   }catch(e){}
 })();

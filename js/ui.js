@@ -151,16 +151,25 @@ function pwaHelpHtml(){
   return'<p class="dmsg">KickerApp ist eine <b>Web-App</b>: Sie läuft im Browser, ganz ohne App Store. Legst du sie auf den Home-Bildschirm, startet sie wie eine normale App im Vollbild, läuft auch offline und das Handy löscht ihre Daten nicht nach ein paar Tagen ohne Besuch.</p>'
     +order.map((k,i)=>'<div class="pwahow'+(i?'':' on')+'"><b>'+PWA_HOW[k][0]+'</b><span>'+PWA_HOW[k][1]+'</span></div>').join('')
     +'<p class="dmsg pwawarn"><b>Erst installieren, dann anmelden.</b> Auf iPhone und iPad haben Safari und die App vom Home-Bildschirm getrennte Speicher: Was du in Safari anmeldest oder trainierst, ist in der App nicht da.</p>'}
-function pwaHint(fromHelp){
+function pwaHint(fromHelp,after){
   const btns=[{t:'Verstanden',v:true,cls:'primary',primary:true}];
   if(pwaPrompt)btns.unshift({t:'Jetzt installieren',v:'install',cls:'primary'});
-  let box=null;
-  return dlg('<h3 class="dtitle">App auf den Home-Bildschirm</h3>'+pwaHelpHtml()+(fromHelp||S.pwa?'':NOMORE),btns,o=>{box=o}).then(v=>{
+  let box=null,body=pwaHelpHtml();
+  if(after)body='<p class="dmsg"><b>Das erste Spiel ist geschafft.</b> Fürs nächste Mal: Leg die App auf den Home-Bildschirm.</p>'
+    +body.replace(/<p class="dmsg pwawarn">[\s\S]*?<\/p>/,'<p class="dmsg pwawarn"><b>In der App meldest du dich einmal neu an</b> – mit deinem Nickname und dem Code, den du gesichert hast. Danach scannst du QR-Codes am besten direkt in der App: Spiel › „Spiel beitreten“.</p>');
+  return dlg('<h3 class="dtitle">App auf den Home-Bildschirm</h3>'+body+(fromHelp||S.pwa?'':NOMORE),btns,o=>{box=o}).then(v=>{
     if(!fromHelp&&nomoreOf(box)){S.pwa=true;saveS()}
     if(v==='install'&&pwaPrompt){const e=pwaPrompt;pwaPrompt=null;try{e.prompt()}catch(x){}}})}
+/* Nach dem ersten Spiel im Browser (nur wer per QR-Link kam): jetzt passt der Installations-Hinweis (v3.53) */
+function pwaAfterGame(){
+  try{if(S.pwa||isStandalone()||!viaLink()||sessionStorage.getItem('kt_pwa_after'))return;sessionStorage.setItem('kt_pwa_after','1')}catch(e){return}
+  setTimeout(()=>pwaHint(false,true),700)}
 /* Beim Start: erst der Installations-Hinweis (nur im Browser), dann die Einführung.
    Beide kommen bei jedem App-Start wieder, bis „Nicht mehr anzeigen“ angehakt wurde. */
+const viaLink=()=>{try{return sessionStorage.getItem('kt_vialink')==='1'}catch(e){return false}};
 async function maybeOnboarding(){
+  // Wer einen QR-Code gescannt hat, will spielen: kein Installieren (würde den Scan verlieren), keine Einführung (v3.53)
+  if(viaLink()){if(!S.onb){S.onb=true;if(!S.first)S.first='play';saveS()}return}
   if(!S.pwa&&!isStandalone()&&!hintShownThisStart('pwa')){await new Promise(r=>setTimeout(r,400));await pwaHint()}
   if(S.onb)return;
   if(D.shots.length){S.onb=true;saveS();return} // bestehende Nutzer: nicht mehr zeigen

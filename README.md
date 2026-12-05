@@ -491,6 +491,17 @@ Mikrofon und Bewegungssensoren funktionieren nur über HTTPS oder `localhost`.
 - **jsDelivr entfernt**: `supabase-js` 2.118.0 liegt unter `js/vendor` (MIT, Lizenz beiliegend, byte-identisch zur bisherigen CDN-Datei)
 - Tests: neu `legal-gate`, `99_test_legal.sql`; `rechtliches` angepasst; `konto-code-browser` repariert (war seit v3.39 veraltet)
 
+## v3.53.0 (05.12.2026) – Einstieg für neue Spieler, Hausregeln am Tisch
+
+- **Über einen QR-Link gekommen** (`?t=`, `?join=`, `?group=`; Merker `kt_vialink` in der Sitzung): kein Installations-Hinweis (Installieren hätte den Scan verloren, iOS trennt Browser- und App-Speicher) und keine Einführung. Der Installations-Hinweis kommt nach dem ersten Spiel, mit dem Satz, dass man sich in der App einmal mit Nickname + Code anmeldet.
+- **Spiel-Seite ohne Konto**: „Mitspielen“ mit „Ich bin neu“ (Zustimmung → Nickname → Code sichern) und „Ich habe schon ein Konto“ (im Browser zuerst der Hinweis, in der installierten App zu scannen; darunter Nickname + Code). E-Mail-Anmeldung als kleiner Link. Kein Umweg über Mehr › Profil mehr; danach geht es direkt in die Tisch-Lobby. Profil nutzt dieselben Funktionen (`acSignupNick`, `acLoginNick`).
+- Code-Fenster: große Aufforderung „Jetzt einen Screenshot machen!“, Häkchen „Screenshot gemacht bzw. Code gesichert“.
+- Fix: Gescannte Codes werden erst nach dem Laden des Profils eingelöst – vorher überschrieb das Nachladen die frisch geöffnete Lobby.
+- **Lobby am Tisch**: „Mitspieler dazuholen – die anderen scannen den QR-Code am Tisch“, der Lobby-Code nur als Ausweichweg. Kein „Tisch Tisch 1“ mehr.
+- **Hausregeln je Tisch** (`kicker_tables.house`, `table_set_house`): Ersteller/Admins legen Modus, Satzziel, Gewinnsätze, Art und Regeln fest; jede neue Lobby per Scan startet damit. Prüfung per Probe-Lobby mit Rücksprung, plus klare Grenzen (Satzziel 1–50, Gewinnsätze 1–5).
+- „Spiel beitreten“ mit Zusatz „per Code oder QR-Code“. Aufkleber (`tisch.html`): „Mit der KickerApp scannen“.
+- Migration `20261205235000_hausregeln.sql`; Tests `99_test_tisch_qr.sql` (61), `einstieg-qr.test.js` (neu), `tische.test.js`
+
 ## v3.52.1 (05.12.2026) – Kein Durchscrollen hinter Fenstern
 
 - Auf iOS scrollte bei offenem Dialog (z. B. Tisch in der Gruppe), Zuschauer-Ansicht oder Scanner die Seite dahinter mit. Jetzt wird der Hintergrund zentral fixiert, solange irgendein Fenster offen ist (`js/ui.js`, MutationObserver auf `.overlay`, `.twview`, `.qrscan`), und die Scrollposition beim Schließen wiederhergestellt. Dazu `overscroll-behavior:contain` an Fenstern.

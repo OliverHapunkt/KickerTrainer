@@ -157,10 +157,11 @@ async function showCode(code,o={}){
   const c=fmtCode(code);
   for(;;){
     const v=await dlg('<h3 class="dtitle">'+(o.first?'Dein Anmelde-Code':'Dein neuer Anmelde-Code')+'</h3>'
+      +'<div class="codeshot">Jetzt einen Screenshot machen!</div>'
       +'<div class="codewarn"><b>Jetzt sichern!</b> Du siehst diesen Code nur jetzt. Ohne Code kommst du nicht mehr in dein Konto'+(o.first?', es gibt keine E-Mail zum Zurücksetzen':'')+'. Mach einen <b>Screenshot</b>, schreib ihn ab oder speichere ihn in Notizen oder Passwörtern.</div>'
       +'<div class="codebox"><div class="cbrow"><small>Nickname</small><b class="cbnick">'+esc(o.nick||'–')+'</b></div><div class="cbrow"><small>Code</small><span class="cbcode">'+c+'</span></div></div>'
       +'<div class="codeact"><button class="big" data-cc="copy">Kopieren</button>'+(navigator.share?'<button class="big" data-cc="share">Teilen / Speichern</button>':'')+'</div>'
-      +'<label class="acchk"><input type="checkbox" class="codeok"> Ich habe den Code gesichert.</label>',
+      +'<label class="acchk"><input type="checkbox" class="codeok"> Screenshot gemacht bzw. Code gesichert.</label>',
       [{t:'Weiter',v:true,cls:'primary'}],
       x=>{const b=x.querySelector('.dbtns button');b.disabled=true;
         x.querySelector('.codeok').onchange=e=>{b.disabled=!e.target.checked};
@@ -270,27 +271,30 @@ $('#acCodeNew').onclick=async()=>{if(!await legalGate())return;acStep('cnew');se
 $('#acCodeLogin').onclick=async()=>{if(!await legalGate())return;acStep('clogin');setTimeout(()=>$('#acLNick').focus(),50)};
 $('#acCancel3').onclick=()=>acStep('out');
 $('#acCancel4').onclick=()=>acStep('out');
-$('#acCCreate').onclick=async()=>{
-  const nick=normNickC($('#acCNick').value);
-  if(nick.length<3||nick.length>20){toast('Nickname: 3 bis 20 Zeichen');return}
-  // Alter: bestätigt im Zustimmungsfenster davor (Nutzungsregeln: „mindestens 16 – oder Eltern einverstanden“)
-  const b=$('#acCCreate');b.disabled=true;
+/* Konto mit Nickname anlegen bzw. mit Nickname + Code anmelden. Ergebnis true/false; Fehler als Hinweis.
+   Genutzt im Profil und direkt auf der Spiel-Seite (v3.53). Alter: bestätigt im Zustimmungsfenster davor. */
+async function acSignupNick(raw){
+  const nick=normNickC(raw);
+  if(nick.length<3||nick.length>20){toast('Nickname: 3 bis 20 Zeichen');return false}
   try{
     const j=await codeFn({action:'signup',nick});
     await showCode(j.code,{nick,first:true});
-    $('#acCNick').value='';
-    await loginWith(j.session,nick);acReturn()
-  }catch(e){toast(codeErr(e,'Konto konnte nicht angelegt werden'))}
-  finally{b.disabled=false}};
-$('#acLGo').onclick=async()=>{
-  const nick=normNickC($('#acLNick').value),code=$('#acLCode').value;
-  if(nick.length<3||code.replace(/[^A-Za-z0-9]/g,'').length!==12){toast('Bitte Nickname und den 12-stelligen Code eintragen');return}
-  const b=$('#acLGo');b.disabled=true;
+    await loginWith(j.session,nick);return true
+  }catch(e){toast(codeErr(e,'Konto konnte nicht angelegt werden'));return false}}
+async function acLoginNick(raw,code){
+  const nick=normNickC(raw);code=String(code||'');
+  if(nick.length<3||code.replace(/[^A-Za-z0-9]/g,'').length!==12){toast('Bitte Nickname und den 12-stelligen Code eintragen');return false}
   try{
     const j=await codeFn({action:'login',nick,code});
-    $('#acLCode').value='';
-    await loginWith(j.session,nick);acReturn()
-  }catch(e){toast(codeErr(e,'Anmeldung fehlgeschlagen'))}
+    await loginWith(j.session,nick);return true
+  }catch(e){toast(codeErr(e,'Anmeldung fehlgeschlagen'));return false}}
+$('#acCCreate').onclick=async()=>{
+  const b=$('#acCCreate');b.disabled=true;
+  try{if(await acSignupNick($('#acCNick').value)){$('#acCNick').value='';acReturn()}}
+  finally{b.disabled=false}};
+$('#acLGo').onclick=async()=>{
+  const b=$('#acLGo');b.disabled=true;
+  try{if(await acLoginNick($('#acLNick').value,$('#acLCode').value)){$('#acLCode').value='';acReturn()}}
   finally{b.disabled=false}};
 /* Wer über „Konto nötig – Zur Anmeldung“ kam, landet nach dem Anmelden wieder dort (v3.47) */
 let AC_BACK=null;

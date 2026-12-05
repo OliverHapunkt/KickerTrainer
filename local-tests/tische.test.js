@@ -41,6 +41,12 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(/QR zum Drucken öffnen/.test(await pg.textContent('.dlg')) && /Code erneuern/.test(await pg.textContent('.dlg')),'Verwalten-Knöpfe für den Ersteller');
   await pg.click('.dlg .dbtns button:has-text("Schließen")'); await pg.waitForTimeout(300);
   ok(/Keller/.test(await pg.textContent('#groupsBody')) && /frei/.test(await pg.textContent('.tqrow')),'Tisch in der Liste, frei');
+  // Hausregeln setzen: Doppel
+  await pg.click('.tqrow'); await pg.waitForTimeout(500);
+  await pg.click('.dlg .dbtns button:has-text("Hausregeln")'); await pg.waitForTimeout(400);
+  await pg.click('.dlg [data-f="mode"] button:has-text("Doppel")'); await pg.waitForTimeout(150);
+  await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(600);
+  ok(await pg.evaluate(()=>__fake.house && __fake.house.mode==='double'),'Hausregeln gespeichert (Doppel)');
   const code=await pg.evaluate(()=>__fake.DB.kicker_tables[0].code);
   // Druckseite
   const pp=await ctx.newPage(); await pp.goto('http://127.0.0.1:8155/tisch.html?c='+code+'&n=Keller&m=Bonzini%20B90'); await pp.waitForTimeout(300);
@@ -51,6 +57,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.goto('http://127.0.0.1:8155/?t='+code,{waitUntil:'networkidle'}); await pg.waitForTimeout(1500);
   const lob=await pg.evaluate(()=>__fake.DB.lobbies.find(l=>l.table_id && l.state==='open'));
   ok(lob && lob.host_id===B,'Scan per Link: Lobby am Tisch, Scanner ist Host');
+  ok(await pg.evaluate(id=>(__fake.DB.matches.find(m=>m.lobby_id===id)||{}).mode, lob && lob.id)==='double','… mit den Hausregeln (Doppel)');
   ok(!/[?&]t=/.test(await pg.evaluate(()=>location.search)),'Adresse aufgeräumt');
   ok(/Tisch Keller|Am Tisch/.test(await pg.textContent('body')),'Lobby nennt den Tisch');
   // Oli scannt im Beitritts-Dialog nicht (Kamera) – direkt pTableEnter → tritt bei

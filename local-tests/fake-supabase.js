@@ -492,7 +492,7 @@
           team1:DB.match_players.filter(x=>x.match_id===run.id&&x.team===1).map(x=>nm(x.player_id)), team2:DB.match_players.filter(x=>x.match_id===run.id&&x.team===2).map(x=>nm(x.player_id))} }
         return {state:'lobby', players:DB.lobby_members.filter(x=>x.lobby_id===lob.id&&!x.left_at&&!x.banned).map(x=>nm(x.player_id))} };
       return res(DB.kicker_tables.filter(t=>a.p_group ? t.group_id===a.p_group : (!t.group_id && t.created_by===me.id))
-        .map(t=>({id:t.id, name:t.name, code:t.code, group:t.group_id||null, model:t.model||null, model_name:t.model_name||null, locked:!!t.locked,
+        .map(t=>({id:t.id, name:t.name, code:t.code, group:t.group_id||null, model:t.model||null, model_name:t.model_name||null, locked:!!t.locked, house:t.house||null,
           manage:t.created_by===me.id, mine:t.created_by===me.id, status:st(t)})));
     },
     table_create: a => {
@@ -533,6 +533,7 @@
         top:Object.entries(cnt).map(([nick,v])=>({id:nick,nick,games:v.games,wins:v.wins})).sort((a,b)=>b.wins-a.wins),
         last:gs.slice().reverse().slice(0,8)});
     },
+    table_set_house: a => { const t=(DB.kicker_tables||[]).find(x=>x.id===a.p_table); t.house=a.p_house; window.__fake.house=a.p_house; persist(); return res({id:t.id}) },
     table_delete: a => { DB.kicker_tables = (DB.kicker_tables||[]).filter(x=>x.id!==a.p_table); DB.lobbies.filter(l=>l.table_id===a.p_table&&l.state==='open').forEach(l=>l.state='closed'); persist(); return res(null) },
     table_enter: a => {
       const me = DB.players.find(p=>p.user_id===UID());
@@ -545,6 +546,7 @@
         const cur = lobCurrent(lob.id); const seated = cur ? lobPut(cur, me.id, null) : false;
         persist(); return res({lobby:lob.id, match:cur?cur.id:null, seated, created:false, table:{id:t.id, name:t.name}});
       }
+      if(t.house){ a = Object.assign({}, a, {p_mode:t.house.mode, p_detail:t.house.detail, p_goals_per_set:t.house.gps, p_sets_to_win:t.house.stw, p_category:t.house.cat, p_rules:t.house.rules}) }
       const r = RPC.create_lobby({p_mode:a.p_mode, p_detail:a.p_detail, p_goals_per_set:a.p_goals_per_set, p_sets_to_win:a.p_sets_to_win, p_group_id:null, p_category:a.p_category, p_rules:a.p_rules});
       if(r.error) return r;
       DB.lobbies.find(l=>l.id===r.data.lobby_id).table_id = t.id;

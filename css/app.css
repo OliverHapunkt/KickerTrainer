@@ -837,3 +837,6 @@ button.big small{display:block;font-size:13px;font-weight:400;opacity:.75;margin
 /* Kein Durchscrollen hinter Fenstern (v3.52.1) */
 .overlay,.sheet,.twview{overscroll-behavior:contain}
 .sheet,.twview{-webkit-overflow-scrolling:touch}
+
+/* Code sichern: Screenshot-Aufforderung (v3.53) */
+.codeshot{font-size:22px;font-weight:800;text-align:center;color:#ffd166;margin:4px 0 10px;line-height:1.25}
