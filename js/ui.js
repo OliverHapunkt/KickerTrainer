@@ -306,3 +306,29 @@ async function legalGate(must){
     if(r===false||!must)return false;
   }
 }
+
+/* ---------- Hintergrund sperren, solange ein Fenster offen ist (v3.52.1) ----------
+   iOS scrollt sonst die Seite hinter Dialog, Zuschauer-Ansicht oder Scanner mit („durch das Fenster durch“).
+   overscroll-behavior allein reicht auf iOS nicht, wenn der Inhalt des Fensters nicht selbst scrollt.
+   Deshalb wird der Körper fixiert und die Scrollposition beim Schließen wiederhergestellt. Gilt für alle Fenster zentral. */
+(function(){
+  const SEL = '.overlay:not(.hidden), .twview, .qrscan';
+  let y = null;
+  const sync = ()=>{
+    const open = !!document.querySelector(SEL), b = document.body;
+    if(open && y === null){
+      y = window.scrollY || 0;
+      b.style.position = 'fixed'; b.style.top = -y + 'px'; b.style.left = '0'; b.style.right = '0'; b.style.width = '100%';
+      b.classList.add('locked');
+    } else if(!open && y !== null){
+      const k = y; y = null;
+      b.style.position = b.style.top = b.style.left = b.style.right = b.style.width = '';
+      b.classList.remove('locked');
+      window.scrollTo(0, k);
+    }
+  };
+  const mo = new MutationObserver(sync);
+  mo.observe(document.body, {childList:true});
+  document.querySelectorAll('body > .overlay').forEach(o=>mo.observe(o, {attributes:true, attributeFilter:['class']}));
+  window.scrollLockSync = sync;
+})();

@@ -491,6 +491,10 @@ Mikrofon und Bewegungssensoren funktionieren nur über HTTPS oder `localhost`.
 - **jsDelivr entfernt**: `supabase-js` 2.118.0 liegt unter `js/vendor` (MIT, Lizenz beiliegend, byte-identisch zur bisherigen CDN-Datei)
 - Tests: neu `legal-gate`, `99_test_legal.sql`; `rechtliches` angepasst; `konto-code-browser` repariert (war seit v3.39 veraltet)
 
+## v3.52.1 (05.12.2026) – Kein Durchscrollen hinter Fenstern
+
+- Auf iOS scrollte bei offenem Dialog (z. B. Tisch in der Gruppe), Zuschauer-Ansicht oder Scanner die Seite dahinter mit. Jetzt wird der Hintergrund zentral fixiert, solange irgendein Fenster offen ist (`js/ui.js`, MutationObserver auf `.overlay`, `.twview`, `.qrscan`), und die Scrollposition beim Schließen wiederhergestellt. Dazu `overscroll-behavior:contain` an Fenstern.
+
 ## v3.52.0 (05.12.2026) – Zuschauen am Tisch
 
 - Tisch antippen › **Zuschauen** (nur wenn dort eine Lobby offen ist oder gespielt wird): Vollbild nur zum Lesen mit Teams, Stand, Satz, Spielzeit und Torverlauf (neuestes oben; Schützen und Position bei „Erweitert“). Alle 4 s neu vom Server, die Uhr tickt lokal; im Hintergrund wird nicht abgefragt. Nach dem Spiel bleibt das Ergebnis stehen, bis das nächste beginnt.

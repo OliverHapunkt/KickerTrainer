@@ -833,3 +833,7 @@ button.big small{display:block;font-size:13px;font-weight:400;opacity:.75;margin
 .twsets{text-align:center;color:var(--mute);font-size:14px;margin:4px 0}
 .twgoals{margin-top:14px}
 .twmsg{text-align:center;margin-top:30px}
+
+/* Kein Durchscrollen hinter Fenstern (v3.52.1) */
+.overlay,.sheet,.twview{overscroll-behavior:contain}
+.sheet,.twview{-webkit-overflow-scrolling:touch}

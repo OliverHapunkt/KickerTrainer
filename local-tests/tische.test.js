@@ -83,6 +83,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
     __fake.persist(); TQ.rows={}; renderGroups() }); await pg.waitForTimeout(900);
   await pg.click('.tqrow'); await pg.waitForTimeout(600);
   ok(/Zuschauen/.test(await pg.textContent('.dlg .dbtns')),'Bei laufendem Spiel: Knopf „Zuschauen“');
+  ok(await pg.evaluate(()=>getComputedStyle(document.body).position==='fixed'),'Offenes Fenster sperrt den Hintergrund');
   await pg.click('.dlg .dbtns button:has-text("Zuschauen")'); await pg.waitForTimeout(900);
   const tw=await pg.textContent('.twview');
   ok(/live/.test(tw) && /1 : 0/.test(tw) && /Basti/.test(tw) && /Oli/.test(tw),'Zuschauer sieht Teams und Stand live');
@@ -94,6 +95,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.screenshot({path:'/tmp/watch.png'});
   await pg.click('#twBack'); await pg.waitForTimeout(200);
   ok(!(await pg.$('.twview')),'Zurück schließt die Ansicht');
+  ok(await pg.evaluate(()=>getComputedStyle(document.body).position!=='fixed'),'Danach ist der Hintergrund wieder frei');
   ok(errs.length===0,'Keine Fehler: '+errs.join(' | '));
   await br.close(); srv.close(); console.log(fails?fails+' FEHLER':'ALLE BESTANDEN'); process.exit(fails?1:0);
 })();
