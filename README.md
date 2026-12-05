@@ -491,6 +491,12 @@ Mikrofon und Bewegungssensoren funktionieren nur über HTTPS oder `localhost`.
 - **jsDelivr entfernt**: `supabase-js` 2.118.0 liegt unter `js/vendor` (MIT, Lizenz beiliegend, byte-identisch zur bisherigen CDN-Datei)
 - Tests: neu `legal-gate`, `99_test_legal.sql`; `rechtliches` angepasst; `konto-code-browser` repariert (war seit v3.39 veraltet)
 
+## v3.54.0 (05.12.2026) – Bierdeckel als PDF
+
+- Tisch › „QR-Code drucken“ › **Bierdeckel (PDF)**: runde Seite, 107 mm, türkiser Rand, oben „KickerApp“, QR-Code mit dem Tischnamen in der Mitte, unten „Mit der KickerApp scannen“, Weg in der App und der Code. Alternative weiterhin: A4-Aushang (`tisch.html`).
+- PDF entsteht im Gerät (`js/tischpdf.js`, eigener kleiner PDF-Schreiber, Vektoren + Standardschriften, keine Bibliothek). Fehlerkorrektur „H“, damit das Namensfeld den Code nicht stört; lesbar geprüft auch stark verkleinert. Lange Namen werden kleiner bzw. gekürzt.
+- Handy: Teilen-Menü (Drucken, In Dateien sichern); sonst Download.
+
 ## v3.53.0 (05.12.2026) – Einstieg für neue Spieler, Hausregeln am Tisch
 
 - **Über einen QR-Link gekommen** (`?t=`, `?join=`, `?group=`; Merker `kt_vialink` in der Sitzung): kein Installations-Hinweis (Installieren hätte den Scan verloren, iOS trennt Browser- und App-Speicher) und keine Einführung. Der Installations-Hinweis kommt nach dem ersten Spiel, mit dem Satz, dass man sich in der App einmal mit Nickname + Code anmeldet.

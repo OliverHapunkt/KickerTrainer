@@ -12,7 +12,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
 (async()=>{
   await new Promise(r=>srv.listen(8155,'127.0.0.1',r));
   const br=await chromium.launch();
-  const ctx=await br.newContext({viewport:{width:390,height:844}});
+  const ctx=await br.newContext({viewport:{width:390,height:844},acceptDownloads:true});
   await ctx.addInitScript({path:HERE+'/fake-supabase.js'});
   const pg=await ctx.newPage(); const errs=[];
   pg.on('pageerror',e=>errs.push('pageerror: '+e.message));
@@ -38,7 +38,14 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   const tc=await pg.evaluate(()=>__fake.tableCreate);
   ok(tc && tc.p_name==='Keller' && tc.p_group==='99990000-0000-4000-8000-000000000001' && tc.p_model==='bonzini','table_create mit Name, Gruppe, Modell');
   ok(await pg.isVisible('.dlg .qrbig svg'),'Nach dem Anlegen: QR-Dialog');
-  ok(/QR zum Drucken öffnen/.test(await pg.textContent('.dlg')) && /Code erneuern/.test(await pg.textContent('.dlg')),'Verwalten-Knöpfe für den Ersteller');
+  // Bierdeckel als PDF
+  await pg.click('.dlg .dbtns button:has-text("QR-Code drucken")'); await pg.waitForTimeout(300);
+  const dlP=pg.waitForEvent('download'); await pg.click('.dlg .dbtns button:has-text("Bierdeckel")'); const dl=await dlP;
+  ok(/^KickerApp-Tisch-Keller\.pdf$/.test(dl.suggestedFilename()),'Bierdeckel-PDF wird geladen: '+dl.suggestedFilename());
+  const pdf=await pg.evaluate(()=>window.__lastCoaster||'');
+  ok(pdf.startsWith('%PDF-1.4') && /MediaBox \[0 0 303\.31 303\.31\]/.test(pdf) && /Keller/.test(pdf),'PDF: 107 mm rund, mit Tischname');
+  await pg.click('.tqrow'); await pg.waitForTimeout(500);
+  ok(/QR-Code drucken/.test(await pg.textContent('.dlg')) && /Code erneuern/.test(await pg.textContent('.dlg')),'Verwalten-Knöpfe für den Ersteller');
   await pg.click('.dlg .dbtns button:has-text("Schließen")'); await pg.waitForTimeout(300);
   ok(/Keller/.test(await pg.textContent('#groupsBody')) && /frei/.test(await pg.textContent('.tqrow')),'Tisch in der Liste, frei');
   // Hausregeln setzen: Doppel

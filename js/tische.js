@@ -67,7 +67,7 @@ async function tqOpen(t, gid){
   const st = tqStatus(t.status), svg = await tqQr(t);
   const busy = t.status && t.status.state !== 'free';
   const btns = (busy ? [{t:'Zuschauen', v:'watch', cls:'primary'}, {t:'Tischbuch', v:'book'}] : [{t:'Tischbuch', v:'book', cls:'primary'}])
-    .concat([{t:'QR zum Drucken öffnen', v:'print'}]);
+    .concat([{t:'QR-Code drucken', v:'print'}]);
   if(t.manage) btns.push({t:'Hausregeln', v:'house'}, {t:'Bearbeiten', v:'edit'}, {t:t.locked ? 'Entsperren' : 'Sperren', v:'lock'}, {t:'Code erneuern', v:'code'}, {t:'Löschen', v:'del', cls:'dangerbtn'});
   btns.push({t:'Schließen', v:null, cancel:true});
   const v = await dlg('<h3 class="dtitle">' + esc(t.name) + '</h3>'
@@ -76,7 +76,14 @@ async function tqOpen(t, gid){
     + (t.house ? '<p class="dmsg"><b>Hausregeln:</b> ' + esc(tqHouseText(t.house)) + '</p>' : '')
     + (svg ? '<div class="qrbig">' + svg + '</div>' : '') + '<div class="qrcode-num grp">' + esc(t.code) + '</div>'
     + '<p class="dmsg">Scannen öffnet die Lobby an diesem Tisch oder tritt ihr bei. In der App: Spiel › „Spiel beitreten“ › Code scannen, oder mit der Handy-Kamera.</p>', btns);
-  if(v === 'print') return tqPrint(t);
+  if(v === 'print'){
+    const w = await dlg('<h3 class="dtitle">QR-Code drucken</h3><p class="dmsg"><b>Bierdeckel:</b> rund, 10,7 cm, als PDF – zum Aufkleben auf den Tisch oder auf einen Bierdeckel. '
+      + 'Beim Drucken „Tatsächliche Größe“ bzw. 100 % wählen.</p><p class="dmsg"><b>Aushang:</b> A4-Seite mit großem Code und kurzer Anleitung.</p>',
+      [{t:'Bierdeckel (PDF)', v:'coaster', cls:'primary'}, {t:'A4-Aushang', v:'a4'}, {t:'Abbrechen', v:null, cancel:true}]);
+    if(w === 'coaster') return tqCoaster(t);
+    if(w === 'a4') return tqPrint(t);
+    return;
+  }
   if(v === 'book') return tqBook(t, gid);
   if(v === 'watch') return tqWatch(t);
   if(v === 'edit') return tqEdit(t, gid);
