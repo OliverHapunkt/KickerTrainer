@@ -13,11 +13,40 @@ const ergMin = () => ergFmt(new Date(Date.now() - 360 * 864e5));
 /* Heute → Server nimmt „jetzt“; früherer Tag → 12 Uhr dieses Tages */
 function ergAt(day){ return !day || day === ergToday() ? null : new Date(day + 'T12:00:00').toISOString() }
 
+/* Ist ein (Teil-)Stand erlaubt? Ein Satz endet genau mit dem Tor, das ihn entscheidet:
+   steht der Stand schon vor dem letzten Tor des Siegers als beendet fest, ist er unmöglich (z. B. 5:7 bei Satz bis 5 ohne Vorsprungsregel). */
+function ergSetOk(st, w1, w2, a, b){
+  // erreichbar = es gibt eine Torfolge, bei der der Satz erst mit dem letzten Tor endet
+  const open = (x, y) => rlSetEnd(st.rules, st.gps, st.stw, w1, w2, x, y) === null;
+  const R = [];
+  for(let x = 0; x <= a; x++){ R[x] = [];
+    for(let y = 0; y <= b; y++)
+      R[x][y] = x === 0 && y === 0 ? true : ((x > 0 && R[x-1][y] && open(x-1, y)) || (y > 0 && R[x][y-1] && open(x, y-1)));
+  }
+  return !!R[a][b];
+}
+/* Größter erlaubter Wert für ein Feld (Gegenseite bleibt wie sie ist) */
+function ergMaxFor(st, i, side){
+  let w1 = 0, w2 = 0;
+  for(let k = 0; k < i; k++){
+    const e = rlSetEnd(st.rules, st.gps, st.stw, w1, w2, st.sets[k][0], st.sets[k][1]);
+    if(e === 1) w1++; else if(e === 2) w2++;
+  }
+  const o = st.sets[i][1 - side]; let v = 0;
+  while(v < ERG_MAX){
+    const a = side === 0 ? v + 1 : o, b = side === 0 ? o : v + 1;
+    if(!ergSetOk(st, w1, w2, a, b)) break; v++;
+  }
+  return v;
+}
+
 /* Satzliste aufräumen: nur bis zum ersten offenen Satz, nach Spielende nichts mehr, nach einem fertigen Satz eine neue Zeile */
 function ergNorm(st){
   let w1 = 0, w2 = 0, over = false, lastEnded = false; const out = [];
+  st.bad = -1;
   for(let i = 0; i < st.sets.length; i++){
     const a = st.sets[i][0], b = st.sets[i][1]; out.push([a, b]);
+    if(!ergSetOk(st, w1, w2, a, b)){ st.bad = i; break }
     const e = rlSetEnd(st.rules, st.gps, st.stw, w1, w2, a, b);
     lastEnded = e !== null;
     if(e === null) break;
@@ -25,7 +54,8 @@ function ergNorm(st){
     if(e === 0 || w1 >= st.stw || w2 >= st.stw){ over = true; break }
   }
   if(!out.length) out.push([0, 0]);
-  else if(!over && lastEnded) out.push([0, 0]);
+  else if(st.bad < 0 && !over && lastEnded) out.push([0, 0]);
+  if(st.bad >= 0){ over = false }
   st.sets = out; st.w1 = w1; st.w2 = w2; st.over = over;
   st.draw = over && out.some((s, i)=>i === out.length - 1 && s[0] === s[1]);
 }
@@ -35,7 +65,7 @@ function ergHtml(st){
   const row = (s, i) => {
     const stp = (side, v) => '<div class="ergstep"><button type="button" class="ergb" data-set="' + i + '" data-side="' + side + '" data-d="-1" aria-label="weniger">−</button>'
       + '<input type="number" inputmode="numeric" min="0" max="' + ERG_MAX + '" value="' + v + '" data-set="' + i + '" data-side="' + side + '" aria-label="Tore">'
-      + '<button type="button" class="ergb" data-set="' + i + '" data-side="' + side + '" data-d="1" aria-label="mehr">+</button></div>';
+      + '<button type="button" class="ergb" data-set="' + i + '" data-side="' + side + '" data-d="1" aria-label="mehr"' + (v >= ergMaxFor(st, i, side) ? ' disabled' : '') + '>+</button></div>';
     return '<div class="ergset">' + (st.stw > 1 || st.sets.length > 1 ? '<small>Satz ' + (i + 1) + '</small>' : '') + '<div class="ergpair">' + stp(0, s[0]) + '<b>:</b>' + stp(1, s[1]) + '</div></div>';
   };
   const slot = (t, k) => {
@@ -44,7 +74,9 @@ function ergHtml(st){
       + (p ? esc(p.nickname) : 'Spieler wählen') + (st.fixed || (t === 1 && k === 0) ? '' : '<i>›</i>') + '</button>';
   };
   let res;
-  if(st.over){
+  if(st.bad >= 0){
+    res = '<p class="ergres bad">Satz ' + (st.bad + 1) + ': Dieser Stand ist nach den Regeln nicht möglich. ' + esc(rlShort(st.gps, st.stw, st.rules)) + '</p>';
+  } else if(st.over){
     const w = st.draw ? 'Unentschieden' : (st.w1 > st.w2 ? nm(1) + ' gewinnt' : nm(2) + ' gewinnt');
     res = '<p class="ergres ok">' + (st.stw > 1 ? 'Endstand ' + st.w1 + ' : ' + st.w2 + ' Sätze · ' : '') + w + '</p>';
   } else {
@@ -74,7 +106,11 @@ function ergForm(st){
     const full = () => st.t1.concat(st.t2).every(Boolean);
     const draw = () => {
       ergNorm(st); body.innerHTML = ergHtml(st);
-      ok.disabled = !(st.over && full());
+      ok.disabled = !(st.over && st.bad < 0 && full());
+    };
+    const soft = () => {   // Plus-Tasten und Speichern nachziehen, ohne den Fokus zu verlieren
+      o.querySelectorAll('.ergb[data-d="1"]').forEach(b=>{ if(!st.sets[+b.dataset.set]) return; b.disabled = st.sets[+b.dataset.set][+b.dataset.side] >= ergMaxFor(st, +b.dataset.set, +b.dataset.side) });
+      ok.disabled = !(st.over && st.bad < 0 && full());
     };
     const done = v => { o.remove(); res(v) };
     const sync = () => {   // Datum und Bezeichnung sofort merken (kein Neuzeichnen beim Tippen)
@@ -91,7 +127,7 @@ function ergForm(st){
       }
       if(b.dataset.d){
         const i = +b.dataset.set, k = +b.dataset.side;
-        st.sets[i][k] = Math.max(0, Math.min(ERG_MAX, st.sets[i][k] + (+b.dataset.d)));
+        st.sets[i][k] = Math.max(0, Math.min(ergMaxFor(st, i, k), st.sets[i][k] + (+b.dataset.d)));
         return draw();
       }
       if(b.id === 'ergRules'){
@@ -115,15 +151,16 @@ function ergForm(st){
       const i = ev.target;
       if(!(i.matches && i.matches('input[data-set]'))) return;
       const n = Math.max(0, Math.min(ERG_MAX, parseInt(i.value, 10) || 0));
-      st.sets[+i.dataset.set][+i.dataset.side] = n;
-      const len = st.sets.length, ov = st.over; ergNorm(st);
-      if(st.sets.length !== len || st.over !== ov) draw(); else ok.disabled = !(st.over && full());
+      st.sets[+i.dataset.set][+i.dataset.side] = Math.min(n, ergMaxFor(st, +i.dataset.set, +i.dataset.side));
+      if(+i.value !== st.sets[+i.dataset.set][+i.dataset.side] && i.value !== '') i.value = st.sets[+i.dataset.set][+i.dataset.side];
+      const len = st.sets.length, ov = st.over, bd = st.bad; ergNorm(st);
+      if(st.sets.length !== len || st.over !== ov || st.bad !== bd) draw(); else soft();
     });
     o.addEventListener('change', ev=>{
       const i = ev.target;
       if(i.matches && i.matches('input[data-set]')){
         const n = Math.max(0, Math.min(ERG_MAX, parseInt(i.value, 10) || 0));
-        st.sets[+i.dataset.set][+i.dataset.side] = n; i.value = n; sync();   // kein Neuzeichnen: sonst verliert das nächste Feld den Fokus
+        const mx = Math.min(n, ergMaxFor(st, +i.dataset.set, +i.dataset.side)); st.sets[+i.dataset.set][+i.dataset.side] = mx; i.value = mx; sync(); ergNorm(st); if(o.querySelectorAll('.ergset').length !== st.sets.length) draw(); else soft();   // kein Neuzeichnen: sonst verliert das nächste Feld den Fokus
       } else sync();
     });
     draw();

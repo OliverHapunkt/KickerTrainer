@@ -56,6 +56,16 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.evaluate(()=>{BZ.fOpen=true; renderBilanz()}); await pg.waitForTimeout(300);
   ok(await pg.isVisible('#bzEvent'),'Bilanz: Turnier-Filter sichtbar');
   ok(/Betriebssport-Cup/.test(await pg.textContent('#bzEvent')),'Turnier als Chip');
+  // Ungültige Stände: bei Satz bis 5 ohne Vorsprungsregel geht nicht mehr als 5, und 5:7 ist unmöglich
+  await pg.evaluate(()=>go('play')); await pg.waitForTimeout(500);
+  await pg.click('#pResult'); await pg.waitForTimeout(300);
+  await pg.click('[data-pick="2:0"]'); await pg.waitForTimeout(200); await pg.click('.pickrow'); await pg.waitForTimeout(200);
+  await pg.fill('input[data-set="0"][data-side="0"]','9'); await pg.waitForTimeout(150);
+  ok(await pg.inputValue('input[data-set="0"][data-side="0"]')==='5','Eingabe 9 wird auf 5 begrenzt');
+  await pg.fill('input[data-set="0"][data-side="1"]','5'); await pg.waitForTimeout(150);
+  ok(await pg.inputValue('input[data-set="0"][data-side="1"]')==='4','Gegenseite höchstens 4');
+  ok(await pg.isDisabled('.ergb[data-set="0"][data-side="0"][data-d="1"]'),'Plus bei 5 gesperrt');
+  ok(await pg.isDisabled('#ergOk'),'Speichern gesperrt');
   ok(errs.length===0,'Keine Fehler: '+errs.join(' | '));
   await br.close(); srv.close(); console.log(fails?fails+' FEHLER':'ALLE BESTANDEN'); process.exit(fails?1:0);
 })();

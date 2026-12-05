@@ -808,3 +808,4 @@ button.big small{display:block;font-size:13px;font-weight:400;opacity:.75;margin
 .ergres{margin:6px 0 0;font-size:14px;color:var(--mute);text-align:center}.ergres.ok{color:var(--acc);font-weight:600;font-size:16px}
 .ergh{margin:10px 0 0;font-size:13px}
 .ergsheet .dbtns .big:disabled{opacity:.4}
+.ergres.bad{color:#ff8a8c}
