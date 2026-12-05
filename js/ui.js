@@ -274,7 +274,7 @@ document.addEventListener('click',e=>{
    (LEGAL_VER = Datum der Fassung, bei Textänderung hochzählen → alle sehen das Fenster erneut;
    dann auch local-tests/fake-supabase.js und die Texte in datenschutz.html/nutzung.html anpassen) lokal und,
    mit Konto, über accept_legal() in der Datenbank. Reines Üben ohne Konto bleibt davon frei. */
-const LEGAL_VER='2026-12-06',LS_LEGAL='kt2_legal';
+const LEGAL_VER='2026-12-07',LS_LEGAL='kt2_legal';
 function legalLocal(){try{const o=JSON.parse(localStorage.getItem(LS_LEGAL)||'null');return !!(o&&o.v===LEGAL_VER)}catch(e){return false}}
 function legalDialog(must){
   const html='<h3 class="dtitle">Bevor es losgeht</h3>'

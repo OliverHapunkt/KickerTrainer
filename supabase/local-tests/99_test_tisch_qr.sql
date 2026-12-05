@@ -126,6 +126,20 @@ select gmsg('… Beitritt per Lobby-Code geht nicht mehr', :c, $$select public.j
 insert into public.lobbies (id, host_id, last_at) values ('77770000-0000-4000-8000-000000000001','a0000000-0000-4000-8000-0000000000aa', now() - interval '2 hours');
 select gtxt('Normale Lobby: nach 2 h noch offen', 'super', $$select public.lobby_live('77770000-0000-4000-8000-000000000001')::text$$, 'true');
 
+-- Tischbuch (v3.51)
+insert into public.matches (id, host_id, mode, detail, goals_per_set, sets_to_win, state, category, lobby_id, finished_at, join_code)
+  select '55550000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-0000000000bb', 'single', 'simple', 5, 1, 'confirmed', 'ranked', l.id, now(), null
+    from public.lobbies l where l.table_id = (select id from public.kicker_tables where name='Keller') and l.state = 'open';
+insert into public.match_players (match_id, player_id, team, is_host) values
+  ('55550000-0000-4000-8000-000000000001','b0000000-0000-4000-8000-0000000000bb',1,true),
+  ('55550000-0000-4000-8000-000000000001','c0000000-0000-4000-8000-0000000000cc',2,false);
+insert into public.match_sets (match_id, set_no, score1, score2, winner_team) values ('55550000-0000-4000-8000-000000000001',1,5,3,1);
+select gnum('Tischbuch: ein Spiel am Tisch', :b, $$select (public.table_book(tid())->>'games')::int$$, 1);
+select gtxt('… Sieger Basti oben', :b, $$select public.table_book(tid())->'top'->0->>'nick'$$, 'Basti');
+select gtxt('… Basti mit 1 Sieg', :b, $$select public.table_book(tid())->'top'->0->>'wins'$$, '1');
+select gtxt('… letztes Spiel mit Teams', :b, $$select public.table_book(tid())->'last'->0->'team2'->>0$$, 'Cara');
+select gmsg('… Nicht-Mitglied sieht es nicht', :c, $$select public.table_book(tid())$$, 'nicht gefunden');
+
 -- Verwalten
 select gmsg('Mitglied kann nicht sperren', :b, $$select public.table_edit(tid(), 'Keller', '99990000-0000-4000-8000-000000000001', 'leonhart', null, true)$$, 'nicht ändern');
 select gtst('Ersteller sperrt', :a, $$select public.table_edit(tid(), 'Keller', '99990000-0000-4000-8000-000000000001', 'leonhart', null, true)$$, 'ok');

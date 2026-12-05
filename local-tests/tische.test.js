@@ -38,7 +38,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   const tc=await pg.evaluate(()=>__fake.tableCreate);
   ok(tc && tc.p_name==='Keller' && tc.p_group==='99990000-0000-4000-8000-000000000001' && tc.p_model==='bonzini','table_create mit Name, Gruppe, Modell');
   ok(await pg.isVisible('.dlg .qrbig svg'),'Nach dem Anlegen: QR-Dialog');
-  ok(/Zum Drucken öffnen/.test(await pg.textContent('.dlg')) && /Code erneuern/.test(await pg.textContent('.dlg')),'Verwalten-Knöpfe für den Ersteller');
+  ok(/QR zum Drucken öffnen/.test(await pg.textContent('.dlg')) && /Code erneuern/.test(await pg.textContent('.dlg')),'Verwalten-Knöpfe für den Ersteller');
   await pg.click('.dlg .dbtns button:has-text("Schließen")'); await pg.waitForTimeout(300);
   ok(/Keller/.test(await pg.textContent('#groupsBody')) && /frei/.test(await pg.textContent('.tqrow')),'Tisch in der Liste, frei');
   const code=await pg.evaluate(()=>__fake.DB.kicker_tables[0].code);
@@ -64,6 +64,15 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.evaluate(()=>{ GR.open=null; TQ.rows={}; renderGroups() }); await pg.waitForTimeout(500);
   await pg.click('[data-gid]'); await pg.waitForTimeout(900);
   ok(/Lobby offen/.test(await pg.textContent('.tqrow')) && /Basti/.test(await pg.textContent('.tqrow')),'Gruppe sieht „Lobby offen“ mit Spielern');
+  // Tischbuch: ein beendetes Spiel am Tisch
+  await pg.evaluate(()=>{ const D=__fake.DB, lob=D.lobbies.find(l=>l.table_id);
+    D.matches.push({id:'mb1',host_id:D.players[0].id,mode:'single',detail:'simple',goals_per_set:5,sets_to_win:1,state:'confirmed',lobby_id:lob.id,finished_at:new Date().toISOString(),created_at:new Date().toISOString(),category:'ranked'});
+    D.match_players.push({match_id:'mb1',player_id:D.players[0].id,team:1},{match_id:'mb1',player_id:D.players[1].id,team:2});
+    D.match_sets.push({match_id:'mb1',set_no:1,score1:5,score2:2,winner_team:1}); __fake.persist(); TQ.rows={}; renderGroups() }); await pg.waitForTimeout(900);
+  await pg.click('.tqrow'); await pg.waitForTimeout(600);
+  await pg.click('.dlg .dbtns button:has-text("Tischbuch")'); await pg.waitForTimeout(500);
+  const bk=await pg.textContent('.dlg');
+  ok(/Tischbuch · Keller/.test(bk) && /1 Spiel/.test(bk) && /Meiste Siege/.test(bk) && /Letzte Spiele/.test(bk),'Tischbuch zeigt Spiel, Siege, letzte Spiele');
   ok(errs.length===0,'Keine Fehler: '+errs.join(' | '));
   await br.close(); srv.close(); console.log(fails?fails+' FEHLER':'ALLE BESTANDEN'); process.exit(fails?1:0);
 })();

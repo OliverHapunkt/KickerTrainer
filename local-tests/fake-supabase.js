@@ -21,7 +21,7 @@
   let DB, seq;
   // Zustimmungsfenster (v3.41): Tests laufen mit schon erteilter Zustimmung, außer __nolegal ist gesetzt.
   // LEGAL_VER in js/ui.js hochgezählt → hier mitziehen.
-  try{ if(!localStorage.getItem('kt2_legal') && !localStorage.getItem('__nolegal')) localStorage.setItem('kt2_legal', JSON.stringify({v:'2026-12-06'})) }catch(e){}
+  try{ if(!localStorage.getItem('kt2_legal') && !localStorage.getItem('__nolegal')) localStorage.setItem('kt2_legal', JSON.stringify({v:'2026-12-07'})) }catch(e){}
   try{ const raw = JSON.parse(localStorage.getItem('__fakedb') || 'null');
        DB = raw ? raw.db : JSON.parse(JSON.stringify(EMPTY)); seq = raw ? raw.seq : 0; }
   catch(e){ DB = JSON.parse(JSON.stringify(EMPTY)); seq = 0 }
@@ -506,6 +506,18 @@
       Object.assign(t, {name:a.p_name, group_id:a.p_group, model:a.p_model, model_name:a.p_model_name, locked:!!a.p_locked});
       if(a.p_new_code) t.code = 'NEW'+String(Date.now()).slice(-5);
       persist(); return res({id:t.id});
+    },
+    table_book: a => {
+      const lobs = DB.lobbies.filter(l=>l.table_id===a.p_table).map(l=>l.id);
+      const nm = id => (DB.players.find(p=>p.id===id)||{}).nickname;
+      const gs = DB.matches.filter(m=>lobs.includes(m.lobby_id) && ['finished','confirmed'].includes(m.state)).map(m=>{
+        const ss = DB.match_sets.filter(x=>x.match_id===m.id), w1=ss.filter(x=>x.winner_team===1).length, w2=ss.filter(x=>x.winner_team===2).length;
+        return {id:m.id, at:m.finished_at||m.created_at, mode:m.mode, w1, w2,
+          team1:DB.match_players.filter(x=>x.match_id===m.id&&x.team===1).map(x=>nm(x.player_id)), team2:DB.match_players.filter(x=>x.match_id===m.id&&x.team===2).map(x=>nm(x.player_id))} });
+      const cnt = {}; gs.forEach(g=>{ [[g.team1,g.w1>g.w2],[g.team2,g.w2>g.w1]].forEach(([t,w])=>t.forEach(n=>{ cnt[n]=cnt[n]||{games:0,wins:0}; cnt[n].games++; if(w) cnt[n].wins++ })) });
+      return res({games:gs.length, players:Object.keys(cnt).length, first:gs.length?gs[0].at:null,
+        top:Object.entries(cnt).map(([nick,v])=>({id:nick,nick,games:v.games,wins:v.wins})).sort((a,b)=>b.wins-a.wins),
+        last:gs.slice().reverse().slice(0,8)});
     },
     table_delete: a => { DB.kicker_tables = (DB.kicker_tables||[]).filter(x=>x.id!==a.p_table); DB.lobbies.filter(l=>l.table_id===a.p_table&&l.state==='open').forEach(l=>l.state='closed'); persist(); return res(null) },
     table_enter: a => {

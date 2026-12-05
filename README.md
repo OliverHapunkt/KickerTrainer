@@ -491,6 +491,14 @@ Mikrofon und Bewegungssensoren funktionieren nur über HTTPS oder `localhost`.
 - **jsDelivr entfernt**: `supabase-js` 2.118.0 liegt unter `js/vendor` (MIT, Lizenz beiliegend, byte-identisch zur bisherigen CDN-Datei)
 - Tests: neu `legal-gate`, `99_test_legal.sql`; `rechtliches` angepasst; `konto-code-browser` repariert (war seit v3.39 veraltet)
 
+## v3.51.0 (05.12.2026) – Tischbuch
+
+- Tisch antippen › **Tischbuch**: Spiele insgesamt, Spieler, seit wann, die fünf mit den meisten Siegen am Tisch (nur Konten) und die letzten acht Spiele mit Nicknames und Satzstand. Gezählt werden beendete Spiele in Lobbys am Tisch (`lobbies.table_id`); wird ein Tisch gelöscht, verschwinden sie aus dem Tischbuch.
+- `table_book(p_table)`: sichtbar für Mitglieder der Tisch-Gruppe, bei Tischen ohne Gruppe nur für den Ersteller.
+- Datenschutz § 7 ergänzt, `LEGAL_VER` 2026-12-07 (alle sehen den Hinweis erneut).
+- Migration `20261205220000_tischbuch.sql`; Tests: `99_test_tisch_qr.sql` (47), `tische.test.js`
+- Zuschauer-Ansicht mit Live-Torverlauf bleibt Backlog.
+
 ## v3.50.0 (05.12.2026) – Tische mit QR-Code
 
 - **Tisch** = echter Tisch mit festem QR-Code zum Aufkleben (≠ Tischmodell `matches.tbl`). Tabelle `kicker_tables` (Name, Code 8 Zeichen, Gruppe optional, Modell, gesperrt), `lobbies.table_id`.

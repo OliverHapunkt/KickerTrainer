@@ -65,7 +65,7 @@ async function tqQr(t){
 
 async function tqOpen(t, gid){
   const st = tqStatus(t.status), svg = await tqQr(t);
-  const btns = [{t:'Zum Drucken öffnen', v:'print', cls:'primary'}];
+  const btns = [{t:'Tischbuch', v:'book', cls:'primary'}, {t:'QR zum Drucken öffnen', v:'print'}];
   if(t.manage) btns.push({t:'Bearbeiten', v:'edit'}, {t:t.locked ? 'Entsperren' : 'Sperren', v:'lock'}, {t:'Code erneuern', v:'code'}, {t:'Löschen', v:'del', cls:'dangerbtn'});
   btns.push({t:'Schließen', v:null, cancel:true});
   const v = await dlg('<h3 class="dtitle">' + esc(t.name) + '</h3>'
@@ -74,6 +74,7 @@ async function tqOpen(t, gid){
     + (svg ? '<div class="qrbig">' + svg + '</div>' : '') + '<div class="qrcode-num grp">' + esc(t.code) + '</div>'
     + '<p class="dmsg">Scannen öffnet die Lobby an diesem Tisch oder tritt ihr bei. In der App: Spiel › „Spiel beitreten“ › Code scannen, oder mit der Handy-Kamera.</p>', btns);
   if(v === 'print') return tqPrint(t);
+  if(v === 'book') return tqBook(t, gid);
   if(v === 'edit') return tqEdit(t, gid);
   if(v === 'lock') return tqSave(t, gid, {locked:!t.locked}, t.locked ? 'Tisch entsperrt' : 'Tisch gesperrt');
   if(v === 'code'){
@@ -86,6 +87,28 @@ async function tqOpen(t, gid){
     catch(e){ toast(errText(e, 'Nicht gelöscht')) }
     return tqLoad(gid);
   }
+}
+
+/* Tischbuch (v3.51): was an diesem Tisch gespielt wurde */
+async function tqBook(t, gid){
+  let b = null;
+  try{
+    const {sb} = await pSb();
+    const r = await sb.rpc('table_book', {p_table:t.id});
+    if(r.error) throw r.error; b = r.data;
+  }catch(e){ toast(errText(e, 'Tischbuch konnte nicht geladen werden')); return }
+  const team = a => (a || []).map(esc).join(' &amp; ');
+  let h = '<h3 class="dtitle">Tischbuch · ' + esc(t.name) + '</h3>';
+  if(!b.games) h += '<p class="dmsg">Hier wurde noch kein Spiel gespielt. Gezählt werden beendete Spiele, die in einer Lobby an diesem Tisch gespielt wurden.</p>';
+  else {
+    h += '<p class="dmsg"><b>' + b.games + (b.games === 1 ? ' Spiel' : ' Spiele') + '</b> · ' + b.players + (b.players === 1 ? ' Spieler' : ' Spieler')
+      + (b.first ? ' · seit ' + esc(fmtDate(Date.parse(b.first))) : '') + '</p>';
+    h += '<p class="dmsg" style="margin:10px 0 2px">Meiste Siege am Tisch</p>'
+      + b.top.map((x,i)=>'<div class="mrow"><div><b>' + (i + 1) + '. ' + esc(x.nick) + '</b><small>' + x.games + (x.games === 1 ? ' Spiel' : ' Spiele') + '</small></div><span><b>' + x.wins + '</b> ' + (x.wins === 1 ? 'Sieg' : 'Siege') + '</span></div>').join('');
+    h += '<p class="dmsg" style="margin:10px 0 2px">Letzte Spiele</p>'
+      + b.last.map(x=>'<div class="mrow"><div><b>' + team(x.team1) + '</b> gegen <b>' + team(x.team2) + '</b><small>' + esc(fmtDate(Date.parse(x.at))) + '</small></div><span><b>' + x.w1 + ':' + x.w2 + '</b></span></div>').join('');
+  }
+  await dlg(h, [{t:'Schließen', v:null, cancel:true, cls:'primary'}]);
 }
 
 function tqPrint(t){
