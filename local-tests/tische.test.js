@@ -73,6 +73,27 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('.dlg .dbtns button:has-text("Tischbuch")'); await pg.waitForTimeout(500);
   const bk=await pg.textContent('.dlg');
   ok(/Tischbuch · Keller/.test(bk) && /1 Spiel/.test(bk) && /Meiste Siege/.test(bk) && /Letzte Spiele/.test(bk),'Tischbuch zeigt Spiel, Siege, letzte Spiele');
+  await pg.click('.dlg .dbtns button:has-text("Schließen")'); await pg.waitForTimeout(200);
+  // Zuschauen: laufendes Spiel am Tisch mit einem Tor
+  await pg.evaluate(()=>{ const D=__fake.DB, lob=D.lobbies.find(l=>l.table_id&&l.state==='open');
+    D.matches.push({id:'mw1',host_id:D.players[1].id,mode:'single',detail:'full',goals_per_set:5,sets_to_win:1,state:'running',lobby_id:lob.id,started_at:new Date(Date.now()-90e3).toISOString(),played_ms:90000,run_since:new Date().toISOString(),category:'ranked'});
+    D.match_players.push({match_id:'mw1',player_id:D.players[1].id,team:1},{match_id:'mw1',player_id:D.players[0].id,team:2});
+    D.match_sets.push({match_id:'mw1',set_no:1,score1:1,score2:0,winner_team:null});
+    D.goals.push({match_id:'mw1',set_no:1,seq:1,team:1,scorer_id:D.players[1].id,scorer_position:null,own_goal:false,t:new Date(Date.now()-30e3).toISOString()});
+    __fake.persist(); TQ.rows={}; renderGroups() }); await pg.waitForTimeout(900);
+  await pg.click('.tqrow'); await pg.waitForTimeout(600);
+  ok(/Zuschauen/.test(await pg.textContent('.dlg .dbtns')),'Bei laufendem Spiel: Knopf „Zuschauen“');
+  await pg.click('.dlg .dbtns button:has-text("Zuschauen")'); await pg.waitForTimeout(900);
+  const tw=await pg.textContent('.twview');
+  ok(/live/.test(tw) && /1 : 0/.test(tw) && /Basti/.test(tw) && /Oli/.test(tw),'Zuschauer sieht Teams und Stand live');
+  ok(/Torverlauf/.test(tw) && /1:0/.test(tw),'… und den Torverlauf');
+  await pg.evaluate(()=>{ const D=__fake.DB, m=D.matches.find(x=>x.id==='mw1'); D.match_sets.find(x=>x.match_id==='mw1').score2=1;
+    D.goals.push({match_id:'mw1',set_no:1,seq:2,team:2,scorer_id:D.players[0].id,own_goal:false,t:new Date().toISOString()}); __fake.persist() });
+  await pg.waitForTimeout(4600);
+  ok(/1 : 1/.test(await pg.textContent('.twview')),'Nach 4 s neuer Stand ohne Zutun');
+  await pg.screenshot({path:'/tmp/watch.png'});
+  await pg.click('#twBack'); await pg.waitForTimeout(200);
+  ok(!(await pg.$('.twview')),'Zurück schließt die Ansicht');
   ok(errs.length===0,'Keine Fehler: '+errs.join(' | '));
   await br.close(); srv.close(); console.log(fails?fails+' FEHLER':'ALLE BESTANDEN'); process.exit(fails?1:0);
 })();

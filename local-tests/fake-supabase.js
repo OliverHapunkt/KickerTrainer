@@ -21,7 +21,7 @@
   let DB, seq;
   // Zustimmungsfenster (v3.41): Tests laufen mit schon erteilter Zustimmung, außer __nolegal ist gesetzt.
   // LEGAL_VER in js/ui.js hochgezählt → hier mitziehen.
-  try{ if(!localStorage.getItem('kt2_legal') && !localStorage.getItem('__nolegal')) localStorage.setItem('kt2_legal', JSON.stringify({v:'2026-12-07'})) }catch(e){}
+  try{ if(!localStorage.getItem('kt2_legal') && !localStorage.getItem('__nolegal')) localStorage.setItem('kt2_legal', JSON.stringify({v:'2026-12-08'})) }catch(e){}
   try{ const raw = JSON.parse(localStorage.getItem('__fakedb') || 'null');
        DB = raw ? raw.db : JSON.parse(JSON.stringify(EMPTY)); seq = raw ? raw.seq : 0; }
   catch(e){ DB = JSON.parse(JSON.stringify(EMPTY)); seq = 0 }
@@ -506,6 +506,20 @@
       Object.assign(t, {name:a.p_name, group_id:a.p_group, model:a.p_model, model_name:a.p_model_name, locked:!!a.p_locked});
       if(a.p_new_code) t.code = 'NEW'+String(Date.now()).slice(-5);
       persist(); return res({id:t.id});
+    },
+    table_watch: a => {
+      const t=(DB.kicker_tables||[]).find(x=>x.id===a.p_table); const lob=DB.lobbies.find(l=>l.table_id===a.p_table&&l.state==='open');
+      if(!lob) return res({table:t.name, state:'free'});
+      const nm=id=>(DB.players.find(p=>p.id===id)||{}).nickname;
+      let m=DB.matches.find(x=>x.lobby_id===lob.id&&x.state==='running'), live=!!m;
+      if(!m) m=DB.matches.filter(x=>x.lobby_id===lob.id&&['finished','confirmed'].includes(x.state)).pop();
+      if(!m) return res({table:t.name, state:'lobby', players:DB.lobby_members.filter(x=>x.lobby_id===lob.id&&!x.left_at).map(x=>nm(x.player_id))});
+      const team=k=>DB.match_players.filter(x=>x.match_id===m.id&&x.team===k).map(x=>({id:x.player_id,nick:nm(x.player_id),pos:x.position||null}));
+      return res({table:t.name, state:live?'playing':'done', match:m.id, mode:m.mode, detail:m.detail, gps:m.goals_per_set, stw:m.sets_to_win,
+        started_at:m.started_at, played_ms:m.played_ms||0, run_since:m.run_since||null, st:state(m.id),
+        sets:DB.match_sets.filter(x=>x.match_id===m.id).sort((u,v)=>u.set_no-v.set_no).map(x=>[x.score1,x.score2,x.winner_team]),
+        team1:team(1), team2:team(2),
+        goals:DB.goals.filter(g=>g.match_id===m.id).map(g=>({set:g.set_no,team:g.team,t:g.t||new Date().toISOString(),own:!!g.own_goal,nick:m.detail==='full'?nm(g.scorer_id):null,pos:g.scorer_position||null}))});
     },
     table_book: a => {
       const lobs = DB.lobbies.filter(l=>l.table_id===a.p_table).map(l=>l.id);

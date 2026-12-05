@@ -65,7 +65,9 @@ async function tqQr(t){
 
 async function tqOpen(t, gid){
   const st = tqStatus(t.status), svg = await tqQr(t);
-  const btns = [{t:'Tischbuch', v:'book', cls:'primary'}, {t:'QR zum Drucken öffnen', v:'print'}];
+  const busy = t.status && t.status.state !== 'free';
+  const btns = (busy ? [{t:'Zuschauen', v:'watch', cls:'primary'}, {t:'Tischbuch', v:'book'}] : [{t:'Tischbuch', v:'book', cls:'primary'}])
+    .concat([{t:'QR zum Drucken öffnen', v:'print'}]);
   if(t.manage) btns.push({t:'Bearbeiten', v:'edit'}, {t:t.locked ? 'Entsperren' : 'Sperren', v:'lock'}, {t:'Code erneuern', v:'code'}, {t:'Löschen', v:'del', cls:'dangerbtn'});
   btns.push({t:'Schließen', v:null, cancel:true});
   const v = await dlg('<h3 class="dtitle">' + esc(t.name) + '</h3>'
@@ -75,6 +77,7 @@ async function tqOpen(t, gid){
     + '<p class="dmsg">Scannen öffnet die Lobby an diesem Tisch oder tritt ihr bei. In der App: Spiel › „Spiel beitreten“ › Code scannen, oder mit der Handy-Kamera.</p>', btns);
   if(v === 'print') return tqPrint(t);
   if(v === 'book') return tqBook(t, gid);
+  if(v === 'watch') return tqWatch(t);
   if(v === 'edit') return tqEdit(t, gid);
   if(v === 'lock') return tqSave(t, gid, {locked:!t.locked}, t.locked ? 'Tisch entsperrt' : 'Tisch gesperrt');
   if(v === 'code'){
@@ -87,6 +90,68 @@ async function tqOpen(t, gid){
     catch(e){ toast(errText(e, 'Nicht gelöscht')) }
     return tqLoad(gid);
   }
+}
+
+/* ---------- Zuschauen (v3.52) ----------
+   Nur lesen: das laufende Spiel am Tisch, alle 4 s neu vom Server (table_watch), die Uhr tickt dazwischen lokal.
+   Ohne Spiel: freier Tisch bzw. wer in der Lobby wartet. Nach dem Spiel bleibt das Ergebnis stehen, bis das nächste beginnt. */
+const TW = {t:null, d:null, timer:null, tick:null, el:null, err:0};
+function twMs(d){ return (+d.played_ms || 0) + (d.run_since ? Math.max(0, Date.now() - Date.parse(d.run_since)) : 0) }
+function twHtml(d){
+  const head = '<div class="twhead"><button class="link" id="twBack">‹ Zurück</button><b>' + esc(TW.t.name) + '</b>'
+    + (d && d.state === 'playing' ? '<span class="twlive">live</span>' : '<span></span>') + '</div>';
+  if(!d) return head + '<p class="dmsg twmsg">Wird geladen …</p>';
+  if(d.state === 'free') return head + '<p class="dmsg twmsg">Am Tisch wird gerade nicht gespielt.</p>';
+  if(d.state === 'lobby') return head + '<p class="dmsg twmsg">Die Lobby ist offen, das Spiel hat noch nicht begonnen.'
+    + (d.players && d.players.length ? '<br>Dabei: <b>' + d.players.map(esc).join(', ') + '</b>' : '') + '</p>';
+  const nm = a => a.map(p=>esc(p.nick)).join('<br>');
+  const st = d.st || {}, done = d.state === 'done';
+  const won1 = (d.sets || []).filter(x=>x[2] === 1).length, won2 = (d.sets || []).filter(x=>x[2] === 2).length;
+  let h = head + '<div class="twboard"><div class="twteam">' + nm(d.team1) + '</div><div class="twscore">'
+    + (done ? '<b>' + won1 + ' : ' + won2 + '</b><small>' + (d.stw > 1 ? 'Sätze' : 'Endstand') + '</small>'
+            : '<b>' + st.score1 + ' : ' + st.score2 + '</b><small>' + (d.stw > 1 ? 'Satz ' + st.set_no + ' · Sätze ' + st.sets1 + ':' + st.sets2 : 'bis ' + d.gps) + '</small>')
+    + '</div><div class="twteam">' + nm(d.team2) + '</div></div>';
+  h += done ? '<p class="twstate">Spiel beendet' + (won1 === won2 ? ' · unentschieden' : ' · ' + (won1 > won2 ? d.team1 : d.team2).map(p=>esc(p.nick)).join(' & ') + ' gewinnt') + '</p>'
+            : '<p class="twstate"><span data-wclk>' + clkFmt(twMs(d)) + '</span>' + (d.run_since ? '' : ' · Pause') + '</p>';
+  const fin = (d.sets || []).filter(x=>x[2] != null);
+  if(d.stw > 1 && fin.length) h += '<p class="twsets">' + fin.map((x,i)=>'Satz ' + (i + 1) + ': ' + x[0] + ':' + x[1]).join(' · ') + '</p>';
+  const gs = d.goals || [];
+  if(gs.length){
+    const t0 = d.started_at ? Date.parse(d.started_at) : Date.parse(gs[0].t);
+    let a = 0, b = 0, set = 0; const rows = [];
+    for(const g of gs){
+      if(g.set !== set){ set = g.set; a = 0; b = 0 }
+      if(g.team === 1) a++; else b++;
+      const who = g.own ? 'Eigentor' + (g.nick ? ' ' + esc(g.nick) : '') : (g.nick ? esc(g.nick) + (g.pos ? ' · ' + (g.pos === 'def' ? 'Abwehr' : 'Sturm') : '') : 'Tor Team ' + g.team);
+      rows.push('<div class="mrow"><div><b>' + a + ':' + b + '</b><small>' + who + (d.stw > 1 ? ' · Satz ' + g.set : '') + '</small></div><span>' + clkFmt(Math.max(0, Date.parse(g.t) - t0)) + '</span></div>');
+    }
+    h += '<div class="twgoals"><p class="dmsg" style="margin:0 0 4px">Torverlauf · neuestes oben</p>' + rows.reverse().join('') + '</div>';
+  } else if(d.detail !== 'full' && !done) h += '<p class="dmsg twmsg">Erfasst werden nur Tore je Team, ohne Schützen.</p>';
+  return h;
+}
+function twDraw(){ if(TW.el) { TW.el.querySelector('.twbody').innerHTML = twHtml(TW.d); const b = TW.el.querySelector('#twBack'); if(b) b.onclick = twClose } }
+async function twFetch(){
+  if(!TW.el || document.visibilityState === 'hidden') return;
+  try{
+    const {sb} = await pSb();
+    const {data, error} = await sb.rpc('table_watch', {p_table:TW.t.id});
+    if(error) throw error;
+    TW.d = data; TW.err = 0; twDraw();
+  }catch(e){ if(++TW.err === 3) toast(errText(e, 'Verbindung zum Tisch unterbrochen')) }
+}
+function twClose(){
+  clearInterval(TW.timer); clearInterval(TW.tick); TW.timer = TW.tick = null;
+  if(TW.el) TW.el.remove(); TW.el = null; TW.d = null;
+}
+function tqWatch(t){
+  twClose();
+  TW.t = t; TW.d = null; TW.err = 0;
+  const o = document.createElement('div'); o.className = 'twview'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Zuschauen');
+  o.innerHTML = '<div class="twbody"></div>';
+  document.body.appendChild(o); TW.el = o; twDraw();
+  twFetch();
+  TW.timer = setInterval(twFetch, 4000);
+  TW.tick = setInterval(()=>{ const c = TW.el && TW.el.querySelector('[data-wclk]'); if(c && TW.d) c.textContent = clkFmt(twMs(TW.d)) }, 1000);
 }
 
 /* Tischbuch (v3.51): was an diesem Tisch gespielt wurde */

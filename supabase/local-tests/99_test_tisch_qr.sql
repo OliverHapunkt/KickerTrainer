@@ -140,6 +140,23 @@ select gtxt('… Basti mit 1 Sieg', :b, $$select public.table_book(tid())->'top'
 select gtxt('… letztes Spiel mit Teams', :b, $$select public.table_book(tid())->'last'->0->'team2'->>0$$, 'Cara');
 select gmsg('… Nicht-Mitglied sieht es nicht', :c, $$select public.table_book(tid())$$, 'nicht gefunden');
 
+-- Zuschauen (v3.52): laufendes Spiel am Tisch
+insert into public.matches (id, host_id, mode, detail, goals_per_set, sets_to_win, state, category, lobby_id, started_at, join_code)
+  select '55550000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-0000000000bb', 'single', 'full', 5, 1, 'running', 'ranked', l.id, now(), null
+    from public.lobbies l where l.table_id = (select id from public.kicker_tables where name='Keller') and l.state = 'open';
+insert into public.match_players (match_id, player_id, team, is_host) values
+  ('55550000-0000-4000-8000-000000000002','b0000000-0000-4000-8000-0000000000bb',1,true),
+  ('55550000-0000-4000-8000-000000000002','c0000000-0000-4000-8000-0000000000cc',2,false);
+insert into public.match_sets (match_id, set_no, score1, score2) values ('55550000-0000-4000-8000-000000000002',1,1,0);
+insert into public.goals (match_id, set_no, seq, team, scorer_id) values ('55550000-0000-4000-8000-000000000002',1,1,1,'b0000000-0000-4000-8000-0000000000bb');
+select gtxt('Zuschauen: Spiel läuft', :a, $$select public.table_watch(tid())->>'state'$$, 'playing');
+select gtxt('… Stand 1:0', :a, $$select (public.table_watch(tid())->'st'->>'score1')||':'||(public.table_watch(tid())->'st'->>'score2')$$, '1:0');
+select gtxt('… Torschütze sichtbar', :a, $$select public.table_watch(tid())->'goals'->0->>'nick'$$, 'Basti');
+select gtxt('… Teams', :a, $$select public.table_watch(tid())->'team2'->0->>'nick'$$, 'Cara');
+select gmsg('… Nicht-Mitglied darf nicht zuschauen', :c, $$select public.table_watch(tid())$$, 'nicht gefunden');
+update public.matches set state = 'finished', finished_at = now() where id = '55550000-0000-4000-8000-000000000002';
+select gtxt('… danach: letztes Spiel als beendet', :a, $$select public.table_watch(tid())->>'state'$$, 'done');
+
 -- Verwalten
 select gmsg('Mitglied kann nicht sperren', :b, $$select public.table_edit(tid(), 'Keller', '99990000-0000-4000-8000-000000000001', 'leonhart', null, true)$$, 'nicht ändern');
 select gtst('Ersteller sperrt', :a, $$select public.table_edit(tid(), 'Keller', '99990000-0000-4000-8000-000000000001', 'leonhart', null, true)$$, 'ok');

@@ -491,6 +491,13 @@ Mikrofon und Bewegungssensoren funktionieren nur über HTTPS oder `localhost`.
 - **jsDelivr entfernt**: `supabase-js` 2.118.0 liegt unter `js/vendor` (MIT, Lizenz beiliegend, byte-identisch zur bisherigen CDN-Datei)
 - Tests: neu `legal-gate`, `99_test_legal.sql`; `rechtliches` angepasst; `konto-code-browser` repariert (war seit v3.39 veraltet)
 
+## v3.52.0 (05.12.2026) – Zuschauen am Tisch
+
+- Tisch antippen › **Zuschauen** (nur wenn dort eine Lobby offen ist oder gespielt wird): Vollbild nur zum Lesen mit Teams, Stand, Satz, Spielzeit und Torverlauf (neuestes oben; Schützen und Position bei „Erweitert“). Alle 4 s neu vom Server, die Uhr tickt lokal; im Hintergrund wird nicht abgefragt. Nach dem Spiel bleibt das Ergebnis stehen, bis das nächste beginnt.
+- `table_watch(p_table)`: gleiche Sichtbarkeit wie Tischbuch (Gruppenmitglieder, ohne Gruppe nur der Ersteller). Polling statt Realtime, damit keine neuen Kanal-Rechte nötig sind.
+- Datenschutz § 7 ergänzt, `LEGAL_VER` 2026-12-08.
+- Migration `20261205230000_zuschauen.sql`; Tests `99_test_tisch_qr.sql` (53), `tische.test.js`
+
 ## v3.51.0 (05.12.2026) – Tischbuch
 
 - Tisch antippen › **Tischbuch**: Spiele insgesamt, Spieler, seit wann, die fünf mit den meisten Siegen am Tisch (nur Konten) und die letzten acht Spiele mit Nicknames und Satzstand. Gezählt werden beendete Spiele in Lobbys am Tisch (`lobbies.table_id`); wird ein Tisch gelöscht, verschwinden sie aus dem Tischbuch.
