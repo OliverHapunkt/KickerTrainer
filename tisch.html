@@ -33,7 +33,6 @@
   <h1 id="n">Tisch</h1>
   <div class="model" id="m"></div>
   <div class="qr" id="q"></div>
-  <div class="code" id="c"></div>
   <div class="scanapp">Mit der KickerApp scannen</div>
   <div class="how">
     <b>Hier spielen:</b>
@@ -51,7 +50,7 @@
   var u = new URL(location.href), c = (u.searchParams.get('c') || '').toUpperCase(), n = u.searchParams.get('n') || 'Tisch', m = u.searchParams.get('m') || '';
   var $ = function(id){ return document.getElementById(id) };
   if(!/^[A-Z0-9]{8}$/.test(c)){ $('p').innerHTML = '<p class="err">Kein gültiger Tisch-Code.</p>'; return }
-  $('n').textContent = n; $('m').textContent = m; $('c').textContent = c.slice(0,4) + ' ' + c.slice(4);
+  $('n').textContent = n; $('m').textContent = m;
   document.title = n + ' · KickerApp';
   var link = location.origin + location.pathname.replace(/tisch\.html$/, '') + '?t=' + c;
   var q = qrcode(0, 'M'); q.addData(link); q.make();

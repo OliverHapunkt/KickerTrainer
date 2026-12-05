@@ -83,8 +83,7 @@ function tpPdf(t, link, qr){
   text('Mit der KickerApp scannen', 82.5, 11.5, TP_DARK, 'F1');
   text('Noch keine App? Einfach mit der Handy-Kamera scannen –', 88, 7, TP_GRAY, 'F2');
   text('kostenlos, läuft im Browser, ohne App Store.', 91.6, 7, TP_GRAY, 'F2');
-  const code = String(t.code || '');
-  text('In der App: Spiel › „Spiel beitreten“ › Code scannen · ' + code.slice(0, 4) + ' ' + code.slice(4), 97.5, 6.2, TP_GRAY, 'F2');
+  text('In der App: Spiel › „Spiel beitreten“ › Code scannen', 97.5, 6.5, TP_GRAY, 'F2');
 
   const stream = ops.join('\n');
   const objs = [
