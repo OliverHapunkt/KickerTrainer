@@ -274,6 +274,20 @@
       return res({id:p.id,nick:p.nickname,me:p.id===me.id,vis:p.profile_vis||'mates',ratings:rs,since:null,history:hist,
         goals:{off:gl.filter(g=>g.scorer_position==='off'&&!g.own_goal).length,def:gl.filter(g=>g.scorer_position==='def'&&!g.own_goal).length,own:gl.filter(g=>g.own_goal).length,games:new Set(gl.map(g=>g.match_id)).size}});
     },
+    is_admin: () => res(!!(window.__fakeAdmin||localStorage.getItem('__fakeadmin'))),
+    admin_stats: () => {
+      if(!(window.__fakeAdmin||localStorage.getItem('__fakeadmin'))) return res(null,{message:'Kein Zugriff',code:'42501'});
+      const z=n=>Array.from({length:30},(_,i)=>['2026-11-'+String((i%30)+1).padStart(2,'0'),i===29?n:0]);
+      return res({stand:new Date().toISOString(),
+        konten:{gesamt:13,tage7:4,tage30:9,code:9,email:4,gaeste:5,verlauf:z(3),neu:[{nick:'Cara',at:new Date().toISOString(),art:'Code',spiele:2,training:0},{nick:'Paul',at:new Date().toISOString(),art:'E-Mail',spiele:0,training:5}]},
+        aktiv:{spiel7:5,spiel30:8,training7:2,training30:4},
+        spiele:{gespielt:31,tage7:12,tage30:28,verlauf:z(4),abgebrochen:6,offen:1,einzel:20,doppel:11,wertung:25,locker:6,mit_toren:22,bestaetigt:24,strittig:1,minuten:9.5},
+        lobbys:{gesamt:9,tage30:9,spieler:3.2,spiele:2.5,mehrere:5,ohne_spiel:2},
+        gruppen:{gruppen:1,mitglieder:2,teams_benannt:0},
+        training:{einheiten:94,tage7:6,tage30:30,schuesse:985,verlauf:z(2)},
+        bindung:{konten:13,ein_spiel:8,drei_spiele:5,training:7,beides:4,weder:2},
+        zustimmung:{rangliste:6,profil_privat:1,rechtliches:3}});
+    },
     my_teams: () => {
       const me=DB.players.find(p=>p.user_id===UID()); if(!me) return res(null,{message:'Kein Spielerprofil',code:'28000'});
       const T=tmGames(me.id), out=[];

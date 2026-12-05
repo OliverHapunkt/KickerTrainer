@@ -491,6 +491,14 @@ Mikrofon und Bewegungssensoren funktionieren nur über HTTPS oder `localhost`.
 - **jsDelivr entfernt**: `supabase-js` 2.118.0 liegt unter `js/vendor` (MIT, Lizenz beiliegend, byte-identisch zur bisherigen CDN-Datei)
 - Tests: neu `legal-gate`, `99_test_legal.sql`; `rechtliches` angepasst; `konto-code-browser` repariert (war seit v3.39 veraltet)
 
+## v3.48.0 (05.12.2026) – Betrieb (nur Admin)
+
+- **Mehr › Betrieb** zeigt dem Betreiber Zahlen zur Nutzung: Registrierungen (gesamt, 7/30 Tage, Code/E-Mail, Verlauf, zuletzt neu mit Nickname), aktive Konten, Spiele (Verlauf, Einzel/Doppel, Wertung/locker, Abbruchquote, Ø Spielzeit), Lobbys, Gruppen, Teams, Training, Bindung (Anteil Konten mit 1 bzw. 3 Spielen), Zustimmungen
+- Der Eintrag erscheint nur für Konten in `public.admins` (Migration `20261205030000_betrieb.sql`, derzeit Konto „OliverH“). Zahlen liefert `admin_stats()`; Prüfung `is_admin()` in der Datenbank. Weitere Admins: Zeile in `public.admins` einfügen (SQL im Supabase-Dashboard)
+- Nur Zahlen, keine einzelnen Spiele oder Trainingsdaten. Datenschutz Abschnitt 10 ergänzt (ohne `LEGAL_VER`-Erhöhung)
+- Tests: `99_test_betrieb.sql` (18), `betrieb.test.js`
+- `sw.js`: `teams.js`, `qr.js`, `betrieb.js` im Vorab-Cache
+
 ## v3.47.0 (04.12.2026) – „Spiel starten“
 - **Reiter Spiel vereinfacht** (Entscheidung Oliver): nur noch **„Spiel starten“** (öffnet sofort eine Lobby) und **„Spiel beitreten“** (Code oder Scan); darunter wie bisher offene Bestätigungen, laufende und letzte Spiele. Das Formular (Modus, Erfassung, Sätze, Regeln, Art, Gruppe, Tisch, Aufstellung) entfällt online.
 - **Einstellungen in der Lobby** („Einstellungen ändern“, Tisch, Ablauf) und neu **Gruppe** (`lobby_set_group`, Zeile „Gruppe: …“ für den Host).
