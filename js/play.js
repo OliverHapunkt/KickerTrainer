@@ -257,6 +257,7 @@ function renderPlayHome(){
     $('#pJoinBtn').onclick = ()=>pJoin();
     $('#pResult').onclick = ()=>ergSolo();
     if(typeof qrPending === 'function' && qrPending()){ const jc = qrPending(); qrPendingClear(); setTimeout(()=>pJoin(jc), 50) }
+    if(typeof qrPending === 'function' && qrPending('table')){ const tc = qrPending('table'); qrPendingClear('table'); setTimeout(()=>pTableEnter(tc), 50) }
     offRenderCard(); offUpload();
     if(GR.list === null && !GR.loading && !GR.tried){ GR.loading = true; GR.tried = true; grLoadList().then(()=>{ GR.loading = false }) }
     pLoadTodo(); pLoadRunning(); pLoadRecent();
@@ -344,6 +345,7 @@ function renderPlayHome(){
   $('#pTbl').onclick = tblChange;
   $('#pJoinBtn').onclick = ()=>pJoin();
   if(typeof qrPending === 'function' && qrPending()){ const jc = qrPending(); qrPendingClear(); setTimeout(()=>pJoin(jc), 50) }
+    if(typeof qrPending === 'function' && qrPending('table')){ const tc = qrPending('table'); qrPendingClear('table'); setTimeout(()=>pTableEnter(tc), 50) }
   if(c.invite){ $('#pLobby').onclick = pOpenLobbyNew; pLoadTodo(); pLoadRunning(); pLoadRecent();
     if(!pMeLoaded){ pMeLoaded = true; pLoadMe().then(()=>pLoadGuests()).then(()=>renderPlayHome()).catch(()=>{}) }
     return; }
@@ -931,9 +933,16 @@ async function pOpenLobbyNew(){
 }
 
 async function pJoin(pre){
+  let tc = null;   // gescannter Tisch-QR (v3.50): Dialog schließen, dann am Tisch einsteigen
+  const scan = typeof qrScan === 'function' ? async ()=>{
+    const c = await qrScan('lobby');
+    if(c && /^T:/.test(c)){ tc = c.slice(2); const x = document.querySelector('.dlg .dbtns [data-i="1"]'); if(x) x.click(); return null }
+    return c;
+  } : null;
   const v = typeof pre === 'string' ? pre : await askCode('Einem Spiel beitreten',
-    {len:6, ok:'Beitreten', scan:typeof qrScan === 'function' ? qrScan : null,
-     hint:'Der Code steht auf dem Gerät des Hosts. Er gilt nur, solange die Lobby offen ist.'});
+    {len:6, ok:'Beitreten', scan,
+     hint:'Der Code steht auf dem Gerät des Hosts. Er gilt nur, solange die Lobby offen ist. Scannen geht auch mit dem QR-Code am Tisch.'});
+  if(tc) return pTableEnter(tc);
   if(v === null) return;
   const code = v.replace(/\D/g, '');
   if(code.length !== 6){ toast('Der Code besteht aus 6 Ziffern'); return }
@@ -950,6 +959,24 @@ async function pJoin(pre){
         + '<p class="dmsg">Prüfe die Ziffern. Der Code gilt nur, solange die Lobby offen ist – sobald der Host startet, ist er ungültig.</p>');
     else toast(errText(e, 'Beitritt nicht möglich'));
   }
+}
+
+/* Tisch-QR (v3.50): offene Lobby am Tisch → dabei, sonst neue Lobby mit mir als Host. Der Server entscheidet atomar. */
+async function pTableEnter(code){
+  if(!PL.me){ toast('Lege zuerst einen Nickname fest'); return }
+  if(pBusy) return; pBusy = true;
+  try{
+    ensureAudio();
+    const {sb} = await pSb();
+    const {data, error} = await sb.rpc('table_enter', {p_code:code, p_mode:PL.cfg.mode, p_detail:'full',
+      p_goals_per_set:PL.cfg.gps, p_sets_to_win:PL.cfg.stw, p_category:PL.cfg.cat, p_rules:rlFromCfg(PL.cfg)});
+    if(error) throw error;
+    const tn = data.table && data.table.name ? '„' + data.table.name + '“' : 'diesem Tisch';
+    toast(data.created ? 'Lobby an ' + tn + ' eröffnet – du bist Host'
+      : data.seated === false ? 'An ' + tn + ' dabei – du sitzt auf der Bank' : 'An ' + tn + ' dabei');
+    await pOpenLobby(data.match);
+  }catch(e){ toast(errText(e, 'Am Tisch einsteigen nicht möglich')) }
+  finally{ pBusy = false }
 }
 
 async function pLobbyLoad(id){
@@ -1308,7 +1335,7 @@ function renderLobby(){
   h += '<div class="card"><h2>Aufstellung</h2>';
   if(lob && L.state === 'lobby'){
     const sum = (L.mode === 'single' ? 'Einzel' : 'Doppel') + ' · ' + pRuleShort(L.gps, L.stw, L.rules) + ' · ' + (L.cat === 'casual' ? 'locker' : 'Wertung')
-      + (lob.group_name ? ' · ' + lob.group_name : '');
+      + (lob.group_name ? ' · ' + lob.group_name : '') + (lob.table_name ? ' · Tisch ' + lob.table_name : '');
     h += host
       ? '<button type="button" class="lsum" id="lobSet"><span>⚙</span><b>' + esc(sum) + '</b><small>' + esc(pRotText(lob)) + (L.tbl ? ' · ' + esc(tblLabel(L.tbl, L.tn)) : '') + '</small><i>›</i></button>'
       : '<p class="lsum ro"><b>' + esc(sum) + '</b><small>' + (L.cat === 'casual' ? 'zählt nicht für Wertungen' : 'zählt für die Wertung') + ' · ' + esc(pRotText(lob)) + '</small></p>';
@@ -1316,7 +1343,7 @@ function renderLobby(){
     + (L.tbl ? kv('Tisch', esc(tblLabel(L.tbl, L.tn))) : '')
     + kv('Art', L.cat === 'casual' ? 'locker – zählt nicht für Wertungen' : 'Wertung – zählt')
     + kv(L.mode === 'single' ? 'Einzel' : 'Doppel', esc(rlShort(L.gps, L.stw, L.rules)))
-    + (lob ? kv('Nächstes Spiel', esc(pRotText(lob))) + (lob.group_name ? kv('Gruppe', esc(lob.group_name)) : '') : '')
+    + (lob ? kv('Nächstes Spiel', esc(pRotText(lob))) + (lob.group_name ? kv('Gruppe', esc(lob.group_name)) : '') + (lob.table_name ? kv('Am Tisch', esc(lob.table_name)) : '') : '')
     + (host && L.state === 'lobby' && !lob ? '<button class="big" id="lobRules">Einstellungen ändern</button>' : '');
   for(const t of [1,2]){
     const ps = L.players.filter(p=>p.team===t);

@@ -76,9 +76,12 @@ function renderGroups(){
   } else {
     h += '<div class="card"><h2>Gruppen</h2><p class="lead">Eine Gruppe ist ein Verein oder Stammtisch: gemeinsame Gästeliste und eine eigene Rangliste.</p></div>';
   }
+  if(typeof tqCard === 'function') h += tqCard(null);
   h += '<div class="card"><button class="big primary" id="grNew">Gruppe anlegen</button>'
-     + '<button class="big" id="grJoin" style="margin-top:8px">Mit Code beitreten</button></div>';
+     + '<button class="big" id="grJoin" style="margin-top:8px">Mit Code beitreten</button>'
+     + '<button class="link plink2" id="tqNewOwn">Tisch ohne Gruppe anlegen ›</button></div>';
   el.innerHTML = h; subChips();
+  if(typeof tqWire === 'function') tqWire(null);
   el.onclick = e=>{ const b = e.target.closest('[data-gid]'); if(b) grOpen(b.dataset.gid) };
   $('#grNew').onclick = grCreate;
   $('#grJoin').onclick = ()=>grJoin();
@@ -140,6 +143,7 @@ function renderGroupDetail(el){
      + '<p class="lead grchead">Einladungscode' + qrBtn(d.code, 'group').replace('data-qrk', 'data-qrl="' + esc(grCodeShow(d.code)) + '" data-qrk') + '</p><p class="grcode" id="grCode">' + esc(grCodeShow(d.code)) + '</p>'
      + '<button class="big" id="grCopy">Code kopieren</button>'
      + '<p class="hint">Wer den Code kennt, kann beitreten und sieht dann Nickname, Wertung und Bilanz der Mitglieder.</p></div>';
+  if(typeof tqCard === 'function') h += tqCard(d.id);
   h += '<div class="filters"><div class="chips sc" id="grKind"></div></div>';
   const lb = GR.lb && GR.lb.id === d.id && GR.lb.kind === GR.kind ? GR.lb : null;
   h += '<div class="card"><h2>Rangliste</h2>';
@@ -173,6 +177,7 @@ function renderGroupDetail(el){
   el.querySelectorAll('[data-gdel]').forEach(b=>b.onclick = ()=>grDelGuest(d.id, b.dataset.gdel));
   const lv = $('#grLeave'); if(lv) lv.onclick = ()=>grLeave(d);
   const dl = $('#grDel'); if(dl) dl.onclick = ()=>grDelete(d);
+  if(typeof tqWire === 'function') tqWire(d.id);
 }
 
 async function grAddGuest(gid){
@@ -234,3 +239,6 @@ async function grLoadGuestsFor(gid){
     PL.groupGuests = (data.guests || []).map(g=>({id:g.id, nickname:g.nick}));
   }catch(e){}
 }
+
+// Tische einer offenen Gruppe alle 20 s auffrischen, solange man draufschaut (v3.50)
+setInterval(()=>{ if(typeof tqWant === 'function' && curScreen() === 'groups' && GR.open && document.visibilityState === 'visible') tqWant(GR.open) }, 20e3);

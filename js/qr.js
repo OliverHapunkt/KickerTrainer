@@ -20,7 +20,9 @@ const QR_K = {
   lobby:{p:'join', re:/^\d{6}$/, url:/[?&]join=(\d{6})(?!\d)/, what:'Lobby-Code', title:'Zum Beitreten scannen',
          how:'In der KickerApp: Spiel › „Einem Spiel beitreten“ › <b>Code scannen</b>.'},
   group:{p:'group', re:/^[A-Za-z0-9]{8}$/, url:/[?&]group=([A-Za-z0-9]{8})(?![A-Za-z0-9])/, what:'Gruppen-Code', title:'Gruppe – zum Beitreten scannen',
-         how:'In der KickerApp: Gruppen › „Mit Code beitreten“ › <b>Code scannen</b>.'}
+         how:'In der KickerApp: Gruppen › „Mit Code beitreten“ › <b>Code scannen</b>.'},
+  table:{p:'t', re:/^[A-Za-z0-9]{8}$/, url:/[?&]t=([A-Za-z0-9]{8})(?![A-Za-z0-9])/, what:'Tisch-Code', title:'Tisch – zum Spielen scannen',
+         how:'In der KickerApp: Spiel › „Spiel beitreten“ › <b>Code scannen</b>. Läuft am Tisch schon eine Lobby, bist du dabei, sonst eröffnest du sie.'}
 };
 function qrJoinUrl(code, kind){ return location.origin + location.pathname.replace(/index\.html$/, '') + '?' + QR_K[kind || 'lobby'].p + '=' + code }
 /* Code aus gescanntem Text: App-Link mit join=/group=, sonst der nackte Code */
@@ -60,7 +62,7 @@ async function qrScan(kind){
     const o = document.createElement('div');
     o.className = 'qrscan'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Code scannen');
     o.innerHTML = '<video playsinline muted autoplay></video><div class="qrframe"><svg class="qrok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>'
-      + '<p class="qrtip">' + (kind === 'group' ? 'QR-Code der Gruppe' : 'QR-Code vom Host-Handy') + ' in den Rahmen halten</p><button class="big" id="qrCancel">Abbrechen</button>';
+      + '<p class="qrtip">' + (kind === 'group' ? 'QR-Code der Gruppe' : 'QR-Code vom Host-Handy oder vom Tisch') + ' in den Rahmen halten</p><button class="big" id="qrCancel">Abbrechen</button>';
     document.body.appendChild(o);
     const v = o.querySelector('video'), c = document.createElement('canvas'), cx = c.getContext('2d', {willReadFrequently:true});
     let done = false, last = 0;
@@ -87,6 +89,9 @@ async function qrScan(kind){
         if(r){
           const code = qrParse(r.data, kind);
           if(code) return hit(code);
+          // Beim Beitreten geht auch der QR-Code eines Tisches (v3.50): nur als App-Link, damit kein Gruppen-Code durchrutscht
+          const tm = kind === 'lobby' && String(r.data).match(QR_K.table.url);
+          if(tm) return hit('T:' + tm[1].toUpperCase());
           o.querySelector('.qrtip').textContent = 'Das ist kein ' + QR_K[kind].what;
         }
       }
@@ -99,11 +104,13 @@ async function qrScan(kind){
 /* Link mit ?join=CODE: Adresse aufräumen, Code merken, sobald möglich beitreten (nach Anmeldung/Nickname) */
 (function(){
   try{
-    const u = new URL(location.href), c = u.searchParams.get('join'), g = u.searchParams.get('group');
+    const u = new URL(location.href), c = u.searchParams.get('join'), g = u.searchParams.get('group'), t = u.searchParams.get('t');
     if(c && /^\d{6}$/.test(c)) sessionStorage.setItem('kt_join', c);
     if(g && /^[A-Za-z0-9]{8}$/.test(g)) sessionStorage.setItem('kt_group', g);
-    if(u.searchParams.has('join') || u.searchParams.has('group')){ u.searchParams.delete('join'); u.searchParams.delete('group'); history.replaceState(null, '', u.pathname + (u.search || '') + u.hash) }
+    if(t && /^[A-Za-z0-9]{8}$/.test(t)) sessionStorage.setItem('kt_table', t.toUpperCase());
+    if(u.searchParams.has('join') || u.searchParams.has('group') || u.searchParams.has('t')){ u.searchParams.delete('join'); u.searchParams.delete('group'); u.searchParams.delete('t'); history.replaceState(null, '', u.pathname + (u.search || '') + u.hash) }
   }catch(e){}
 })();
-function qrPending(kind){ try{ return sessionStorage.getItem(kind === 'group' ? 'kt_group' : 'kt_join') }catch(e){ return null } }
-function qrPendingClear(kind){ try{ sessionStorage.removeItem(kind === 'group' ? 'kt_group' : 'kt_join') }catch(e){} }
+const qrKey = kind => kind === 'group' ? 'kt_group' : kind === 'table' ? 'kt_table' : 'kt_join';
+function qrPending(kind){ try{ return sessionStorage.getItem(qrKey(kind)) }catch(e){ return null } }
+function qrPendingClear(kind){ try{ sessionStorage.removeItem(qrKey(kind)) }catch(e){} }

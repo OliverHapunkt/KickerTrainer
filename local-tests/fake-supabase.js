@@ -21,7 +21,7 @@
   let DB, seq;
   // Zustimmungsfenster (v3.41): Tests laufen mit schon erteilter Zustimmung, außer __nolegal ist gesetzt.
   // LEGAL_VER in js/ui.js hochgezählt → hier mitziehen.
-  try{ if(!localStorage.getItem('kt2_legal') && !localStorage.getItem('__nolegal')) localStorage.setItem('kt2_legal', JSON.stringify({v:'2026-12-05'})) }catch(e){}
+  try{ if(!localStorage.getItem('kt2_legal') && !localStorage.getItem('__nolegal')) localStorage.setItem('kt2_legal', JSON.stringify({v:'2026-12-06'})) }catch(e){}
   try{ const raw = JSON.parse(localStorage.getItem('__fakedb') || 'null');
        DB = raw ? raw.db : JSON.parse(JSON.stringify(EMPTY)); seq = raw ? raw.seq : 0; }
   catch(e){ DB = JSON.parse(JSON.stringify(EMPTY)); seq = 0 }
@@ -482,6 +482,49 @@
       m.state='running'; m.finished_at=null; m.rated=false; m.rev=(m.rev||1)+1; recompute();
       persist(); return res(m);
     },
+    // Tische mit QR (v3.50) – vereinfachte Abbildung von tables_list/table_create/table_edit/table_delete/table_enter
+    tables_list: a => {
+      const me = DB.players.find(p=>p.user_id===UID()); DB.kicker_tables = DB.kicker_tables||[];
+      const st = t => { const lob = DB.lobbies.find(l=>l.table_id===t.id && l.state==='open'); if(!lob) return {state:'free'};
+        const run = DB.matches.find(m=>m.lobby_id===lob.id && m.state==='running');
+        const nm = id => (DB.players.find(p=>p.id===id)||{}).nickname;
+        if(run){ const ss=state(run.id); return {state:'playing', stw:run.sets_to_win, sets1:ss.sets1, sets2:ss.sets2, score1:ss.score1, score2:ss.score2,
+          team1:DB.match_players.filter(x=>x.match_id===run.id&&x.team===1).map(x=>nm(x.player_id)), team2:DB.match_players.filter(x=>x.match_id===run.id&&x.team===2).map(x=>nm(x.player_id))} }
+        return {state:'lobby', players:DB.lobby_members.filter(x=>x.lobby_id===lob.id&&!x.left_at&&!x.banned).map(x=>nm(x.player_id))} };
+      return res(DB.kicker_tables.filter(t=>a.p_group ? t.group_id===a.p_group : (!t.group_id && t.created_by===me.id))
+        .map(t=>({id:t.id, name:t.name, code:t.code, group:t.group_id||null, model:t.model||null, model_name:t.model_name||null, locked:!!t.locked,
+          manage:t.created_by===me.id, mine:t.created_by===me.id, status:st(t)})));
+    },
+    table_create: a => {
+      const me = DB.players.find(p=>p.user_id===UID()); DB.kicker_tables = DB.kicker_tables||[];
+      const t = {id:uid(), name:a.p_name, code:'TQ'+String(DB.kicker_tables.length+1).padStart(6,'0'), group_id:a.p_group||null, model:a.p_model||null, model_name:a.p_model_name||null, created_by:me.id, locked:false};
+      DB.kicker_tables.push(t); window.__fake.tableCreate = a; persist();
+      return res({id:t.id, name:t.name, code:t.code, group:t.group_id, model:t.model, model_name:t.model_name, locked:false, manage:true, mine:true, status:{state:'free'}});
+    },
+    table_edit: a => {
+      const t = (DB.kicker_tables||[]).find(x=>x.id===a.p_table); if(!t) return res(null,{message:'Diesen Tisch kannst du nicht ändern',code:'42501'});
+      Object.assign(t, {name:a.p_name, group_id:a.p_group, model:a.p_model, model_name:a.p_model_name, locked:!!a.p_locked});
+      if(a.p_new_code) t.code = 'NEW'+String(Date.now()).slice(-5);
+      persist(); return res({id:t.id});
+    },
+    table_delete: a => { DB.kicker_tables = (DB.kicker_tables||[]).filter(x=>x.id!==a.p_table); DB.lobbies.filter(l=>l.table_id===a.p_table&&l.state==='open').forEach(l=>l.state='closed'); persist(); return res(null) },
+    table_enter: a => {
+      const me = DB.players.find(p=>p.user_id===UID());
+      const t = (DB.kicker_tables||[]).find(x=>x.code===String(a.p_code||'').toUpperCase());
+      if(!t) return res(null,{message:'Diesen Tisch gibt es nicht (mehr). Der Code wurde vielleicht erneuert.',code:'P0001'});
+      if(t.locked) return res(null,{message:'Dieser Tisch ist gerade gesperrt',code:'P0001'});
+      const lob = DB.lobbies.find(l=>l.table_id===t.id && l.state==='open');
+      if(lob){
+        lobLeaveOthers(me.id, lob.id); lobJoin(lob.id, me.id);
+        const cur = lobCurrent(lob.id); const seated = cur ? lobPut(cur, me.id, null) : false;
+        persist(); return res({lobby:lob.id, match:cur?cur.id:null, seated, created:false, table:{id:t.id, name:t.name}});
+      }
+      const r = RPC.create_lobby({p_mode:a.p_mode, p_detail:a.p_detail, p_goals_per_set:a.p_goals_per_set, p_sets_to_win:a.p_sets_to_win, p_group_id:null, p_category:a.p_category, p_rules:a.p_rules});
+      if(r.error) return r;
+      DB.lobbies.find(l=>l.id===r.data.lobby_id).table_id = t.id;
+      if(t.model){ r.data.tbl = t.model; r.data.tbl_name = t.model_name }
+      persist(); return res({lobby:r.data.lobby_id, match:r.data.id, seated:true, created:true, table:{id:t.id, name:t.name}});
+    },
     create_lobby: a => {
       const me = DB.players.find(p=>p.user_id===UID());
       if(!me) return res(null,{message:'Zum Spielen wird erst ein Nickname benötigt',code:'P0001'});
@@ -542,7 +585,7 @@
         DB.match_players.filter(y=>y.match_id===x.id).forEach(y=>{ if(!DB.lobby_members.some(z=>z.lobby_id===lob.id&&z.player_id===y.player_id)) lobJoin(lob.id,y.player_id) }));
       lobSettle(lob);
       const cur = lobCurrent(lob.id);
-      return res({id:lob.id, host:lob.host_id, rot:lob.rot||'same', balance:lob.balance!==false, host_plays:lob.host_plays!==false, group:lob.group_id||null, group_name:lob.group_id?((DB.groups.find(g=>g.id===lob.group_id)||{}).name||null):null,
+      return res({id:lob.id, host:lob.host_id, rot:lob.rot||'same', balance:lob.balance!==false, host_plays:lob.host_plays!==false, group:lob.group_id||null, table_name:lob.table_id?(((DB.kicker_tables||[]).find(t=>t.id===lob.table_id)||{}).name||null):null, group_name:lob.group_id?((DB.groups.find(g=>g.id===lob.group_id)||{}).name||null):null,
         claim: lob.claim_by ? {by:lob.claim_by, nickname:(DB.players.find(p=>p.id===lob.claim_by)||{}).nickname, left:Math.max(0,Math.round(60-(Date.now()-lob.claim_at)/1000))} : null, open:lob.state==='open', code:lob.state==='open'?lob.code:null, current:cur?cur.id:null,
         members: DB.lobby_members.filter(x=>x.lobby_id===lob.id&&!x.banned).map(x=>{ const p=DB.players.find(y=>y.id===x.player_id)||{};
           return {player_id:x.player_id, nickname:p.nickname, kind:p.kind, present:!x.left_at} }),

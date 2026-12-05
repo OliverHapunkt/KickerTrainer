@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tisch-QR · KickerApp</title>
+<style>
+  @page{size:A4;margin:16mm}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#15181c;background:#fff}
+  .page{max-width:180mm;margin:0 auto;padding:24px 16px;text-align:center}
+  .brand{font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:#13806f;font-weight:700}
+  h1{font-size:44px;margin:10px 0 2px;line-height:1.1}
+  .model{color:#555;font-size:17px;min-height:22px}
+  .qr{width:min(120mm,86vw);margin:22px auto 10px}
+  .qr svg{width:100%;height:auto;display:block}
+  .code{font:700 24px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.2em}
+  .how{max-width:140mm;margin:22px auto 0;font-size:17px;line-height:1.5;text-align:left}
+  .how ol{padding-left:22px;margin:8px 0 0}
+  .how li{margin:4px 0}
+  .bar{margin:28px 0 0;display:flex;gap:10px;justify-content:center}
+  .bar button{font:inherit;font-size:16px;padding:12px 20px;border-radius:12px;border:1px solid #13806f;background:#1fb9a3;color:#071513;font-weight:600}
+  .bar button.sec{background:#fff;color:#13806f}
+  .err{color:#b3261e;margin-top:40px}
+  @media print{.bar{display:none}.page{padding:0}}
+</style>
+</head>
+<body>
+<div class="page" id="p">
+  <div class="brand">KickerApp</div>
+  <h1 id="n">Tisch</h1>
+  <div class="model" id="m"></div>
+  <div class="qr" id="q"></div>
+  <div class="code" id="c"></div>
+  <div class="how">
+    <b>Hier spielen:</b>
+    <ol>
+      <li>QR-Code mit der Handy-Kamera scannen – oder in der App unter Spiel › „Spiel beitreten“ › Code scannen.</li>
+      <li>Läuft am Tisch schon eine Lobby, bist du dabei. Sonst eröffnest du sie und bist Host.</li>
+      <li>Tore am Handy zählen, das Ergebnis landet bei allen in der Bilanz.</li>
+    </ol>
+  </div>
+  <div class="bar"><button onclick="print()">Drucken</button><button class="sec" onclick="history.length>1?history.back():close()">Zurück</button></div>
+</div>
+<script src="js/vendor/qrcode.js"></script>
+<script>
+(function(){
+  var u = new URL(location.href), c = (u.searchParams.get('c') || '').toUpperCase(), n = u.searchParams.get('n') || 'Tisch', m = u.searchParams.get('m') || '';
+  var $ = function(id){ return document.getElementById(id) };
+  if(!/^[A-Z0-9]{8}$/.test(c)){ $('p').innerHTML = '<p class="err">Kein gültiger Tisch-Code.</p>'; return }
+  $('n').textContent = n; $('m').textContent = m; $('c').textContent = c.slice(0,4) + ' ' + c.slice(4);
+  document.title = n + ' · KickerApp';
+  var link = location.origin + location.pathname.replace(/tisch\.html$/, '') + '?t=' + c;
+  var q = qrcode(0, 'M'); q.addData(link); q.make();
+  $('q').innerHTML = q.createSvgTag({cellSize:8, margin:2, scalable:true});
+})();
+</script>
+</body>
+</html>

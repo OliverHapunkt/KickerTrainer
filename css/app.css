@@ -809,3 +809,10 @@ button.big small{display:block;font-size:13px;font-weight:400;opacity:.75;margin
 .ergh{margin:10px 0 0;font-size:13px}
 .ergsheet .dbtns .big:disabled{opacity:.4}
 .ergres.bad{color:#ff8a8c}
+
+/* Tische mit QR (v3.50) */
+.tqrow{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;text-align:left}
+.tqrow small{grid-column:2}
+.tqdot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--mute);margin-right:6px;vertical-align:middle}
+.tqrow .tqdot{grid-row:1 / span 2;margin:0}
+.tqdot.free{background:#3fbf6f}.tqdot.lobby{background:#e5b93b}.tqdot.play{background:#ff6b6e}

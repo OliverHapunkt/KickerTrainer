@@ -1,0 +1,69 @@
+/* Browsertest: Tische mit QR (v3.50) – in der Gruppe anlegen, QR-Dialog, Scan per Link ?t=, Status in der Gruppe. */
+const {chromium}=require('playwright');
+const http=require('http'),fs=require('fs'),path=require('path');
+const ROOT=path.resolve(__dirname,'..'), HERE=__dirname;
+const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css'};
+const srv=http.createServer((rq,rs)=>{let p=rq.url.split('?')[0];if(p==='/')p='/index.html';
+  const base=p==='/fake-supabase.js'?HERE:ROOT;
+  try{const b=fs.readFileSync(path.join(base,p));rs.writeHead(200,{'Content-Type':MIME[path.extname(p)]||'application/octet-stream'});rs.end(b)}catch(e){rs.writeHead(404);rs.end()}
+});
+const ME='11111111-0000-4000-8000-000000000001', B='22222222-0000-4000-8000-000000000002', G='99990000-0000-4000-8000-000000000001';
+let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails++};
+(async()=>{
+  await new Promise(r=>srv.listen(8155,'127.0.0.1',r));
+  const br=await chromium.launch();
+  const ctx=await br.newContext({viewport:{width:390,height:844}});
+  await ctx.addInitScript({path:HERE+'/fake-supabase.js'});
+  const pg=await ctx.newPage(); const errs=[];
+  pg.on('pageerror',e=>errs.push('pageerror: '+e.message));
+  pg.on('console',m=>{if(m.type()==='error')errs.push('console: '+m.text())});
+  await pg.addInitScript(u=>{try{
+    localStorage.setItem('sb-ihbyurdtfjwhpladpmwz-auth-token', JSON.stringify({user:{id:u}}));
+    if(!localStorage.getItem('__fakeuid')) localStorage.setItem('__fakeuid', u); localStorage.setItem('__newstart','1');
+    localStorage.setItem('kt2_settings', JSON.stringify({onb:true, pwa:true, mode:'play'}));
+  }catch(e){}}, ME);
+  await pg.goto('http://127.0.0.1:8155/',{waitUntil:'networkidle'}); await pg.waitForTimeout(600);
+  await pg.evaluate(([a,b,g])=>{const D=__fake.DB;
+    D.players.push({id:a,user_id:a,nickname:'Oli',kind:'account'},{id:b,user_id:b,nickname:'Basti',kind:'account'});
+    D.groups.push({id:g,name:'Büro',invite_code:'ABCD2345'});
+    D.group_members.push({group_id:g,player_id:a,role:'owner'},{group_id:g,player_id:b,role:'member'}); __fake.persist()},[ME,B,G]);
+  await pg.reload({waitUntil:'networkidle'}); await pg.waitForTimeout(800);
+  await pg.evaluate(()=>go('groups')); await pg.waitForTimeout(800);
+  ok(await pg.isVisible('#tqNewOwn'),'Übersicht: Link „Tisch ohne Gruppe anlegen“');
+  await pg.click('[data-gid]'); await pg.waitForTimeout(800);
+  ok(/Noch kein Tisch/.test(await pg.textContent('#groupsBody')),'Gruppe: Karte „Tische“ leer');
+  await pg.click('#tqNew'); await pg.waitForTimeout(200);
+  await pg.fill('.dlg .dinput','Keller'); await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(250);
+  await pg.click('.dlg .pickrow[data-t="bonzini"]'); await pg.waitForTimeout(600);
+  const tc=await pg.evaluate(()=>__fake.tableCreate);
+  ok(tc && tc.p_name==='Keller' && tc.p_group==='99990000-0000-4000-8000-000000000001' && tc.p_model==='bonzini','table_create mit Name, Gruppe, Modell');
+  ok(await pg.isVisible('.dlg .qrbig svg'),'Nach dem Anlegen: QR-Dialog');
+  ok(/Zum Drucken öffnen/.test(await pg.textContent('.dlg')) && /Code erneuern/.test(await pg.textContent('.dlg')),'Verwalten-Knöpfe für den Ersteller');
+  await pg.click('.dlg .dbtns button:has-text("Schließen")'); await pg.waitForTimeout(300);
+  ok(/Keller/.test(await pg.textContent('#groupsBody')) && /frei/.test(await pg.textContent('.tqrow')),'Tisch in der Liste, frei');
+  const code=await pg.evaluate(()=>__fake.DB.kicker_tables[0].code);
+  // Druckseite
+  const pp=await ctx.newPage(); await pp.goto('http://127.0.0.1:8155/tisch.html?c='+code+'&n=Keller&m=Bonzini%20B90'); await pp.waitForTimeout(300);
+  ok(await pp.isVisible('#q svg') && (await pp.textContent('#n'))==='Keller','Druckseite zeigt Name und QR');
+  await pp.close();
+  // Basti scannt den Tisch (Link ?t=) → legt die Lobby an
+  await pg.evaluate(b=>localStorage.setItem('__fakeuid', b), B);
+  await pg.goto('http://127.0.0.1:8155/?t='+code,{waitUntil:'networkidle'}); await pg.waitForTimeout(1500);
+  const lob=await pg.evaluate(()=>__fake.DB.lobbies.find(l=>l.table_id && l.state==='open'));
+  ok(lob && lob.host_id===B,'Scan per Link: Lobby am Tisch, Scanner ist Host');
+  ok(!/[?&]t=/.test(await pg.evaluate(()=>location.search)),'Adresse aufgeräumt');
+  ok(/Tisch Keller|Am Tisch/.test(await pg.textContent('body')),'Lobby nennt den Tisch');
+  // Oli scannt im Beitritts-Dialog nicht (Kamera) – direkt pTableEnter → tritt bei
+  await pg.evaluate(a=>localStorage.setItem('__fakeuid', a), ME);
+  await pg.goto('http://127.0.0.1:8155/?t='+code.toLowerCase(),{waitUntil:'networkidle'}); await pg.waitForTimeout(1500);
+  const n=await pg.evaluate(id=>__fake.DB.lobby_members.filter(x=>x.lobby_id===id && !x.left_at).length, lob.id);
+  ok(n===2,'Zweiter Scan (klein geschrieben): tritt derselben Lobby bei');
+  ok(await pg.evaluate(()=>__fake.DB.lobbies.filter(l=>l.table_id && l.state==='open').length)===1,'Weiterhin genau eine Lobby am Tisch');
+  // Status in der Gruppe
+  await pg.evaluate(()=>{ L=null; go('groups') }); await pg.waitForTimeout(500);
+  await pg.evaluate(()=>{ GR.open=null; TQ.rows={}; renderGroups() }); await pg.waitForTimeout(500);
+  await pg.click('[data-gid]'); await pg.waitForTimeout(900);
+  ok(/Lobby offen/.test(await pg.textContent('.tqrow')) && /Basti/.test(await pg.textContent('.tqrow')),'Gruppe sieht „Lobby offen“ mit Spielern');
+  ok(errs.length===0,'Keine Fehler: '+errs.join(' | '));
+  await br.close(); srv.close(); console.log(fails?fails+' FEHLER':'ALLE BESTANDEN'); process.exit(fails?1:0);
+})();

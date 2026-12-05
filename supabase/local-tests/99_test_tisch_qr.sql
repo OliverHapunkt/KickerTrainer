@@ -1,0 +1,141 @@
+-- Prüfung Tisch-QR (v3.50)
+\set QUIET on
+\pset tuples_only on
+\pset border 0
+create function g_role(uid text) returns text language sql immutable as $$
+  select case when uid = 'super' then 'postgres' when uid is null then 'anon' else 'authenticated' end
+$$;
+create function gtst(label text, uid text, sql text, expect text)
+returns text language plpgsql as $$
+declare res text; msg text;
+begin
+  begin
+    perform set_config('request.jwt.claim.sub', coalesce(nullif(uid,'super'), ''), true);
+    execute 'set local role ' || g_role(uid);
+    execute sql; res := 'ok';
+  exception when others then res := 'err'; msg := sqlerrm; end;
+  reset role;
+  if res = expect then return 'PASS  ' || label; end if;
+  return 'FAIL  ' || label || '  (erwartet ' || expect || ', war ' || res || coalesce(': ' || left(msg, 95), '') || ')';
+end $$;
+create function gnum(label text, uid text, sql text, expect bigint)
+returns text language plpgsql as $$
+declare n bigint;
+begin
+  perform set_config('request.jwt.claim.sub', coalesce(nullif(uid,'super'), ''), true);
+  execute 'set local role ' || g_role(uid);
+  execute sql into n;
+  reset role;
+  if n = expect then return 'PASS  ' || label; end if;
+  return 'FAIL  ' || label || '  (erwartet ' || expect || ', war ' || n || ')';
+exception when others then reset role; return 'FAIL  ' || label || '  (Fehler: ' || left(sqlerrm, 95) || ')';
+end $$;
+
+create function gtxt(label text, uid text, sql text, expect text)
+returns text language plpgsql as $$
+declare v text;
+begin
+  perform set_config('request.jwt.claim.sub', coalesce(nullif(uid,'super'), ''), true);
+  execute 'set local role ' || g_role(uid);
+  execute sql into v;
+  reset role;
+  if coalesce(v,'null') = expect then return 'PASS  ' || label; end if;
+  return 'FAIL  ' || label || '  (erwartet ' || expect || ', war ' || coalesce(v,'null') || ')';
+exception when others then reset role; return 'FAIL  ' || label || '  (Fehler: ' || left(sqlerrm, 95) || ')';
+end $$;
+create function gmsg(label text, uid text, sql text, needle text)
+returns text language plpgsql as $$
+declare msg text := '';
+begin
+  begin
+    perform set_config('request.jwt.claim.sub', coalesce(nullif(uid,'super'), ''), true);
+    execute 'set local role ' || g_role(uid);
+    execute sql;
+  exception when others then msg := sqlerrm; end;
+  reset role;
+  if msg like '%' || needle || '%' then return 'PASS  ' || label; end if;
+  return 'FAIL  ' || label || '  (Meldung: ' || coalesce(nullif(msg,''),'kein Fehler') || ')';
+end $$;
+insert into auth.users (id, email) values
+  ('aaaa1111-0000-4000-8000-00000000000a','a@example.org'),
+  ('bbbb2222-0000-4000-8000-00000000000b','b@example.org'),
+  ('cccc3333-0000-4000-8000-00000000000c','c@example.org');
+insert into players (id,user_id,nickname,kind) values
+  ('a0000000-0000-4000-8000-0000000000aa','aaaa1111-0000-4000-8000-00000000000a','Oli','account'),
+  ('b0000000-0000-4000-8000-0000000000bb','bbbb2222-0000-4000-8000-00000000000b','Basti','account'),
+  ('c0000000-0000-4000-8000-0000000000cc','cccc3333-0000-4000-8000-00000000000c','Cara','account');
+insert into groups (id, name) values ('99990000-0000-4000-8000-000000000001','Büro');
+insert into group_members (group_id, player_id, role) values
+  ('99990000-0000-4000-8000-000000000001','a0000000-0000-4000-8000-0000000000aa','owner'),
+  ('99990000-0000-4000-8000-000000000001','b0000000-0000-4000-8000-0000000000bb','member');
+
+\set a '''aaaa1111-0000-4000-8000-00000000000a'''
+\set b '''bbbb2222-0000-4000-8000-00000000000b'''
+\set c '''cccc3333-0000-4000-8000-00000000000c'''
+create table t8 (k text primary key, j jsonb);
+grant all on t8 to authenticated;
+create function tcode() returns text language sql security definer as $$ select code from public.kicker_tables where name = 'Keller' $$;
+grant execute on function tcode() to authenticated;
+create function tid() returns uuid language sql security definer as $$ select id from public.kicker_tables where name = 'Keller' $$;
+grant execute on function tid() to authenticated;
+create function tlob() returns uuid language sql security definer as $$ select id from public.lobbies where table_id = tid() and state = 'open' $$;
+grant execute on function tlob() to authenticated;
+
+select gtst('Mitglied legt Tisch in der Gruppe an', :a, $$insert into t8 select 'k', public.table_create('Keller', '99990000-0000-4000-8000-000000000001', 'leonhart', null)$$, 'ok');
+select gnum('… Code hat 8 Zeichen', 'super', $$select char_length(tcode())$$, 8);
+select gmsg('Nicht-Mitglied kann keinen Tisch in der Gruppe anlegen', :c, $$select public.table_create('Xyz', '99990000-0000-4000-8000-000000000001')$$, 'nicht in dieser Gruppe');
+select gtst('Tisch ohne Gruppe geht', :c, $$select public.table_create('Daheim')$$, 'ok');
+select gnum('… erscheint nur in der eigenen Liste ohne Gruppe', :c, $$select jsonb_array_length(public.tables_list(null))$$, 1);
+select gnum('… nicht bei anderen', :a, $$select jsonb_array_length(public.tables_list(null))$$, 0);
+select gmsg('Kein Zugriff auf die Tabelle direkt', :b, $$select count(*) from public.kicker_tables$$, 'permission');
+select gtxt('Gruppenmitglied sieht den Tisch frei', :b, $$select (public.tables_list('99990000-0000-4000-8000-000000000001'))->0->'status'->>'state'$$, 'free');
+select gtxt('… Mitglied darf nicht verwalten', :b, $$select (public.tables_list('99990000-0000-4000-8000-000000000001'))->0->>'manage'$$, 'false');
+select gtxt('… Ersteller darf verwalten', :a, $$select (public.tables_list('99990000-0000-4000-8000-000000000001'))->0->>'manage'$$, 'true');
+select gmsg('Nicht-Mitglied sieht die Tischliste nicht', :c, $$select public.tables_list('99990000-0000-4000-8000-000000000001')$$, 'nicht in dieser Gruppe');
+
+select gtxt('Scan Nicht-Mitglied: legt Lobby an', :c, $$select (public.table_enter(tcode(), 'single', 'simple', 5::smallint, 1::smallint, 'ranked', null))->>'created'$$, 'true');
+select gnum('… Scanner ist Host', 'super', $$select count(*) from public.lobbies where id = tlob() and host_id = 'c0000000-0000-4000-8000-0000000000cc'$$, 1);
+select gtxt('… Tischmodell übernommen', 'super', $$select tbl from public.matches where lobby_id = tlob() and state = 'lobby'$$, 'leonhart');
+select gnum('… keine Gruppe (Scanner nicht Mitglied)', 'super', $$select count(*) from public.lobbies where id = tlob() and group_id is null$$, 1);
+select gtxt('Zweiter Scan: tritt bei', :b, $$select (public.table_enter(tcode()))->>'created'$$, 'false');
+select gnum('… gleiche Lobby, Host unverändert', 'super', $$select count(*) from public.lobbies where table_id = tid() and state = 'open' and host_id = 'c0000000-0000-4000-8000-0000000000cc'$$, 1);
+select gtxt('… Code klein geschrieben geht auch', :a, $$select (public.table_enter(lower(tcode())))->>'created'$$, 'false');
+select gtxt('Gruppe sieht „Lobby offen“', :b, $$select (public.tables_list('99990000-0000-4000-8000-000000000001'))->0->'status'->>'state'$$, 'lobby');
+select gnum('… mit drei Spielern', :b, $$select jsonb_array_length((public.tables_list('99990000-0000-4000-8000-000000000001'))->0->'status'->'players')$$, 3);
+select gtxt('lobby_view nennt den Tisch', :b, $$select public.lobby_view(tlob())->>'table_name'$$, 'Keller');
+select gtst('Zweite offene Lobby am selben Tisch unmöglich', 'super', $$insert into public.lobbies (host_id, table_id) values ('a0000000-0000-4000-8000-0000000000aa', tid())$$, 'err');
+
+-- laufendes Spiel
+update public.matches set state = 'running', started_at = now(), join_code = null where lobby_id = (select id from public.lobbies where table_id = (select id from public.kicker_tables where name='Keller') and state='open') and state = 'lobby';
+select gtxt('Gruppe sieht „Spiel läuft“', :b, $$select (public.tables_list('99990000-0000-4000-8000-000000000001'))->0->'status'->>'state'$$, 'playing');
+select gtxt('… mit Teams', :b, $$select ((public.tables_list('99990000-0000-4000-8000-000000000001'))->0->'status'->'team1')::text$$, '["Cara"]');
+-- 4 h ohne Aktivität: Lobby tot, nächster Scan legt neu an
+update public.lobbies set last_at = now() - interval '4 hours', created_at = now() - interval '4 hours' where table_id = (select id from public.kicker_tables where name='Keller') and state='open';
+update public.matches set started_at = now() - interval '4 hours', created_at = now() - interval '4 hours' where lobby_id = (select id from public.lobbies where table_id = (select id from public.kicker_tables where name='Keller') and state='open');
+select gtxt('Nach 3 h ohne Aktivität: Tisch frei', :b, $$select (public.tables_list('99990000-0000-4000-8000-000000000001'))->0->'status'->>'state'$$, 'free');
+select gtxt('… Scan legt neue Lobby an', :b, $$select (public.table_enter(tcode(), 'single', 'simple', 5::smallint, 1::smallint, 'ranked', null))->>'created'$$, 'true');
+select gnum('… alte Lobby geschlossen, genau eine offen', 'super', $$select count(*) from public.lobbies where table_id = tid() and state = 'open'$$, 1);
+select gnum('… neuer Host ist der Scanner', 'super', $$select count(*) from public.lobbies where id = tlob() and host_id = 'b0000000-0000-4000-8000-0000000000bb'$$, 1);
+select gnum('… Gruppe gesetzt (Scanner ist Mitglied)', 'super', $$select count(*) from public.lobbies where id = tlob() and group_id = '99990000-0000-4000-8000-000000000001'$$, 1);
+-- 30 min ohne Spiel
+insert into t8 select 'lc', to_jsonb(code) from public.lobbies where table_id = (select id from public.kicker_tables where name='Keller') and state='open';
+update public.lobbies set last_at = now() - interval '31 minutes' where table_id = (select id from public.kicker_tables where name='Keller') and state='open';
+select gtxt('Ohne Spiel nach 30 min: Tisch frei', :a, $$select (public.tables_list('99990000-0000-4000-8000-000000000001'))->0->'status'->>'state'$$, 'free');
+select gmsg('… Beitritt per Lobby-Code geht nicht mehr', :c, $$select public.join_lobby(t8.j #>> '{}') from t8 where k = 'lc'$$, 'Kein offenes Spiel');
+-- normale Lobby bleibt bei 12 h
+insert into public.lobbies (id, host_id, last_at) values ('77770000-0000-4000-8000-000000000001','a0000000-0000-4000-8000-0000000000aa', now() - interval '2 hours');
+select gtxt('Normale Lobby: nach 2 h noch offen', 'super', $$select public.lobby_live('77770000-0000-4000-8000-000000000001')::text$$, 'true');
+
+-- Verwalten
+select gmsg('Mitglied kann nicht sperren', :b, $$select public.table_edit(tid(), 'Keller', '99990000-0000-4000-8000-000000000001', 'leonhart', null, true)$$, 'nicht ändern');
+select gtst('Ersteller sperrt', :a, $$select public.table_edit(tid(), 'Keller', '99990000-0000-4000-8000-000000000001', 'leonhart', null, true)$$, 'ok');
+select gmsg('… Scan am gesperrten Tisch abgelehnt', :c, $$select public.table_enter(tcode())$$, 'gesperrt');
+insert into t8 select 'old', to_jsonb(tcode());
+select gtst('Ersteller erneuert den Code (und entsperrt)', :a, $$select public.table_edit(tid(), 'Keller', '99990000-0000-4000-8000-000000000001', 'leonhart', null, false, true)$$, 'ok');
+select gmsg('… alter Code geht nicht mehr', :c, $$select public.table_enter((select j #>> '{}' from t8 where k = 'old'))$$, 'gibt es nicht');
+select gtst('… neuer Code geht', :c, $$select public.table_enter(tcode())$$, 'ok');
+update group_members set role = 'admin' where player_id = 'b0000000-0000-4000-8000-0000000000bb';
+select gtst('Gruppen-Admin darf umbenennen', :b, $$select public.table_edit(tid(), 'Keller', '99990000-0000-4000-8000-000000000001', 'bonzini', null, false)$$, 'ok');
+select gmsg('Fremder darf nicht löschen', :c, $$select public.table_delete(tid())$$, 'nicht löschen');
+select gtst('Ersteller löscht', :a, $$select public.table_delete(tid())$$, 'ok');
+select gnum('… Tisch weg, Lobby geschlossen', 'super', $$select (select count(*) from public.kicker_tables where name='Keller') + (select count(*) from public.lobbies where table_id is not null and state='open' and table_id not in (select id from public.kicker_tables))$$, 0);

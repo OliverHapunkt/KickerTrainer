@@ -491,6 +491,17 @@ Mikrofon und Bewegungssensoren funktionieren nur über HTTPS oder `localhost`.
 - **jsDelivr entfernt**: `supabase-js` 2.118.0 liegt unter `js/vendor` (MIT, Lizenz beiliegend, byte-identisch zur bisherigen CDN-Datei)
 - Tests: neu `legal-gate`, `99_test_legal.sql`; `rechtliches` angepasst; `konto-code-browser` repariert (war seit v3.39 veraltet)
 
+## v3.50.0 (05.12.2026) – Tische mit QR-Code
+
+- **Tisch** = echter Tisch mit festem QR-Code zum Aufkleben (≠ Tischmodell `matches.tbl`). Tabelle `kicker_tables` (Name, Code 8 Zeichen, Gruppe optional, Modell, gesperrt), `lobbies.table_id`.
+- Scan (`?t=CODE` mit der Handy-Kamera oder in der App über „Spiel beitreten › Code scannen“): `table_enter()` – offene Lobby am Tisch → beitreten (nie Host), sonst neue Lobby mit dem Scanner als Host. Atomar über Zeilensperre, dazu Unique-Index „eine offene Lobby je Tisch“. Jeder mit Konto darf, auch ohne Gruppe.
+- Auto-Schließen ohne Cron in `lobby_live()`: Tisch-Lobby ohne begonnenes Spiel nach 30 min, sonst nach 3 h ohne Aktivität (Tore zählen); normale Lobbys unverändert 12 h.
+- Gruppe › Karte **Tische**: Status frei / Lobby offen (Spieler) / Spiel läuft (Teams, Stand), alle 20 s aufgefrischt. Antippen: QR-Code, „Zum Drucken öffnen“ (`tisch.html`, A4 hell), für Ersteller und Gruppen-Admins Bearbeiten, Sperren, Code erneuern (alter Aufkleber ungültig), Löschen. Tische ohne Gruppe: nur der Ersteller sieht sie (Gruppen-Übersicht).
+- Lobby nennt den Tisch. Höchstens 20 Tische je Konto.
+- Datenschutz § 7 ergänzt, `LEGAL_VER` 2026-12-06 (alle sehen den Hinweis erneut). Info-Seite: ein Satz im Ablauf, ein Punkt bei Gruppen.
+- Migration `20261205200000_tisch_qr.sql`; Tests `99_test_tisch_qr.sql` (42), `tische.test.js`
+- Bewusst nicht: Zuschauer-Ansicht mit Live-Torverlauf, Tisch-Bilanz (Stufe 2). Der QR-Code ist ein fester Link – eine Hürde, kein Zugangsschutz.
+
 ## v3.49.0 (05.12.2026) – Ergebnis eintragen
 
 - Spiele ohne Zähler und Uhr: Stand je Satz direkt eintragen, auch nachträglich (Datum bis 1 Jahr zurück) und mit Feld „Turnier / Anlass“ (max. 40 Zeichen).
