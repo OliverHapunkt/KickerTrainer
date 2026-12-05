@@ -77,7 +77,7 @@ async function tqOpen(t, gid){
     + (svg ? '<div class="qrbig">' + svg + '</div>' : '') + '<div class="qrcode-num grp">' + esc(t.code) + '</div>'
     + '<p class="dmsg">Scannen öffnet die Lobby an diesem Tisch oder tritt ihr bei. In der App: Spiel › „Spiel beitreten“ › Code scannen, oder mit der Handy-Kamera.</p>', btns);
   if(v === 'print'){
-    const w = await dlg('<h3 class="dtitle">QR-Code drucken</h3><p class="dmsg"><b>Bierdeckel:</b> rund, 10,7 cm, als PDF – zum Aufkleben auf den Tisch oder auf einen Bierdeckel. '
+    const w = await dlg('<h3 class="dtitle">QR-Code drucken</h3><p class="dmsg"><b>Bierdeckel:</b> 10,7 × 10,7 cm, als PDF – zum Aufkleben auf den Tisch oder auf einen Bierdeckel. '
       + 'Beim Drucken „Tatsächliche Größe“ bzw. 100 % wählen.</p><p class="dmsg"><b>Aushang:</b> A4-Seite mit großem Code und kurzer Anleitung.</p>',
       [{t:'Bierdeckel (PDF)', v:'coaster', cls:'primary'}, {t:'A4-Aushang', v:'a4'}, {t:'Abbrechen', v:null, cancel:true}]);
     if(w === 'coaster') return tqCoaster(t);

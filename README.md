@@ -493,7 +493,7 @@ Mikrofon und Bewegungssensoren funktionieren nur über HTTPS oder `localhost`.
 
 ## v3.54.0 (05.12.2026) – Bierdeckel als PDF
 
-- Tisch › „QR-Code drucken“ › **Bierdeckel (PDF)**: runde Seite, 107 mm, türkiser Rand, oben „KickerApp“, QR-Code mit dem Tischnamen in der Mitte, unten „Mit der KickerApp scannen“, Weg in der App und der Code. Alternative weiterhin: A4-Aushang (`tisch.html`).
+- Tisch › „QR-Code drucken“ › **Bierdeckel (PDF)**: quadratisch mit abgerundeten Ecken, 107 mm, türkiser Rand. Oben „KickerApp“ und worum es geht („Tore zählen · Spiele speichern · Statistik · Rangliste“), in der Mitte der QR-Code mit dem Tischnamen, unten „Mit der KickerApp scannen“, der Hinweis für Leute ohne App (Kamera, kostenlos, im Browser, ohne App Store), der Weg in der App und der Code. Alternative weiterhin: A4-Aushang (`tisch.html`).
 - PDF entsteht im Gerät (`js/tischpdf.js`, eigener kleiner PDF-Schreiber, Vektoren + Standardschriften, keine Bibliothek). Fehlerkorrektur „H“, damit das Namensfeld den Code nicht stört; lesbar geprüft auch stark verkleinert. Lange Namen werden kleiner bzw. gekürzt.
 - Handy: Teilen-Menü (Drucken, In Dateien sichern); sonst Download.
 
