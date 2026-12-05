@@ -44,6 +44,9 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(/^KickerApp-Tisch-Keller\.pdf$/.test(dl.suggestedFilename()),'Bierdeckel-PDF wird geladen: '+dl.suggestedFilename());
   const pdf=await pg.evaluate(()=>window.__lastCoaster||'');
   ok(pdf.startsWith('%PDF-1.4') && /MediaBox \[0 0 303\.31 303\.31\]/.test(pdf) && /Keller/.test(pdf),'PDF: 107 mm rund, mit Tischname');
+  ok(/Neu hier\?/.test(pdf) && /Home-Bildschirm/.test(pdf) && /Mit der KickerApp scannen/.test(pdf) && !/Tisch: /.test(pdf),'PDF: zwei getrennte Wege; kurzer Name steht im Code, nicht als Überschrift');
+  const lang=await pg.evaluate(()=>{const q=qrcode(0,'H');q.addData('https://x/?t=ABCD2345');q.make();return tpPdf({name:'Vereinsheim Obergeschoss Tisch Nummer 12 A',code:'x'},'',q)});
+  ok(/Tisch: Vereinsheim/.test(lang),'PDF: langer Name wird Überschrift, nicht ins Namensfeld gepresst');
   await pg.click('.tqrow'); await pg.waitForTimeout(500);
   ok(/QR-Code drucken/.test(await pg.textContent('.dlg')) && /Code erneuern/.test(await pg.textContent('.dlg')),'Verwalten-Knöpfe für den Ersteller');
   await pg.click('.dlg .dbtns button:has-text("Schließen")'); await pg.waitForTimeout(300);

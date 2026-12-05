@@ -1,7 +1,7 @@
 'use strict';
 /* ---------- Bierdeckel als PDF (v3.54) ----------
    Quadratischer Bierdeckel mit abgerundeten Ecken, 107 mm: türkiser Rand, oben „KickerApp“ und worum es geht,
-   in der Mitte der QR-Code mit dem Tischnamen, unten „Mit der KickerApp scannen“ und der Weg ohne App. Die PDF entsteht direkt im Gerät (kleiner eigener PDF-Schreiber, nur Vektoren
+   in der Mitte der QR-Code (kurzer Tischname mittig im Code, langer Name als Überschrift), unten „Mit der KickerApp scannen“ und zwei getrennte Wege: Handy-Kamera oder schon installierte App. Die PDF entsteht direkt im Gerät (kleiner eigener PDF-Schreiber, nur Vektoren
    und die Standardschriften Helvetica/Courier) – keine Bibliothek, kein Server, funktioniert auch offline.
    Fehlerkorrektur „H“, damit das Namensfeld in der Mitte den Code nicht unlesbar macht. */
 const TP_MM = 72 / 25.4, TP_S = 107;   // Seitengröße in mm
@@ -61,29 +61,34 @@ function tpPdf(t, link, qr){
   // Quadratischer Deckel mit abgerundeten Ecken: türkiser Rand, weiße Fläche
   ops.push(col(TP_TURQ) + ' rg'); rrect(0.5, 0.5, TP_S - 1, TP_S - 1, 9);
   ops.push('1 1 1 rg'); rrect(4, 4, TP_S - 8, TP_S - 8, 6);
+  // Tischname: kurze Namen mittig im QR-Code (verdeckt höchstens ~8 % der Fläche, Fehlerkorrektur H trägt mehr als das Doppelte),
+  // lange Namen stehen stattdessen als Überschrift oben – dann bleibt der Code unverdeckt.
+  const nm = String(t.name || 'Tisch'), inQr = tpWidth(nm, 7.5, true) <= 16 * TP_MM;
+  const fit = (s, size, bold, maxMm) => { while(size > 5 && tpWidth(s, size, bold) > maxMm * TP_MM) size -= 0.25; return size };
   // Oben: Name und worum es geht – auch für jemanden, der die App nicht kennt
-  text('KickerApp', 15.5, 17, TP_DARK, 'F1');
-  text('An diesem Kickertisch zählt das Handy mit:', 21.2, 7.5, TP_GRAY, 'F2');
-  text('Tore zählen · Spiele speichern · Statistik · Rangliste', 25.8, 8, TP_DARK, 'F1');
+  text('KickerApp', 14.5, 16, TP_DARK, 'F1');
+  if(inQr) text('An diesem Kickertisch zählt das Handy mit:', 19.8, 7.5, TP_GRAY, 'F2');
+  else { const l = 'Tisch: ' + nm, f = fit(l, 9, true, 88); text(l, 19.9, f, TP_DARK, 'F1') }
+  text('Tore zählen · Spiele speichern · Statistik · Rangliste', 24.4, 8, TP_DARK, 'F1');
   // QR-Code: 46 mm
-  const n = qr.getModuleCount(), size = 46, x0 = c - size / 2, y0 = 29, m = size / n;
+  const n = qr.getModuleCount(), size = 46, x0 = c - size / 2, y0 = 27.5, m = size / n;
   ops.push('0.07 0.08 0.09 rg');
   for(let r = 0; r < n; r++) for(let k = 0; k < n; k++) if(qr.isDark(r, k))
     ops.push(P(x0 + k * m) + ' ' + Y(y0 + (r + 1) * m) + ' ' + P(m + 0.02) + ' ' + P(m + 0.02) + ' re');
   ops.push('f');
-  // Tischname in der Mitte des Codes (max. ~24 mm breit, sonst kleiner bzw. gekürzt)
-  let name = String(t.name || 'Tisch'), fs = 9;
-  while(fs > 5.5 && tpWidth(name, fs, true) > 20 * TP_MM) fs -= 0.5;
-  while(name.length > 3 && tpWidth(name, fs, true) > 20 * TP_MM) name = name.slice(0, -2) + '…';
-  const bw = Math.min(24, tpWidth(name, fs, true) / TP_MM + 4.5), bh = fs * 0.353 + 4.2, cy = y0 + size / 2;
-  ops.push(col(TP_TURQ) + ' rg ' + P(c - bw / 2 - 0.6) + ' ' + Y(cy + bh / 2 + 0.6) + ' ' + P(bw + 1.2) + ' ' + P(bh + 1.2) + ' re f');
-  ops.push('1 1 1 rg ' + P(c - bw / 2) + ' ' + Y(cy + bh / 2) + ' ' + P(bw) + ' ' + P(bh) + ' re f');
-  text(name, cy + fs * 0.353 * 0.36, fs, TP_DARK, 'F1');
-  // Unten: was zu tun ist
-  text('Mit der KickerApp scannen', 82.5, 11.5, TP_DARK, 'F1');
-  text('Noch keine App? Einfach mit der Handy-Kamera scannen –', 88, 7, TP_GRAY, 'F2');
-  text('kostenlos, läuft im Browser, ohne App Store.', 91.6, 7, TP_GRAY, 'F2');
-  text('In der App: Spiel › „Spiel beitreten“ › Code scannen', 97.5, 6.5, TP_GRAY, 'F2');
+  if(inQr){
+    let fs = 9; while(fs > 7.5 && tpWidth(nm, fs, true) > 16 * TP_MM) fs -= 0.5;
+    const bw = tpWidth(nm, fs, true) / TP_MM + 4.5, bh = fs * 0.353 + 4.2, cy = y0 + size / 2;
+    ops.push(col(TP_TURQ) + ' rg ' + P(c - bw / 2 - 0.6) + ' ' + Y(cy + bh / 2 + 0.6) + ' ' + P(bw + 1.2) + ' ' + P(bh + 1.2) + ' re f');
+    ops.push('1 1 1 rg ' + P(c - bw / 2) + ' ' + Y(cy + bh / 2) + ' ' + P(bw) + ' ' + P(bh) + ' re f');
+    text(nm, cy + fs * 0.353 * 0.36, fs, TP_DARK, 'F1');
+  }
+  // Unten: was zu tun ist – zwei klar getrennte Wege (Kamera / schon installierte App)
+  text('Mit der KickerApp scannen', 81.5, 11.5, TP_DARK, 'F1');
+  text('Neu hier? Einfach mit der Handy-Kamera scannen.', 87.6, fit('Neu hier? Einfach mit der Handy-Kamera scannen.', 8.5, true, 88), TP_DARK, 'F1');
+  text('Kostenlos, läuft im Browser, ohne App Store.', 91.4, 7.5, TP_GRAY, 'F2');
+  text('App schon auf dem Home-Bildschirm? Dort scannen:', 96.2, fit('App schon auf dem Home-Bildschirm? Dort scannen:', 8.5, true, 88), TP_DARK, 'F1');
+  text('Spiel › „Spiel beitreten“ › Code scannen', 100, 7.5, TP_GRAY, 'F2');
 
   const stream = ops.join('\n');
   const objs = [

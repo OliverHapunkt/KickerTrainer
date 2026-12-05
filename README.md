@@ -491,6 +491,13 @@ Mikrofon und Bewegungssensoren funktionieren nur über HTTPS oder `localhost`.
 - **jsDelivr entfernt**: `supabase-js` 2.118.0 liegt unter `js/vendor` (MIT, Lizenz beiliegend, byte-identisch zur bisherigen CDN-Datei)
 - Tests: neu `legal-gate`, `99_test_legal.sql`; `rechtliches` angepasst; `konto-code-browser` repariert (war seit v3.39 veraltet)
 
+## v3.54.1 (06.12.2026) – Bierdeckel: klarere Wege, Namensfeld geprüft
+
+- Unten zwei klar getrennte Wege: „Neu hier? Einfach mit der Handy-Kamera scannen.“ (kostenlos, im Browser, ohne App Store) und „App schon auf dem Home-Bildschirm? Dort scannen: Spiel › „Spiel beitreten“ › Code scannen“. Grund: Die iPhone-Kamera öffnet Safari, nicht die installierte App. Schrift größer, mehr Luft.
+- **Namensfeld gemessen**: verdeckt höchstens ~8,5 % der QR-Fläche (vorher bis ~10 %). Gegentest: Der Code wird noch gelesen, wenn zusätzlich bis ~15 % weiß übermalt sind, erst ab ~20 % nicht mehr. Dazu Scan-Tests mit zwei Dekodern (OpenCV, jsQR) bei Verkleinerung, Unschärfe, Schrägblick (~35°) und Spiegelung.
+- **Lange Namen** (Text > 16 mm bei mind. 7,5 pt) stehen nicht mehr im Code, sondern als Überschrift „Tisch: …“ oben; der Code bleibt dann ganz unverdeckt. Kurze Namen bleiben mittig im Code.
+- Bewusst nicht aufgenommen: Hinweis zu Konto/E-Mail (kann sich noch ändern), Tisch-Code als Fallback (nicht eintippbar).
+
 ## v3.54.0 (05.12.2026) – Bierdeckel als PDF
 
 - Tisch › „QR-Code drucken“ › **Bierdeckel (PDF)**: quadratisch mit abgerundeten Ecken, 107 mm, türkiser Rand. Oben „KickerApp“ und worum es geht („Tore zählen · Spiele speichern · Statistik · Rangliste“), in der Mitte der QR-Code mit dem Tischnamen, unten „Mit der KickerApp scannen“, der Hinweis für Leute ohne App (Kamera, kostenlos, im Browser, ohne App Store), der Weg in der App. Den Tisch-Code selbst drucken wir nicht: Er lässt sich nirgends eintippen, nur scannen. Alternative weiterhin: A4-Aushang (`tisch.html`).
