@@ -76,7 +76,7 @@ function renderGroups(){
   } else {
     h += '<div class="card"><h2>Gruppen</h2><p class="lead">Eine Gruppe ist ein Verein oder Stammtisch: gemeinsame Gästeliste und eine eigene Rangliste.</p></div>';
   }
-  if(typeof tqCard === 'function') h += tqCard(null);
+  if(typeof tqCard === 'function') h += tqCard(null) + tqCard('played');
   h += '<div class="card"><button class="big primary" id="grNew">Gruppe anlegen</button>'
      + '<button class="big" id="grJoin" style="margin-top:8px">Mit Code beitreten</button>'
      + '<button class="link plink2" id="tqNewOwn">Tisch ohne Gruppe anlegen ›</button></div>';

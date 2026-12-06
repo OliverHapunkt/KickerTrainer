@@ -165,7 +165,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#pcCat button:has-text("Locker")'); await pg.waitForTimeout(150);
   await pg.click('#pcInvite button:has-text("Per Code")'); await pg.waitForTimeout(250);
   await pg.click('#pLobby'); await pg.waitForTimeout(700);
-  ok((await txt('#lobBody')).includes('locker – zählt nicht'),'Lobby nennt die Art');
+  ok((await txt('#lobBody .ctxbar .cx.ca'))==='Locker','Lobby nennt die Art (Kopfzeile „Locker“)');
   ok(await pg.evaluate(()=>__fake.DB.matches.slice(-1)[0].category==='casual'),'Lobby als casual angelegt');
 
   console.log('== B sieht nur seine eigene Bilanz ==');

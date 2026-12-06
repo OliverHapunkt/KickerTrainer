@@ -138,7 +138,7 @@ select gnum('Tischbuch: ein Spiel am Tisch', :b, $$select (public.table_book(tid
 select gtxt('… Sieger Basti oben', :b, $$select public.table_book(tid())->'top'->0->>'nick'$$, 'Basti');
 select gtxt('… Basti mit 1 Sieg', :b, $$select public.table_book(tid())->'top'->0->>'wins'$$, '1');
 select gtxt('… letztes Spiel mit Teams', :b, $$select public.table_book(tid())->'last'->0->'team2'->>0$$, 'Cara');
-select gmsg('… Nicht-Mitglied sieht es nicht', :c, $$select public.table_book(tid())$$, 'nicht gefunden');
+select gtst('… Mitspielerin ohne Gruppe sieht es (v3.57)', :c, $$select public.table_book(tid())$$, 'ok');
 
 -- Zuschauen (v3.52): laufendes Spiel am Tisch
 insert into public.matches (id, host_id, mode, detail, goals_per_set, sets_to_win, state, category, lobby_id, started_at, join_code)
@@ -153,7 +153,7 @@ select gtxt('Zuschauen: Spiel läuft', :a, $$select public.table_watch(tid())->>
 select gtxt('… Stand 1:0', :a, $$select (public.table_watch(tid())->'st'->>'score1')||':'||(public.table_watch(tid())->'st'->>'score2')$$, '1:0');
 select gtxt('… Torschütze sichtbar', :a, $$select public.table_watch(tid())->'goals'->0->>'nick'$$, 'Basti');
 select gtxt('… Teams', :a, $$select public.table_watch(tid())->'team2'->0->>'nick'$$, 'Cara');
-select gmsg('… Nicht-Mitglied darf nicht zuschauen', :c, $$select public.table_watch(tid())$$, 'nicht gefunden');
+select gtst('… Mitspielerin ohne Gruppe darf zuschauen (v3.57)', :c, $$select public.table_watch(tid())$$, 'ok');
 update public.matches set state = 'finished', finished_at = now() where id = '55550000-0000-4000-8000-000000000002';
 select gtxt('… danach: letztes Spiel als beendet', :a, $$select public.table_watch(tid())->>'state'$$, 'done');
 

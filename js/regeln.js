@@ -144,7 +144,7 @@ async function rlEditDialog(m){
   const lobby = m.state === 'lobby';
   const c = {mode:m.mode, detail:m.detail, gps:m.gps, stw:m.stw, cat:m.cat,
     winBy:m.rules.win_by, scope:m.rules.scope, cap:m.rules.cap, draw:m.rules.draw_at != null};
-  // Tisch: selten geändert, darum unauffällig ganz unten (nur wenn der Aufrufer ihn mitgibt)
+  // Tischmodell: selten geändert, darum unauffällig ganz unten (nur wenn der Aufrufer ihn mitgibt)
   const tb = m.tbl !== undefined ? {t:m.tbl || '', n:m.tn || ''} : null, tb0 = tb && tb.t + '|' + tb.n;
   const html = '<h3 class="dtitle">Regeln ändern</h3><div id="rlDlg"></div>'
     + '<p class="dmsg">' + (lobby ? 'Gilt für dieses Spiel.' : 'Gilt ab sofort. Was schon entschieden ist, bleibt entschieden.') + '</p>';
@@ -156,7 +156,7 @@ async function rlEditDialog(m){
     h += '<div class="sub"><label>Satz bis … Tore</label><div data-f="gps"></div></div>'
       + '<div class="sub"><label>Spiel bis … Gewinnsätze</label><div class="chips sc" data-f="stw"></div></div>'
       + '<div data-f="rules"></div>'
-      + (tb ? '<div class="sub tblsub"><label>Tisch</label><select class="tblsel" data-f="tbl">'
+      + (tb ? '<div class="sub tblsub"><label>Tischmodell</label><select class="tblsel" data-f="tbl">'
           + '<option value=""' + (tb.t ? '' : ' selected') + '>Ohne Angabe</option>'
           + TBL_ALL.map(a=>'<option value="' + a[0] + '"' + (a[0] === tb.t ? ' selected' : '') + '>' + esc(a[0] === 'other' && tb.t === 'other' && tb.n ? tb.n : a[1]) + '</option>').join('')
           + '</select></div>' : '');

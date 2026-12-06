@@ -260,7 +260,7 @@ function renderStats(){
     if(ST.tbl!=='all'&&!present.includes(ST.tbl))ST.tbl='all';
     $('#cSTbl').classList.toggle('hidden',present.length<2);
     const order=TBL_ALL.map(a=>a[0]).concat('none');
-    chipsS($('#cSTbl'),[{v:'all',t:'Alle Tische'}].concat(order.filter(k=>present.includes(k)).map(k=>({v:k,t:k==='none'?'Ohne Angabe':tblLabel(k,'')}))),v=>ST.tbl===v,v=>ST.tbl=v);
+    chipsS($('#cSTbl'),[{v:'all',t:'Alle Tischmodelle'}].concat(order.filter(k=>present.includes(k)).map(k=>({v:k,t:k==='none'?'Ohne Angabe':tblLabel(k,'')}))),v=>ST.tbl===v,v=>ST.tbl=v);
   }
   const hasSig=all.some(z=>z.sig),hasFree=all.some(z=>!z.sig);
   $('#cSTime').classList.toggle('hidden',!(hasSig&&hasFree));

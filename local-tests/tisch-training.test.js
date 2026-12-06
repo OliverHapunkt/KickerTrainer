@@ -79,7 +79,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.waitForTimeout(500);
   ok(!(await pg.evaluate(()=>document.querySelector('#cSTbl').classList.contains('hidden'))),'Statistik: Tisch-Filter sichtbar bei mehreren Tischen');
   const chipsT=await pg.$$eval('#cSTbl .chip',e=>e.map(x=>x.textContent));
-  ok(chipsT.join('|')==='Alle Tische|Leonhart Tournament|Bonzini B90|Ohne Angabe','Filter-Chips: '+chipsT.join(' | '));
+  ok(chipsT.join('|')==='Alle Tischmodelle|Leonhart Tournament|Bonzini B90|Ohne Angabe','Filter-Chips: '+chipsT.join(' | '));
   const sel=async()=>pg.evaluate(()=>selShots(rangeWindow()).length);
   ok(await sel()===20,'Alle Tische: 20 Aktionen');
   await pg.click('#cSTbl .chip:has-text("Bonzini")'); await pg.waitForTimeout(300);
@@ -87,7 +87,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#cSTbl .chip:has-text("Ohne Angabe")'); await pg.waitForTimeout(300);
   ok(await sel()===4,'Ohne Angabe: 4 Aktionen (Altdaten)');
   ok((await txt('#statsBody')).includes('Bonzini')===false,'Session-Liste mit Filter „Ohne Angabe“ zeigt keine Bonzini-Einheit');
-  await pg.click('#cSTbl .chip:has-text("Alle Tische")'); await pg.waitForTimeout(300);
+  await pg.click('#cSTbl .chip:has-text("Alle Tischmodelle")'); await pg.waitForTimeout(300);
   ok((await txt('#statsBody')).includes('Bonzini B90'),'Session-Liste nennt den Tisch der Einheit');
   // nur ein Tisch: Filter versteckt
   await pg.evaluate(()=>{ D.sessions.length=0; D.shots.length=0; D.sessions.push({id:'sz',start:Date.now(),d:'s3',cfg:{tbl:'bonzini'}}); D.shots.push({s:'sz',t:Date.now(),d:'s3',k:'Snake',st:'shot',g:1,h:true,l:1}); ST.tbl='all'; renderStats() });

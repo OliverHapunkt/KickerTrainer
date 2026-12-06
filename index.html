@@ -11,7 +11,7 @@
 <title>KickerApp</title>
 <script>
 // Version und Datum: nur hier ändern. Hängt an CSS/JS als ?v=…, damit iOS nach einem Update keine alten Dateien mischt.
-window.KT_VER={v:'3.56.0',d:'2026-12-06'};
+window.KT_VER={v:'3.57.0',d:'2026-12-06'};
 // Kamera-Labor: für Nutzer ausgeblendet. Nur für Oliver: einmal mit ?lab=1 öffnen (bleibt auf diesem Gerät), ?lab=0 schaltet es wieder ab.
 // Kein Schutz, nur ein Versteck – der Code liegt öffentlich in js/lab.js.
 window.KT_LAB=window.KT_LAB===true||(function(){try{var q=new URLSearchParams(location.search).get('lab');if(q==='1')localStorage.setItem('kt_lab','1');if(q==='0')localStorage.removeItem('kt_lab');return localStorage.getItem('kt_lab')==='1'}catch(e){return false}})();
@@ -133,9 +133,9 @@ document.write('<link rel="stylesheet" href="css/app.css?v='+KT_VER.v+'">');
     <button type="button" class="card setrow" data-go="daten"><span><b>Daten &amp; Sicherung</b><small>Sichern, Importieren, Alles löschen</small></span><i>›</i></button>
     <button type="button" class="card setrow" data-go="hilfe"><span><b>Hilfe &amp; Rechtliches</b><small>App installieren, Einführung, Impressum, Datenschutz</small></span><i>›</i></button>
   </div>
-  <div class="card" data-grp="train"><h2>Tisch</h2>
+  <div class="card" data-grp="train"><h2>Tischmodell</h2>
     <button type="button" class="big" id="oTblDef"></button>
-    <p class="hint" style="margin-bottom:0">Standardtisch für Training und Spiele. Beim Training und beim Spiel steht er vorbelegt und lässt sich dort ändern.</p>
+    <p class="hint" style="margin-bottom:0">Welcher Tisch-Hersteller, z. B. Leonhart. Gilt für Training und Spiele, steht dort vorbelegt und lässt sich ändern. Den Tisch vor Ort (mit QR-Code) wählst du durch Scannen.</p>
   </div>
   <div class="card" data-grp="train" data-only="train"><h2>Trainingshilfen</h2>
     <label class="row"><span>Lernpfad<small>Zeigt auf der Trainingsseite, welche Stufe (Serie, Gemischt, Auf Signal) als Nächstes dran ist</small></span><input type="checkbox" class="sw" id="oLp"></label>

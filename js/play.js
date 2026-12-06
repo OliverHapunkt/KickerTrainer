@@ -208,6 +208,17 @@ function pStepHint(){
 /* „Tisch Keller“, aber nicht „Tisch Tisch 1“ */
 function pTableLabel(n){ return /^tisch\b/i.test(n) ? n : 'Tisch ' + n }
 
+/* Kopfzeile der Lobby (v3.57): zählt es, für welche Gruppe, an welchem Tisch. Tisch antippen → Tischbuch. */
+function pCtxBar(lob){
+  if(!L) return '';
+  const g = lob ? lob.group_name : L.group_name;
+  return '<div class="ctxbar">'
+    + '<span class="cx ' + (L.cat === 'casual' ? 'ca">Locker' : 'rk">Gewertet') + '</span>'
+    + (g ? '<span class="cx">👥 ' + esc(g) + '</span>' : '')
+    + (lob && lob.table_name ? '<button type="button" class="cx tb" id="lobBook">📍 ' + esc(pTableLabel(lob.table_name)) + ' ›</button>' : '')
+    + tipBtn('ctx') + '</div>';
+}
+
 /* Konto anlegen auf der Spiel-Seite: Zustimmung, Nickname, Code sichern – dann geht es dort weiter, wo man war (z. B. Tisch-Scan) */
 async function pAcNew(){
   if(!await legalGate()) return;
@@ -319,7 +330,7 @@ function renderPlayHome(){
   if((PL.groups||[]).length)
     h += '<div class="sub"><label>Gruppe</label><div class="chips sc" id="pcGroup"></div>'
        + '<p class="hint" id="pcGroupHint"></p></div>';
-  h += '<div class="sub"><label>Tisch</label><button type="button" class="tblline" id="pTbl">Tisch: <b>'
+  h += '<div class="sub"><label>Tischmodell</label><button type="button" class="tblline" id="pTbl">Tischmodell: <b>'
      + esc(tblLabel(tblCur().t, tblCur().n)) + '</b> <span aria-hidden="true">›</span></button></div>';
   if(!offline)
     h += '<div class="sub"><label>Mitspieler ' + tipBtn('pJoin') + '</label><div class="chips sc" id="pcInvite"></div>'
@@ -787,7 +798,7 @@ async function pSummary(){
     + '<p class="center">' + sets.map(x=>x.score1+':'+x.score2).join(' · ') + '</p></div></div>';
   h += kv('Teams', pTeam(1).map(p=>esc(p.nickname)).join(' & ') + '  gegen  ' + pTeam(2).map(p=>esc(p.nickname)).join(' & '));
   h += kv('Art', P.cat === 'casual' ? 'locker' : 'Wertung');
-  if(P.tbl) h += kv('Tisch', esc(tblLabel(P.tbl, P.tn)));
+  if(P.tbl) h += kv('Tischmodell', esc(tblLabel(P.tbl, P.tn)));
   h += kv('Regeln', esc(rlText(P.rules, P.gps, P.stw)));
   if(goals.length){
     h += '<div class="blockh">Torschützen</div>';
@@ -1327,6 +1338,7 @@ function renderLobby(){
       : '<p class="hint">Darüber entscheidet die Gegenseite.</p>') + '</div>';
 
   const lob = L.lobby, lhost = pLobHost();
+  h = pCtxBar(lob) + h;
   if(L.state === 'lobby' && lob){
     // Am Tisch kommen die anderen über den Aufkleber; der Code ist dann nur der Ausweichweg (v3.53)
     if(lob.code) h += '<div class="card codecard"><h2>' + (lob.table_name ? 'Mitspieler dazuholen' : 'Lobby-Code') + qrBtn(lob.code) + '</h2>'
@@ -1371,8 +1383,7 @@ function renderLobby(){
   // Aufstellung, je Team. Die Art steht dabei, damit jeder vor dem Start weiß, ob es zählt.
   h += '<div class="card"><h2>Aufstellung</h2>';
   if(lob && L.state === 'lobby'){
-    const sum = (L.mode === 'single' ? 'Einzel' : 'Doppel') + ' · ' + pRuleShort(L.gps, L.stw, L.rules) + ' · ' + (L.cat === 'casual' ? 'locker' : 'Wertung')
-      + (lob.group_name ? ' · ' + lob.group_name : '') + (lob.table_name ? ' · ' + pTableLabel(lob.table_name) : '');
+    const sum = (L.mode === 'single' ? 'Einzel' : 'Doppel') + ' · ' + pRuleShort(L.gps, L.stw, L.rules) + ' · ' + (L.cat === 'casual' ? 'locker' : 'Wertung');
     h += host
       ? '<button type="button" class="lsum" id="lobSet"><span>⚙</span><b>' + esc(sum) + '</b><small>' + esc(pRotText(lob)) + (L.tbl ? ' · ' + esc(tblLabel(L.tbl, L.tn)) : '') + '</small><i>›</i></button>'
       : '<p class="lsum ro"><b>' + esc(sum) + '</b><small>' + (L.cat === 'casual' ? 'zählt nicht für Wertungen' : 'zählt für die Wertung') + ' · ' + esc(pRotText(lob)) + '</small></p>';
@@ -1380,7 +1391,7 @@ function renderLobby(){
     + (L.tbl ? kv('Tisch', esc(tblLabel(L.tbl, L.tn))) : '')
     + kv('Art', L.cat === 'casual' ? 'locker – zählt nicht für Wertungen' : 'Wertung – zählt')
     + kv(L.mode === 'single' ? 'Einzel' : 'Doppel', esc(rlShort(L.gps, L.stw, L.rules)))
-    + (lob ? kv('Nächstes Spiel', esc(pRotText(lob))) + (lob.group_name ? kv('Gruppe', esc(lob.group_name)) : '') + (lob.table_name ? kv('Am Tisch', esc(lob.table_name)) : '') : '')
+    + (lob ? kv('Nächstes Spiel', esc(pRotText(lob)))  : '')
     + (host && L.state === 'lobby' && !lob ? '<button class="big" id="lobRules">Einstellungen ändern</button>' : '');
   for(const t of [1,2]){
     const ps = L.players.filter(p=>p.team===t);
@@ -1497,6 +1508,7 @@ function renderLobby(){
   on('lobRules', pEditRulesLobby);
   on('lobRot', pLobRot);
   on('lobSet', pLobSettings);
+  on('lobBook', ()=>{ const lb = L && L.lobby; if(lb && lb.table && typeof tqBook === 'function') tqBook({id:lb.table, name:lb.table_name}) });
   on('lobGroup', pLobGroup);
   on('lobSuggest', ()=>pLobSuggest());
   on('lobCount', ()=>pMineOpen(L.id));
@@ -2442,7 +2454,7 @@ async function pLobSettings(){
   const lob = L && L.lobby; if(!lob) return;
   const grp = (PL.groups || []).length || lob.group;
   const v = await dlg('<h3 class="dtitle">Einstellungen</h3><div class="rotopts">'
-    + '<button type="button" class="rotopt" data-s="rules"><b>Modus, Regeln, Tisch</b><small>' + esc((L.mode === 'single' ? 'Einzel' : 'Doppel') + ' · ' + pRuleShort(L.gps, L.stw, L.rules) + ' · ' + (L.cat === 'casual' ? 'locker' : 'Wertung')) + '</small></button>'
+    + '<button type="button" class="rotopt" data-s="rules"><b>Modus, Regeln, Tischmodell</b><small>' + esc((L.mode === 'single' ? 'Einzel' : 'Doppel') + ' · ' + pRuleShort(L.gps, L.stw, L.rules) + ' · ' + (L.cat === 'casual' ? 'locker' : 'Wertung')) + '</small></button>'
     + '<button type="button" class="rotopt" data-s="rot"><b>Nächstes Spiel</b><small>' + esc(pRotText(lob)) + '</small></button>'
     + (grp ? '<button type="button" class="rotopt" data-s="grp"><b>Gruppe</b><small>' + esc(lob.group_name || 'keine') + '</small></button>' : '')
     + '</div>', [{t:'Schließen', v:null, cancel:true}],

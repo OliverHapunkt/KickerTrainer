@@ -33,6 +33,7 @@ function tqStatus(s){
 
 /* Karte „Tische“ für eine Gruppe (gid) oder die eigenen ohne Gruppe (gid = null) */
 function tqCard(gid){
+  if(gid === 'played') return tqPlayedCard();
   const rows = tqWant(gid);
   if(!gid && (!rows || !rows.length)) return '';
   let h = '<div class="card"><h2>' + (gid ? 'Tische' : 'Tische ohne Gruppe') + '</h2>';
@@ -46,9 +47,29 @@ function tqCard(gid){
   if(gid) h += '<button class="big" id="tqNew" style="margin-top:8px">Tisch anlegen</button>';
   return h + '</div>';
 }
+/* Tische, an denen ich gespielt habe, die aber nicht mir oder meinen Gruppen gehören (v3.57): Tischbuch und Zuschauen */
+async function tqLoadPlayed(){
+  try{
+    const {sb} = await pSb();
+    const {data, error} = await sb.rpc('tables_played');
+    if(error) throw error;
+    TQ.rows.played = data || [];
+  }catch(e){ if(!TQ.rows.played) TQ.rows.played = null }
+  TQ.at.played = Date.now();
+  if(curScreen() === 'groups' && !GR.open) renderGroups();
+}
+function tqPlayedCard(){
+  if(TQ.rows.played === undefined || Date.now() - (TQ.at.played || 0) > 20e3){ TQ.at.played = Date.now(); tqLoadPlayed() }
+  const rows = TQ.rows.played;
+  if(!rows || !rows.length) return '';
+  return '<div class="card"><h2>Hier hast du gespielt</h2>' + rows.map(t=>{ const st = tqStatus(t.status);
+      return '<button class="pickrow tqrow" data-tq="' + t.id + '"><span class="tqdot ' + st.cls + '"></span><b>' + esc(t.name) + '</b>'
+        + '<small>' + (t.locked ? 'gesperrt' : esc(st.t)) + '</small></button>' }).join('')
+    + '<p class="hint" style="margin:6px 0 0">Tischbuch und Zuschauen. Mitspielen nur über den QR-Code am Tisch.</p></div>';
+}
 function tqWire(gid){
   document.querySelectorAll('[data-tq]').forEach(b=>b.onclick = ()=>{
-    const t = (TQ.rows[tqKey(gid)] || []).concat(TQ.rows.own || []).find(x=>x.id === b.dataset.tq);
+    const t = (TQ.rows[tqKey(gid)] || []).concat(TQ.rows.own || [], TQ.rows.played || []).find(x=>x.id === b.dataset.tq);
     if(t) tqOpen(t, gid);
   });
   const n = $('#tqNew'); if(n) n.onclick = ()=>tqCreate(gid);
@@ -68,11 +89,11 @@ async function tqOpen(t, gid){
   const busy = t.status && t.status.state !== 'free';
   const btns = (busy ? [{t:'Zuschauen', v:'watch', cls:'primary'}, {t:'Tischbuch', v:'book'}] : [{t:'Tischbuch', v:'book', cls:'primary'}])
     .concat([{t:'QR-Code drucken', v:'print'}]);
-  if(t.manage) btns.push({t:'Hausregeln', v:'house'}, {t:'Bearbeiten', v:'edit'}, {t:t.locked ? 'Entsperren' : 'Sperren', v:'lock'}, {t:'Code erneuern', v:'code'}, {t:'Löschen', v:'del', cls:'dangerbtn'});
+  if(t.manage) btns.push({t:'Hausregeln', v:'house'}, {t:'Bearbeiten', v:'edit'}, {t:'Gruppe ändern', v:'group'}, {t:'Doppelt angelegt? Zusammenführen', v:'merge'}, {t:t.locked ? 'Entsperren' : 'Sperren', v:'lock'}, {t:'Code erneuern', v:'code'}, {t:'Löschen', v:'del', cls:'dangerbtn'});
   btns.push({t:'Schließen', v:null, cancel:true});
   const v = await dlg('<h3 class="dtitle">' + esc(t.name) + '</h3>'
     + '<p class="dmsg"><span class="tqdot ' + st.cls + '"></span>' + (t.locked ? 'gesperrt – Scannen öffnet keine Lobby' : esc(st.t)) + '</p>'
-    + (t.model ? '<p class="dmsg">' + esc(tblLabel(t.model, t.model_name)) + '</p>' : '')
+    + (t.model ? '<p class="dmsg">Tischmodell: ' + esc(tblLabel(t.model, t.model_name)) + '</p>' : '')
     + (t.house ? '<p class="dmsg"><b>Hausregeln:</b> ' + esc(tqHouseText(t.house)) + '</p>' : '')
     + (svg ? '<div class="qrbig">' + svg + '</div>' : '') + '<div class="qrcode-num grp">' + esc(t.code) + '</div>'
     + '<p class="dmsg">Scannen öffnet die Lobby an diesem Tisch oder tritt ihr bei. In der App: Spiel › „Spiel beitreten“ › Code scannen, oder mit der Handy-Kamera.</p>', btns);
@@ -88,6 +109,8 @@ async function tqOpen(t, gid){
   if(v === 'watch') return tqWatch(t);
   if(v === 'edit') return tqEdit(t, gid);
   if(v === 'house') return tqHouse(t, gid);
+  if(v === 'group') return tqGroup(t, gid);
+  if(v === 'merge') return tqMerge(t, gid);
   if(v === 'lock') return tqSave(t, gid, {locked:!t.locked}, t.locked ? 'Tisch entsperrt' : 'Tisch gesperrt');
   if(v === 'code'){
     if(await ask('Der alte QR-Code funktioniert danach nicht mehr. Den Aufkleber musst du neu drucken.', {title:'Code erneuern?', ok:'Erneuern'}))
@@ -182,7 +205,58 @@ async function tqBook(t, gid){
     h += '<p class="dmsg" style="margin:10px 0 2px">Letzte Spiele</p>'
       + b.last.map(x=>'<div class="mrow"><div><b>' + team(x.team1) + '</b> gegen <b>' + team(x.team2) + '</b><small>' + esc(fmtDate(Date.parse(x.at))) + '</small></div><span><b>' + x.w1 + ':' + x.w2 + '</b></span></div>').join('');
   }
+  h += '<p class="dmsg" style="margin-top:10px">Sichtbar für alle, die an diesem Tisch gespielt haben.</p>';
   await dlg(h, [{t:'Schließen', v:null, cancel:true, cls:'primary'}]);
+}
+
+/* Gruppe des Tisches ändern (v3.57): nötig vor dem Löschen einer Gruppe und zum Zusammenführen über eine gemeinsame Gruppe */
+async function tqGroup(t, gid){
+  const gs = (typeof GR !== 'undefined' && GR.list) || [];
+  let pick;
+  const rows = [{id:'', name:'Ohne Gruppe'}].concat(gs).map(g=>'<button class="pickrow" data-g="' + g.id + '">' + esc(g.name)
+    + '<small>' + ((t.group || '') === g.id ? '✓' : '') + '</small></button>').join('');
+  await dlg('<h3 class="dtitle">Gruppe für „' + esc(t.name) + '“</h3><p class="dmsg">Mitglieder der Gruppe sehen den Tisch mit Status, ihre Admins können ihn verwalten.</p>'
+    + '<div class="picklist">' + rows + '</div>', [{t:'Abbrechen', v:null, cancel:true}],
+    o=>o.addEventListener('click', e=>{ const b = e.target.closest('[data-g]'); if(!b) return; pick = b.dataset.g; o.querySelector('.dbtns [data-i="0"]').click() }));
+  if(pick === undefined || pick === (t.group || '')) return;
+  try{
+    const {sb} = await pSb();
+    const {error} = await sb.rpc('table_edit', {p_table:t.id, p_name:t.name, p_group:pick || null, p_model:t.model || null,
+      p_model_name:t.model_name || null, p_locked:t.locked, p_new_code:false});
+    if(error) throw error;
+    toast(pick ? 'Tisch ist jetzt in der Gruppe' : 'Tisch ist jetzt ohne Gruppe');
+  }catch(e){ toast(errText(e, 'Nicht geändert')) }
+  TQ.rows = {}; TQ.at = {};
+  return tqLoad(gid);
+}
+
+/* Zusammenführen (v3.57): t wurde doppelt angelegt und geht in einem anderen Tisch auf, den ich auch verwalte */
+async function tqMerge(t, gid){
+  let rows;
+  try{ const {sb} = await pSb(); const r = await sb.rpc('tables_managed'); if(r.error) throw r.error; rows = (r.data || []).filter(x=>x.id !== t.id) }
+  catch(e){ toast(errText(e, 'Tische konnten nicht geladen werden')); return }
+  if(!rows.length){
+    await dlg('<h3 class="dtitle">Zusammenführen</h3><p class="dmsg">Du verwaltest keinen anderen Tisch.</p>'
+      + '<p class="dmsg">Hat jemand anderes denselben Tisch angelegt (z. B. der Wirt): Gebt beide Tische in dieselbe Gruppe („Gruppe ändern“). '
+      + 'Dann kann ein Admin der Gruppe sie zusammenführen.</p>', [{t:'OK', v:null, cancel:true, cls:'primary'}]);
+    return;
+  }
+  let into;
+  await dlg('<h3 class="dtitle">„' + esc(t.name) + '“ übernehmen in …</h3><p class="dmsg">Welcher Tisch bleibt? Sein Name, seine Gruppe und seine Hausregeln gelten weiter.</p>'
+    + '<div class="picklist">' + rows.map(x=>'<button class="pickrow" data-m="' + x.id + '">' + esc(x.name) + '<small>' + esc(x.group_name || 'ohne Gruppe') + '</small></button>').join('') + '</div>',
+    [{t:'Abbrechen', v:null, cancel:true}],
+    o=>o.addEventListener('click', e=>{ const b = e.target.closest('[data-m]'); if(!b) return; into = rows.find(x=>x.id === b.dataset.m); o.querySelector('.dbtns [data-i="0"]').click() }));
+  if(!into) return;
+  if(!await ask('„' + t.name + '“ verschwindet. Seine Spiele und sein Tischbuch gehören dann zu „' + into.name + '“, '
+    + 'sein QR-Aufkleber führt künftig ebenfalls dorthin. Das lässt sich nicht rückgängig machen.', {title:'Zusammenführen?', ok:'Zusammenführen', danger:true})) return;
+  try{
+    const {sb} = await pSb();
+    const {error} = await sb.rpc('table_merge', {p_from:t.id, p_into:into.id});
+    if(error) throw error;
+    toast('Zusammengeführt in „' + into.name + '“');
+  }catch(e){ toast(errText(e, 'Nicht zusammengeführt')) }
+  TQ.rows = {}; TQ.at = {};
+  return tqLoad(gid);
 }
 
 /* ---------- Hausregeln (v3.53) ----------
@@ -235,7 +309,8 @@ async function tqSave(t, gid, ch, msg){
 
 async function tqForm(title, t){
   const name = await askText(title, {value:t ? t.name : '', max:40, placeholder:'z. B. Keller, Kantine', ok:'Weiter',
-    hint:'So erscheint der Tisch in der Gruppe und auf dem Aufkleber.'});
+    hint:t ? 'So erscheint der Tisch in der Gruppe und auf dem Aufkleber.'
+      : 'Klebt am Tisch schon ein QR-Code der KickerApp? Dann den scannen statt neu anlegen – sonst gibt es den Tisch doppelt. Der Name steht in der Gruppe und auf dem Aufkleber.'});
   if(name === null) return null;
   if(name.trim().length < 2){ toast('Der Name braucht mindestens 2 Zeichen'); return null }
   const m = await tblPick(t && t.model ? {t:t.model, n:t.model_name || ''} : tblCur());

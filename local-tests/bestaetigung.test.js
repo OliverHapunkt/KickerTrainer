@@ -93,7 +93,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   let lb=await txt('#lobBody');
   ok(lb.includes('1 : 0'),'Ergebnis in Sätzen');
   ok(lb.includes('3:0'),'Satzstand');
-  const st=await pg.evaluate(()=>[...document.querySelectorAll('#lobBody .card:first-child .kv, #lobBody .card:first-child .row')].map(x=>x.textContent.trim()));
+  const st=await pg.evaluate(()=>(c=>c?[...c.querySelectorAll('.kv, .row')]:[])(document.querySelector('#lobBody .card')).map(x=>x.textContent.trim()));
   console.log('Stand-Zeilen:',JSON.stringify(st));
   ok(st.length>=2&&/bestätigt$/.test(st[0]),'Team des Hosts gilt als bestätigt');
   ok(st.length>=2&&/offen$/.test(st[1]),'Eigenes Team ist noch offen');

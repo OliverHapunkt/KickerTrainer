@@ -21,7 +21,7 @@
   let DB, seq;
   // Zustimmungsfenster (v3.41): Tests laufen mit schon erteilter Zustimmung, außer __nolegal ist gesetzt.
   // LEGAL_VER in js/ui.js hochgezählt → hier mitziehen.
-  try{ if(!localStorage.getItem('kt2_legal') && !localStorage.getItem('__nolegal')) localStorage.setItem('kt2_legal', JSON.stringify({v:'2026-12-08'})) }catch(e){}
+  try{ if(!localStorage.getItem('kt2_legal') && !localStorage.getItem('__nolegal')) localStorage.setItem('kt2_legal', JSON.stringify({v:'2026-12-09'})) }catch(e){}
   try{ const raw = JSON.parse(localStorage.getItem('__fakedb') || 'null');
        DB = raw ? raw.db : JSON.parse(JSON.stringify(EMPTY)); seq = raw ? raw.seq : 0; }
   catch(e){ DB = JSON.parse(JSON.stringify(EMPTY)); seq = 0 }
@@ -533,6 +533,22 @@
         top:Object.entries(cnt).map(([nick,v])=>({id:nick,nick,games:v.games,wins:v.wins})).sort((a,b)=>b.wins-a.wins),
         last:gs.slice().reverse().slice(0,8)});
     },
+    // v3.57: gespielte und verwaltete Tische, Zusammenführen
+    tables_played: () => {
+      const me = DB.players.find(p=>p.user_id===UID()); if(!me) return res([]);
+      const ids = [...new Set(DB.lobby_members.filter(x=>x.player_id===me.id&&!x.banned).map(x=>(DB.lobbies.find(l=>l.id===x.lobby_id)||{}).table_id).filter(Boolean))];
+      return res((DB.kicker_tables||[]).filter(t=>ids.includes(t.id) && t.created_by!==me.id && !(t.group_id && DB.group_members && DB.group_members.some(g=>g.group_id===t.group_id&&g.player_id===me.id)))
+        .map(t=>({id:t.id, name:t.name, code:t.code, group:t.group_id||null, locked:!!t.locked, manage:false, mine:false, status:{state:'free'}})));
+    },
+    tables_managed: () => {
+      const me = DB.players.find(p=>p.user_id===UID());
+      return res((DB.kicker_tables||[]).filter(t=>t.created_by===me.id).map(t=>({id:t.id, name:t.name, code:t.code, group:t.group_id||null, group_name:null, manage:true})));
+    },
+    table_merge: a => {
+      window.__fake.merge = a;
+      DB.lobbies.filter(l=>l.table_id===a.p_from).forEach(l=>l.table_id=a.p_into);
+      DB.kicker_tables = (DB.kicker_tables||[]).filter(x=>x.id!==a.p_from); persist(); return res({id:a.p_into});
+    },
     table_set_house: a => { const t=(DB.kicker_tables||[]).find(x=>x.id===a.p_table); t.house=a.p_house; window.__fake.house=a.p_house; persist(); return res({id:t.id}) },
     table_delete: a => { DB.kicker_tables = (DB.kicker_tables||[]).filter(x=>x.id!==a.p_table); DB.lobbies.filter(l=>l.table_id===a.p_table&&l.state==='open').forEach(l=>l.state='closed'); persist(); return res(null) },
     table_enter: a => {
@@ -613,7 +629,7 @@
         DB.match_players.filter(y=>y.match_id===x.id).forEach(y=>{ if(!DB.lobby_members.some(z=>z.lobby_id===lob.id&&z.player_id===y.player_id)) lobJoin(lob.id,y.player_id) }));
       lobSettle(lob);
       const cur = lobCurrent(lob.id);
-      return res({id:lob.id, host:lob.host_id, rot:lob.rot||'same', balance:lob.balance!==false, host_plays:lob.host_plays!==false, group:lob.group_id||null, table_name:lob.table_id?(((DB.kicker_tables||[]).find(t=>t.id===lob.table_id)||{}).name||null):null, group_name:lob.group_id?((DB.groups.find(g=>g.id===lob.group_id)||{}).name||null):null,
+      return res({id:lob.id, host:lob.host_id, rot:lob.rot||'same', balance:lob.balance!==false, host_plays:lob.host_plays!==false, group:lob.group_id||null, table:lob.table_id||null, table_name:lob.table_id?(((DB.kicker_tables||[]).find(t=>t.id===lob.table_id)||{}).name||null):null, group_name:lob.group_id?((DB.groups.find(g=>g.id===lob.group_id)||{}).name||null):null,
         claim: lob.claim_by ? {by:lob.claim_by, nickname:(DB.players.find(p=>p.id===lob.claim_by)||{}).nickname, left:Math.max(0,Math.round(60-(Date.now()-lob.claim_at)/1000))} : null, open:lob.state==='open', code:lob.state==='open'?lob.code:null, current:cur?cur.id:null,
         members: DB.lobby_members.filter(x=>x.lobby_id===lob.id&&!x.banned).map(x=>{ const p=DB.players.find(y=>y.id===x.player_id)||{};
           return {player_id:x.player_id, nickname:p.nickname, kind:p.kind, present:!x.left_at} }),

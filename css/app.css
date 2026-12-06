@@ -875,3 +875,10 @@ button.big small{display:block;font-size:13px;font-weight:400;opacity:.75;margin
 /* v3.56: Auswahl-Chips in eingerückten Schritten nicht abschneiden */
 .stp .stb .chips.sc .chip{flex:1 1 auto;padding-left:8px;padding-right:8px;overflow:visible;text-overflow:clip} /* Breite nach Inhalt statt gleich breit: längere Wörter wie „Schwächen“ passen */
 #hOrder{margin-bottom:12px}
+/* v3.57: Lobby-Kopfzeile – zählt es, Gruppe, Tisch */
+.ctxbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px}
+.ctxbar .cx{display:inline-flex;align-items:center;min-height:30px;padding:4px 11px;border-radius:15px;border:1px solid var(--line);background:var(--panel2);font-size:13.5px;color:var(--text);line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctxbar .cx.rk{background:var(--hit);border-color:var(--hit);color:#0b1a10;font-weight:700}
+.ctxbar .cx.ca{color:var(--mute);font-weight:600}
+.ctxbar button.cx.tb{font:inherit;font-size:13.5px;cursor:pointer;color:var(--text)}
+.ctxbar .tipb{margin-left:auto}

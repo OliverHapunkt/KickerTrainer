@@ -491,6 +491,18 @@ Mikrofon und Bewegungssensoren funktionieren nur über HTTPS oder `localhost`.
 - **jsDelivr entfernt**: `supabase-js` 2.118.0 liegt unter `js/vendor` (MIT, Lizenz beiliegend, byte-identisch zur bisherigen CDN-Datei)
 - Tests: neu `legal-gate`, `99_test_legal.sql`; `rechtliches` angepasst; `konto-code-browser` repariert (war seit v3.39 veraltet)
 
+## v3.57.0 (06.12.2026) – Tische für Kneipen und Vereine
+
+- **Tischbuch für alle, die am Tisch gespielt haben**: Wer den QR-Code gescannt hat und in einer Lobby am Tisch war, sieht Tischbuch und Zuschauen – zusätzlich zu Gruppe und Ersteller. Nicht abschaltbar (Entscheidung Oliver: wer nicht gezählt werden will, scannt nicht). Vom Host Entfernte sehen es nicht. Neue Karte „Hier hast du gespielt“ unter Gruppen (fremde Tische, nur ansehen).
+- **Lobby-Kopfzeile**: „Gewertet“ (grün) / „Locker“, Gruppe und Tisch als Chips, ⓘ „Was zählt wo?“. Tisch antippen öffnet das Tischbuch. Gruppe und Tisch stehen nicht mehr doppelt in der Aufstellung.
+- **Zusammenführen** doppelt angelegter Tische: Wer beide verwaltet, führt einen in den anderen. Lobbys, Spiele und Tischbuch wandern mit; der alte QR-Aufkleber führt künftig zum verbleibenden Tisch (`kicker_table_codes`). „Code erneuern“ macht auch diese alten Aufkleber ungültig. Verschiedene Ersteller (z. B. Spieler und Wirt): beide Tische in dieselbe Gruppe geben, dann kann ein Admin der Gruppe zusammenführen.
+- **Gruppe ändern** für Tische (Verwalter): nötig für das Zusammenführen und vor dem Löschen einer Gruppe.
+- **Gruppe mit Tischen nicht löschbar** (wie bei Gästen) – vorher wurden ihre Tische still privat.
+- **Hinweis beim Anlegen**: „Klebt schon ein QR-Code der KickerApp am Tisch? Dann scannen statt neu anlegen.“
+- **„Tischmodell“** statt „Tisch“ für Leonhart, Bonzini usw. (Training, Spiel, Mehr, Statistik-Filter). „Tisch“ heißt nur noch der Tisch vor Ort mit QR-Code.
+- Datenschutz § 7 ergänzt, `LEGAL_VER` 2026-12-09.
+- Migration `20261206120000_tische_orte.sql`: `table_seen`, `tables_played`, `tables_managed`, `table_merge`, `kicker_table_codes`; `table_book`, `table_watch`, `table_enter`, `table_edit`, `guard_group_delete` angepasst. SQL-Test `99_test_tische_orte.sql` (32), `tische.test.js` erweitert.
+
 ## v3.56.0 (06.12.2026) – Training: Feinschliff
 
 - **Segment-Info mit Grafik**: stilisiertes Tor (Kasten) über den Segmenten 1–5 in den App-Farben, rote Pfeile „links daneben“ / „rechts daneben“, „Blick vom Schützen aufs Tor“.

@@ -64,7 +64,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   console.log('== Anderer mit Name ==');
   await pg.evaluate(()=>{ P=null; go('play') }); await pg.waitForTimeout(500);
   await pg.click('#pTbl'); await pg.waitForTimeout(300); await pickT('other');
-  ok((await txt('.dlg')).includes('Anderer Tisch'),'Namensdialog erscheint');
+  ok((await txt('.dlg')).includes('Anderes Tischmodell'),'Namensdialog erscheint');
   await pg.fill('.dlg .dinput','Kneipe Rössle'); await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(400);
   ok((await txt('#pTbl')).includes('Kneipe Rössle'),'Name steht im Tisch-Knopf');
   await pg.click('#pTbl'); await pg.waitForTimeout(300); await pickT('other');

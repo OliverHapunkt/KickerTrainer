@@ -70,6 +70,14 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(await pg.evaluate(id=>(__fake.DB.matches.find(m=>m.lobby_id===id)||{}).mode, lob && lob.id)==='double','… mit den Hausregeln (Doppel)');
   ok(!/[?&]t=/.test(await pg.evaluate(()=>location.search)),'Adresse aufgeräumt');
   ok(/Tisch Keller|Am Tisch/.test(await pg.textContent('body')),'Lobby nennt den Tisch');
+  // v3.57: Kopfzeile der Lobby – Wertung, Tisch antippen → Tischbuch
+  ok(await pg.isVisible('.ctxbar .cx.rk, .ctxbar .cx.ca'),'Lobby-Kopfzeile zeigt Gewertet/Locker');
+  ok(/Tisch Keller/.test(await pg.textContent('#lobBook')),'… und den Tisch als Knopf');
+  await pg.click('#lobBook'); await pg.waitForTimeout(500);
+  ok(/Tischbuch · Keller/.test(await pg.textContent('.dlg')) && /gespielt haben/.test(await pg.textContent('.dlg')),'Tisch antippen öffnet das Tischbuch mit Sichtbarkeitshinweis');
+  await pg.screenshot({path:'/tmp/qrt/z1_lobbybuch.png'});
+  await pg.click('.dlg .dbtns button:has-text("Schließen")'); await pg.waitForTimeout(200);
+  await pg.screenshot({path:'/tmp/qrt/z0_lobby.png'});
   // Oli scannt im Beitritts-Dialog nicht (Kamera) – direkt pTableEnter → tritt bei
   await pg.evaluate(a=>localStorage.setItem('__fakeuid', a), ME);
   await pg.goto('http://127.0.0.1:8155/?t='+code.toLowerCase(),{waitUntil:'networkidle'}); await pg.waitForTimeout(1500);
@@ -113,6 +121,34 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#twBack'); await pg.waitForTimeout(200);
   ok(!(await pg.$('.twview')),'Zurück schließt die Ansicht');
   ok(await pg.evaluate(()=>getComputedStyle(document.body).position!=='fixed'),'Danach ist der Hintergrund wieder frei');
+  // v3.57: Cara (nicht in der Gruppe) scannt → „Hier hast du gespielt“
+  const C='33333333-0000-4000-8000-000000000003';
+  await pg.evaluate(c=>{ __fake.DB.players.push({id:c,user_id:c,nickname:'Cara',kind:'account'}); __fake.persist(); localStorage.setItem('__fakeuid', c) }, C);
+  await pg.goto('http://127.0.0.1:8155/?t='+code,{waitUntil:'networkidle'}); await pg.waitForTimeout(1500);
+  await pg.evaluate(()=>{ L=null; go('groups') }); await pg.waitForTimeout(400);
+  await pg.evaluate(()=>{ GR.open=null; TQ.rows={}; TQ.at={}; renderGroups() }); await pg.waitForTimeout(900);
+  ok(/Hier hast du gespielt/.test(await pg.textContent('#groupsBody')) && /Keller/.test(await pg.textContent('#groupsBody')),'Mitspielerin ohne Gruppe: Karte „Hier hast du gespielt“');
+  await pg.click('.tqrow'); await pg.waitForTimeout(500);
+  const dc=await pg.textContent('.dlg .dbtns');
+  ok(/Tischbuch/.test(dc) && !/Zusammenführen|Löschen/.test(dc),'… nur ansehen, nicht verwalten');
+  await pg.click('.dlg .dbtns button:has-text("Schließen")'); await pg.waitForTimeout(200);
+  // v3.57: Oli legt den Tisch versehentlich ein zweites Mal an und führt zusammen
+  await pg.evaluate(a=>localStorage.setItem('__fakeuid', a), ME);
+  await pg.reload({waitUntil:'networkidle'}); await pg.waitForTimeout(800);
+  await pg.evaluate(()=>{ L=null; go('groups') }); await pg.waitForTimeout(400);
+  await pg.evaluate(()=>{ GR.open=null; TQ.rows={}; renderGroups() }); await pg.waitForTimeout(700);
+  await pg.click('#tqNewOwn'); await pg.waitForTimeout(250);
+  ok(/schon ein QR-Code der KickerApp/.test(await pg.textContent('.dlg')),'Anlegen: Hinweis „erst scannen, sonst doppelt“');
+  await pg.fill('.dlg .dinput','Keller 2'); await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(250);
+  await pg.click('.dlg .pickrow[data-t="leonhart"]'); await pg.waitForTimeout(700);
+  await pg.click('.dlg .dbtns button:has-text("Zusammenführen")'); await pg.waitForTimeout(500);
+  ok(/Keller/.test(await pg.textContent('.dlg .picklist')) && !/Keller 2/.test(await pg.textContent('.dlg .picklist')),'Zusammenführen: Auswahl ohne sich selbst');
+  await pg.screenshot({path:'/tmp/qrt/z2_merge.png'});
+  await pg.click('.dlg .pickrow[data-m]'); await pg.waitForTimeout(300);
+  ok(/lässt sich nicht rückgängig/.test(await pg.textContent('.dlg')),'… Rückfrage vor dem Zusammenführen');
+  await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(600);
+  const mg=await pg.evaluate(()=>__fake.merge), kid=await pg.evaluate(()=>__fake.DB.kicker_tables.find(t=>t.name==='Keller').id);
+  ok(mg && mg.p_into===kid && !(await pg.evaluate(()=>__fake.DB.kicker_tables.some(t=>t.name==='Keller 2'))),'table_merge: „Keller 2“ geht in „Keller“ auf');
   ok(errs.length===0,'Keine Fehler: '+errs.join(' | '));
   await br.close(); srv.close(); console.log(fails?fails+' FEHLER':'ALLE BESTANDEN'); process.exit(fails?1:0);
 })();

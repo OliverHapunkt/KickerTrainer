@@ -23,7 +23,7 @@ async function tblPick(cur){
   cur=cur||tblCur(); const def=tblDef();
   const row=(a,group)=>'<button class="pickrow" data-t="'+a[0]+'">'+esc(a[1])
     +'<small>'+[a[0]===cur.t?'✓':'',a[0]===def.t&&a[0]!=='other'?'Standard':''].filter(Boolean).join(' · ')+'</small></button>';
-  const html='<h3 class="dtitle">Tisch wählen</h3><p class="dmsg" style="margin-bottom:4px">Offizielle ITSF-Tische</p>'
+  const html='<h3 class="dtitle">Tischmodell wählen</h3><p class="dmsg" style="margin-bottom:4px">Offizielle ITSF-Tische</p>'
     +'<div class="picklist tblpick" style="max-height:56vh">'
     +TBL_OFFICIAL.map(a=>row(a)).join('')
     +'<p class="dmsg" style="margin:8px 0 0">Anerkannt</p>'+TBL_RECOGNIZED.map(a=>row(a)).join('')
@@ -41,7 +41,7 @@ async function tblPickName(curName){
   const rec=(S.tblNames||[]);
   let chosen=null;
   const rows=rec.map((n,i)=>'<button class="pickrow" data-n="'+i+'">'+esc(n)+'<small>'+(n===curName?'✓':'zuletzt')+'</small></button>').join('');
-  const v=await dlg('<h3 class="dtitle">Anderer Tisch</h3><p class="dmsg">Name des Tisches oder Ortes, z. B. „Kneipe Rössle“. Optional, hilft bei der Auswertung.</p>'
+  const v=await dlg('<h3 class="dtitle">Anderes Tischmodell</h3><p class="dmsg">Hersteller oder Bezeichnung, z. B. „Lehmacher“. Optional, hilft bei der Auswertung.</p>'
     +(rows?'<div class="picklist">'+rows+'</div>':'')
     +'<input type="text" class="dinput" maxlength="40" placeholder="Neuer Name" value="">',
     [{t:'Übernehmen',v:x=>x.querySelector('.dinput').value,cls:'primary',primary:true},{t:'Abbrechen',v:null,cancel:true}],
@@ -63,7 +63,7 @@ async function tblChangeDef(){
 }
 /* Anzeigen: Trainingsseite, Einstellungen, Neues Spiel */
 function tblRefresh(){
-  const a=$('#cTbl'); if(a) a.innerHTML='Tisch: <b>'+esc(tblLabel(tblCur().t,tblCur().n))+'</b> <span aria-hidden="true">›</span>';
+  const a=$('#cTbl'); if(a) a.innerHTML='Tischmodell: <b>'+esc(tblLabel(tblCur().t,tblCur().n))+'</b> <span aria-hidden="true">›</span>';
   const d=$('#oTblDef'); if(d) d.innerHTML=esc(tblLabel(tblDef().t,tblDef().n))+' <span aria-hidden="true">›</span>';
   if(typeof curScreen==='function'&&curScreen()==='play'&&typeof renderPlayHome==='function') renderPlayHome();
 }
