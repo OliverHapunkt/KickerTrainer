@@ -195,9 +195,11 @@ const HELP={
   groups:['Gruppen','<p class="dmsg">Feste Runden, mit denen du regelmäßig spielst. Spiele einer Gruppe lassen sich gemeinsam auswerten.</p>'],
   rank:['Bilanz','<p class="dmsg"><b>Mein Bereich</b>: Elo (antippen für den Verlauf je Spiel), Übersicht, Tore, Spielverhalten, Spielzeit.</p><p class="dmsg"><b>Spiele</b>: alle deine Spiele je Tag, antippen für die Details mit Zeitleiste. <b>Gegner</b>: Bilanz gegen jeden, Direktvergleich. <b>Rangliste</b>: nur mit deiner Zustimmung.</p><p class="dmsg">Der <b>Filter</b> oben gilt für alle Unterreiter außer der Rangliste.</p>'],
 };
+const HELP_PAGE={home:'t=training',chal:'t=training&i=lernpfad',stats:'t=training&i=statistik',settings:'t=konto',play:'t=spielen',groups:'t=gruppen',rank:'t=bilanz'};
 function helpDialog(id){
   const h=HELP[id]||HELP.home;
   return dlg('<h3 class="dtitle">'+h[0]+'</h3>'+h[1]
+    +'<a class="big hlink" href="hilfe.html#'+(HELP_PAGE[id]||'')+'">Ausführliche Hilfe mit Bildern ›</a>'
     +'<div class="blockh">Hinweise erneut ansehen</div><div class="two eq"><button class="big" data-hh="intro">Einführung</button><button class="big" data-hh="pwa">App installieren</button></div>',
     [{t:'Schließen',v:true,cls:'primary',primary:true}],o=>{
       o.querySelectorAll('[data-hh]').forEach(b=>b.onclick=()=>{const k=b.dataset.hh;dlgOpen&&dlgOpen(null);setTimeout(()=>k==='intro'?onboarding(true):pwaHint(true),50)});

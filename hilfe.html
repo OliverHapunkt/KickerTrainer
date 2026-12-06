@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hilfe – KickerApp</title>
+<meta name="description" content="So funktioniert die KickerApp: Spiele zählen, Lobby, Tische mit QR-Code, Gruppen, Bilanz, Rangliste und Training – Schritt für Schritt mit Bildern.">
+<meta name="theme-color" content="#0e1013">
+<style>
+:root{--bg:#0e1013;--panel:#171a1f;--panel2:#1e2229;--line:#2a2f37;--text:#e8eaed;--mute:#9aa1ab;--acc:#1fb8a6;--t2:#e0a030;--red:#ff5a5f}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,system-ui,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+button{font:inherit;color:inherit}
+.wrap{max-width:1000px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;z-index:5;background:rgba(14,16,19,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:12px;min-height:58px;padding-top:env(safe-area-inset-top)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;text-decoration:none;white-space:nowrap}
+.dot{width:13px;height:13px;border-radius:50%;background:var(--acc);box-shadow:20px 0 0 var(--t2)}
+.brand span{margin-left:22px}.brand small{color:var(--mute);font-weight:600;margin-left:6px}
+.bar .open{margin-left:auto;text-decoration:none;font-weight:700;font-size:14px;color:#071513;background:var(--acc);padding:9px 14px;border-radius:12px;white-space:nowrap}
+.search{position:relative;margin:26px 0 8px}
+.search input{width:100%;font:inherit;font-size:17px;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px 16px 15px 46px;outline:none}
+.search input:focus{border-color:var(--acc)}
+.search svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:20px;height:20px;stroke:var(--mute);fill:none;stroke-width:2}
+.crumb{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px;color:var(--mute);margin:22px 0 6px}
+.crumb a{text-decoration:none;color:var(--acc);font-weight:600}
+h1{font-size:clamp(32px,5.5vw,48px);line-height:1.08;margin:18px 0 12px;letter-spacing:-.02em}
+h1 em{font-style:normal;color:var(--acc)}
+h2{font-size:clamp(24px,3.4vw,32px);line-height:1.15;margin:6px 0 10px;letter-spacing:-.01em}
+h3{font-size:18px;margin:26px 0 8px}
+.lead{font-size:18px;line-height:1.5;color:var(--mute);margin:0 0 22px;max-width:38em}
+.kick{font-size:13px;text-transform:uppercase;letter-spacing:.1em;font-weight:700;margin:0 0 8px;color:var(--c,var(--acc))}
+/* Themen-Kacheln */
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:18px 0 10px}
+.tile{display:flex;flex-direction:column;gap:8px;text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px 18px 16px;min-height:150px;position:relative;overflow:hidden;transition:transform .12s,border-color .12s}
+.tile:hover{border-color:var(--c)}.tile:active{transform:scale(.98)}
+.tile::after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:var(--c);opacity:.10}
+.tile .ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 18%,transparent);font-size:22px}
+.tile b{font-size:19px}
+.tile small{font-size:14.5px;color:var(--mute);line-height:1.4}
+.tile i{font-style:normal;margin-top:auto;font-size:13px;color:var(--c);font-weight:700}
+/* Listen */
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin:14px 0 30px}
+.row{display:flex;gap:14px;align-items:center;text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px 14px;min-height:86px}
+.row:hover{border-color:var(--c,var(--acc))}
+.row .th{flex:none;width:52px;height:76px;border-radius:9px;overflow:hidden;background:#000;border:1px solid var(--line)}
+.row .th img{width:100%;height:100%;object-fit:cover;object-position:top}
+.row .th.ic{display:grid;place-items:center;font-size:24px;background:var(--panel2)}
+.row div{min-width:0}
+.row b{display:block;font-size:16.5px;margin-bottom:3px}
+.row small{display:block;font-size:14px;color:var(--mute);line-height:1.4}
+.row .go{margin-left:auto;color:var(--mute);font-size:22px;flex:none}
+.sec{font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:var(--mute);font-weight:700;margin:30px 0 4px}
+.faq{display:grid;gap:8px;margin:12px 0 30px}
+.faq a{display:flex;justify-content:space-between;gap:10px;text-decoration:none;padding:14px 16px;border-radius:14px;background:var(--panel);border:1px solid var(--line);font-size:15.5px}
+.faq a span{color:var(--mute)}
+/* Detail */
+.det{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:40px;align-items:start;margin:8px 0 20px}
+.det .txt{font-size:16.5px;line-height:1.6;color:#cfd3d8;max-width:40em}
+.det .txt p{margin:0 0 14px}
+.det .txt b{color:var(--text)}
+.det .shots{position:sticky;top:80px;display:flex;flex-direction:column;gap:18px;align-items:center}
+.phone{border-radius:30px;border:1px solid var(--line);background:#000;padding:7px;box-shadow:0 26px 70px rgba(0,0,0,.55),0 0 0 5px #15181c;width:100%;max-width:270px;cursor:zoom-in}
+.phone img{display:block;width:100%;height:auto;border-radius:23px}
+.paper{border-radius:14px;background:#fff;padding:10px;max-width:270px;width:100%;cursor:zoom-in;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.paper img{display:block;width:100%;height:auto}
+.cap{font-size:13px;color:var(--mute);text-align:center;margin:-8px 0 0;max-width:260px}
+ol.steps{list-style:none;counter-reset:s;padding:0;margin:6px 0 18px}
+ol.steps li{counter-increment:s;position:relative;padding:4px 0 12px 44px;min-height:34px}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--c,var(--acc));color:#0b1210;font-weight:800;font-size:15px}
+ul.chk{list-style:none;padding:0;margin:4px 0 16px}
+ul.chk li{position:relative;padding:5px 0 5px 28px}
+ul.chk li::before{content:"";position:absolute;left:2px;top:12px;width:13px;height:7px;border-left:3px solid var(--c,var(--acc));border-bottom:3px solid var(--c,var(--acc));transform:rotate(-45deg)}
+.box{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--c,var(--acc));border-radius:14px;padding:14px 16px;margin:6px 0 18px;font-size:15.5px;line-height:1.55}
+.box.warn{border-left-color:var(--t2)}
+.tbl{width:100%;border-collapse:collapse;margin:6px 0 18px;font-size:15px}
+.tbl td,.tbl th{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl th{color:var(--mute);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+.k{display:inline-block;padding:1px 8px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);font-size:14px;white-space:nowrap}
+.chipg{display:inline-block;padding:2px 10px;border-radius:12px;background:#2ecc71;color:#0b1a10;font-weight:700;font-size:14px}
+.pager{display:flex;gap:12px;margin:26px 0 10px;flex-wrap:wrap}
+.pager a{flex:1 1 220px;text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 16px}
+.pager a small{display:block;color:var(--mute);font-size:13px}
+.pager a b{font-size:16px}
+.pager a.nx{text-align:right}
+.rel{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 20px}
+.rel a{text-decoration:none;font-size:14px;padding:7px 12px;border-radius:999px;background:var(--panel2);border:1px solid var(--line)}
+.rel a:hover{border-color:var(--acc)}
+.empty{color:var(--mute);font-size:16px;margin:20px 0 40px}
+mark{background:color-mix(in srgb,var(--acc) 35%,transparent);color:var(--text);border-radius:3px;padding:0 1px}
+footer{padding:26px 0 calc(env(safe-area-inset-bottom) + 30px);border-top:1px solid var(--line);font-size:14px;color:var(--mute);display:flex;gap:18px;flex-wrap:wrap;margin-top:30px}
+footer a{color:var(--mute)}
+/* Großansicht */
+.zoom{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}
+.zoom img{max-width:100%;max-height:100%;border-radius:22px;box-shadow:0 0 0 1px var(--line)}
+.fade{animation:fd .18s ease-out}
+@keyframes fd{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (max-width:760px){
+  .det{grid-template-columns:1fr;gap:20px}
+  .det .shots{position:static;order:-1;flex-direction:row;justify-content:center;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x mandatory}
+  .det .shots>*{scroll-snap-align:center;flex:none}
+  .det .shots .phone{width:220px}
+  .det .shots .paper{width:230px}
+  .cap{display:none}
+  .tiles{grid-template-columns:1fr 1fr;gap:10px}
+  .tile{min-height:0;padding:14px 14px 12px;border-radius:18px}
+  .tile .ic{width:38px;height:38px;font-size:19px;border-radius:12px}
+  .tile b{font-size:16.5px}.tile small{font-size:13px}
+  .bar .open span{display:none}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap bar"><a class="brand" href="#"><i class="dot"></i><span>KickerApp</span><small>Hilfe</small></a><a class="open" href="./">App öffnen<span> ›</span></a></div></header>
+<main class="wrap" id="main"></main>
+<div class="wrap"><footer><span>KickerApp · Hilfe · Stand v3.57</span><a href="info.html">Über die App</a><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a><a href="nutzung.html">Nutzungsregeln</a></footer></div>
+<noscript><p class="wrap">Die Hilfe braucht JavaScript.</p></noscript>
+<script>
+'use strict';
+/* Hilfe-Seite (v3.57): Themen → Unterthemen → Erklärung mit Bildern. Navigation über #t=thema&i=eintrag, Suche über #q=… */
+const IMG = 'promo/hilfe/', P = 'promo/';
+const SEGSVG = '<svg viewBox="0 0 320 160" width="100%" role="img" aria-label="Tor mit den Segmenten 1 bis 5, links und rechts daneben" style="display:block;max-width:420px;margin:6px 0 16px"><rect x="52" y="8" width="216" height="40" rx="6" fill="none" stroke="#9aa1ab" stroke-width="2.5"/><text x="160" y="34" text-anchor="middle" fill="#9aa1ab" font-weight="700" font-size="14" font-family="sans-serif">Tor</text>'
+  + [['#3ea0ff',52],['#2ecc71',96],['#ffb020',140],['#b06bff',184],['#ff6b8a',228]].map((c,i)=>'<rect x="'+c[1]+'" y="58" width="40" height="62" rx="8" fill="'+c[0]+'"/><text x="'+(c[1]+20)+'" y="97" text-anchor="middle" fill="#111" font-weight="800" font-size="22" font-family="sans-serif">'+(i+1)+'</text>').join('')
+  + '<path d="M44 89H10m0 0 10-8m-10 8 10 8" stroke="#ff4d4f" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M276 89h34m0 0-10-8m10 8-10 8" stroke="#ff4d4f" stroke-width="3.5" fill="none" stroke-linecap="round"/>'
+  + '<text x="27" y="140" text-anchor="middle" fill="#ff8a8c" font-size="12" font-family="sans-serif">links daneben</text><text x="293" y="140" text-anchor="middle" fill="#ff8a8c" font-size="12" font-family="sans-serif">rechts daneben</text>'
+  + '<text x="160" y="154" text-anchor="middle" fill="#9aa1ab" font-size="12" font-family="sans-serif">Blick vom Schützen aufs Tor</text></svg>';
+
+const T = [
+{id:'start', ic:'👋', c:'#1fb8a6', t:'Erste Schritte', s:'Was die App kann, installieren, Konto anlegen', lead:'Die KickerApp hat zwei Hälften: <b>Spielen</b> (Spiele zählen, Gruppen, Bilanz) und <b>Üben</b> (Training allein am Tisch). Unten links wechselst du zwischen beiden.', items:[
+ {id:'ueberblick', t:'Was die App kann', s:'Spielen und Üben – zwei Hälften, ein Umschalter', img:[[P+'spiel.webp','Laufendes Doppel beim Zählen'],[IMG+'train_simple.webp','Trainingsseite']], b:`
+  <p>Die KickerApp ersetzt die Strichliste am Kickertisch. Ihr spielt wie immer am echten Tisch, das Handy zählt mit und speichert jedes Spiel für alle Beteiligten.</p>
+  <ul class="chk"><li><b>Spielen</b>: Lobby öffnen, Mitspieler per Code oder QR dazuholen, Tore zählen, Ergebnis bestätigen. Daraus entstehen Bilanz, Elo-Wertung und Rangliste.</li>
+  <li><b>Tische</b>: ein fester QR-Code am Tisch – scannen und mitspielen, mit Tischbuch für alle, die dort spielen.</li>
+  <li><b>Gruppen</b>: für Stammtisch, Verein oder Büro – eigene Rangliste, gemeinsame Gäste, Tische.</li>
+  <li><b>Üben</b>: Schuss- und Passübungen mit Zielansage, Trefferquote, Lernpfad und Statistik.</li></ul>
+  <div class="box">Unten links in der Leiste steht <span class="k">⇄ Üben</span> bzw. <span class="k">⇄ Spielen</span>. Damit wechselst du die Hälfte.</div>`},
+ {id:'installieren', t:'Auf den Home-Bildschirm legen', s:'Dann fühlt sie sich an wie eine echte App', b:`
+  <p>Die KickerApp läuft im Browser, ein App-Store ist nicht nötig. Auf dem Home-Bildschirm startet sie im Vollbild und schneller.</p>
+  <h3>iPhone und iPad (Safari)</h3><ol class="steps"><li>Die App in <b>Safari</b> öffnen.</li><li>Unten auf <span class="k">Teilen</span> tippen.</li><li><b>Zum Home-Bildschirm</b> wählen und bestätigen.</li></ol>
+  <h3>Android (Chrome)</h3><ol class="steps"><li>Die App in <b>Chrome</b> öffnen.</li><li>Oben rechts das Menü <span class="k">⋮</span> öffnen.</li><li><b>App installieren</b> bzw. <b>Zum Startbildschirm hinzufügen</b> wählen.</li></ol>
+  <p>Die Anleitung steht auch in der App unter <b>Mehr › Hilfe › App installieren</b>.</p>
+  <div class="box warn">iPhone: Ein QR-Code, den du mit der <b>Kamera-App</b> scannst, öffnet Safari – nicht die App auf dem Home-Bildschirm. Dort bist du nicht angemeldet. Scanne darum lieber <b>in der App</b>: Spiel › „Spiel beitreten“ › Code scannen.</div>`},
+ {id:'konto', t:'Konto: nur ein Nickname', s:'Ohne E-Mail, ohne Passwort – dafür ein Code', b:`
+  <p>Zum Spielen gegen andere brauchst du ein Konto. Es besteht nur aus einem <b>Nickname</b> und einem <b>Code</b>, den die App dir einmal zeigt.</p>
+  <ol class="steps"><li>Mehr › Profil › <b>Neues Konto</b>.</li><li>Den Nutzungsregeln und dem Datenschutz zustimmen.</li><li>Nickname wählen.</li><li>Den <b>Code sichern</b> (Screenshot, abschreiben oder teilen). Nickname + Code sind deine Anmeldung auf jedem Gerät.</li></ol>
+  <div class="box warn">Ohne den Code kommst du auf einem neuen Gerät nicht mehr an dein Konto. Es gibt kein „Passwort vergessen“.</div>
+  <p><b>Ohne Konto</b> kannst du trainieren. Die Trainingsdaten bleiben dann nur auf diesem Gerät.</p>`},
+ {id:'fragezeichen', t:'Das „?“ und das ⓘ', s:'Erklärungen direkt in der App', b:`
+  <p>Oben rechts auf jeder Seite steht ein <span class="k">?</span>. Es erklärt, was du auf diesem Reiter findest.</p>
+  <p>Neben vielen Einstellungen steht ein <span class="k">ⓘ</span>. Antippen öffnet eine kurze Erklärung, z. B. was „Gewertet“ bedeutet oder wie die Segmente nummeriert sind.</p>
+  <p>Die Einführung kannst du jederzeit unter <b>Mehr › Hilfe › Einführung</b> erneut ansehen.</p>`}
+]},
+{id:'spielen', ic:'⚽', c:'#1fb8a6', t:'Spielen & Zählen', s:'Lobby, Aufstellung, Tore zählen, Ergebnis bestätigen', lead:'Ein Spielabend läuft in einer <b>Lobby</b>: Einer öffnet sie, die anderen steigen per Code oder QR ein. Die Lobby bleibt den ganzen Abend offen, Spiel für Spiel.', items:[
+ {id:'starten', t:'Spiel starten oder beitreten', s:'Zwei Knöpfe – mehr braucht es nicht', img:[[IMG+'spielen.webp','Spielen-Seite mit Spiel starten und Spiel beitreten']], b:`
+  <ol class="steps"><li><b>Spiel starten</b> öffnet sofort eine Lobby. Du bist Host.</li><li>Die anderen tippen auf <b>Spiel beitreten</b> und geben den sechsstelligen Code ein oder scannen den QR-Code.</li><li>Steht ihr an einem Tisch mit KickerApp-Aufkleber, reicht es, diesen zu scannen – siehe <a href="#t=tische&i=scannen">Am Tisch scannen</a>.</li></ol>
+  <p>Die App merkt sich deine zuletzt benutzten Einstellungen (Einzel/Doppel, Regeln, Wertung). Ändern kannst du alles in der Lobby.</p>
+  <p><b>Ohne Netz</b> geht nur ein Spiel mit Gästen. Es wird hochgeladen, sobald wieder Verbindung besteht.</p>`},
+ {id:'lobby', t:'Die Lobby', s:'Code, Aufstellung, Einstellungen', img:[[IMG+'lobby.webp','Lobby mit Kopfzeile, Code und Aufstellung'],[IMG+'lobby2.webp','Aufstellung mit Teams und Start-Knopf']], b:`
+  <p>Oben steht die <b>Kopfzeile</b>: ob das Spiel gewertet wird, für welche Gruppe und an welchem Tisch (<a href="#t=spielen&i=wertung">mehr dazu</a>). Darunter der Code zum Beitreten.</p>
+  <h3>Als Host</h3><ul class="chk"><li><b>Aufstellung</b>: Spieler mit <span class="k">→ Team 2</span> verschieben, im Doppel <span class="k">Sturm</span>/<span class="k">Abwehr</span> tauschen, mit <span class="k">✕</span> herausnehmen.</li>
+  <li><b>Gast einsetzen</b> für Mitspieler ohne Handy.</li>
+  <li>Die Zeile mit <span class="k">⚙</span> öffnet die Einstellungen: Modus, Regeln, Tischmodell, nächstes Spiel, Gruppe.</li>
+  <li><b>Spiel starten</b>, wenn alle stehen. <b>Host übergeben</b>, wenn du gehst.</li></ul>
+  <p>Der Host muss nicht selbst mitspielen – er kann auf der Bank sitzen und nur zählen. Dann bestätigen beide Teams das Ergebnis.</p>
+  <p>Eine Lobby schließt nach 12 Stunden ohne Aktivität, an einem Tisch mit QR-Code schneller.</p>`},
+ {id:'wertung', t:'Gewertet oder locker?', s:'Was zählt für die Elo, die Gruppe, den Tisch', img:[[IMG+'wertung.webp','Erklärung „Was zählt wo?“ in der Lobby']], b:`
+  <p>In der Kopfzeile der Lobby steht <span class="chipg">Gewertet</span> oder <span class="k">Locker</span>. Das legt der Host vor dem Spiel fest.</p>
+  <table class="tbl"><tr><th></th><th>Was es bedeutet</th></tr>
+  <tr><td><b>Gewertet</b></td><td>Zählt für die Elo jedes Spielers mit Konto – für die Person, egal mit wem oder an welchem Tisch. Voraussetzung: auf beiden Seiten mindestens ein Konto, und das Ergebnis ist bestätigt.</td></tr>
+  <tr><td><b>Locker</b></td><td>Zählt für keine Wertung, steht aber in deiner Bilanz.</td></tr>
+  <tr><td><b>👥 Gruppe</b></td><td>Mitglieder sehen das Spiel, Gäste der Gruppe können mitspielen. Es gibt keine eigene Gruppen-Elo – die Gruppen-Rangliste zeigt die Elo ihrer Mitglieder.</td></tr>
+  <tr><td><b>📍 Tisch</b></td><td>Das Spiel kommt ins Tischbuch dieses Tisches, gewertet oder locker. Antippen öffnet das Tischbuch.</td></tr></table>`},
+ {id:'zaehlen', t:'Tore zählen', s:'Antippen, wer getroffen hat', img:[[P+'spiel.webp','Zählbildschirm im Doppel']], b:`
+  <p>Beim Zählen tippst du auf den Spieler, der getroffen hat. Die App merkt sich Position und Zeitpunkt, Sätze und Spielzeit laufen mit.</p>
+  <ul class="chk"><li><b>Rückgängig</b> nimmt das letzte Tor zurück.</li><li><b>Eigentor</b>: erst antippen, dann die Person, der es passiert ist. Der Punkt geht ans andere Team.</li><li><span class="k">⇆ Seiten</span> tauscht die Seiten, <span class="k">tauschen</span> unter einem Team Sturm und Abwehr.</li><li><b>Ende</b> beendet das Spiel vorzeitig – mit Zustimmung der Gegenseite.</li></ul>
+  <p><b>Erfassung</b>: Bei „Einfach“ tippst du nur das Team an, bei „Erweitert“ die Person. Nur „Erweitert“ liefert Torschützen und Tore je Position.</p>`},
+ {id:'mitzaehlen', t:'Mit dem eigenen Handy mitzählen', s:'Host, eigenes Handy oder Team-Handy', img:[[P+'mitzaehlen.webp','Auswahl „Wie zählst du?“']], b:`
+  <p>Mitspieler mit Konto wählen in der Lobby, wie gezählt wird:</p>
+  <ul class="chk"><li><b>Host zählt</b>: Du siehst den Stand live auf deinem Handy.</li><li><b>Eigenes Handy</b>: Du zählst deine eigenen Tore selbst.</li><li><b>Team-Handy</b>: Ein Handy pro Team zählt für beide.</li></ul>
+  <p>Wer auf der Bank sitzt, sieht das laufende Spiel ebenfalls live.</p>`},
+ {id:'bestaetigen', t:'Ergebnis bestätigen und korrigieren', s:'Die Gegenseite bestätigt – erst dann zählt es', img:[[P+'detail.webp','Spielkarte mit Ergebnis und Torverlauf']], b:`
+  <ol class="steps"><li>Nach dem Spiel sieht jeder die Spielkarte mit Ergebnis und Torverlauf.</li><li>Die Gegenseite tippt <b>Bestätigen</b>. Das Team des Hosts gilt als bestätigt, ebenso ein Team nur aus Gästen.</li><li>Erst bestätigte, gewertete Spiele fließen in die Elo.</li></ol>
+  <ul class="chk"><li>Bis zur Bestätigung ändert der Host frei. Danach kann er <b>bis 2 Stunden nach Spielende</b> korrigieren – die Elo wird dann neu gerechnet.</li>
+  <li>Widerspricht jemand, ist das Spiel <b>strittig</b> und zählt nicht.</li>
+  <li><b>Abbrechen</b> oder <b>Löschen</b> geht nur mit Zustimmung der Gegenseite.</li></ul>`},
+ {id:'naechstes', t:'Das nächste Spiel', s:'Rotation, Bank, faire Paarungen, Abendtabelle', img:[[IMG+'lobby2.webp','Aufstellung mit Einstellungszeile']], b:`
+  <p>Nach jedem Spiel bleibt die Lobby offen. Unter <span class="k">⚙</span> › <b>Nächstes Spiel</b> stellt der Host ein, wie es weitergeht:</p>
+  <ul class="chk"><li><b>Gleiche Aufstellung</b> – Revanche.</li><li><b>Bank zuerst</b> – wer gewartet hat, spielt.</li><li><b>Gewinner bleibt</b> – die Sieger bleiben am Tisch.</li></ul>
+  <p><b>Aufstellung vorschlagen</b> mischt die Teams nach Elo, damit es ausgeglichen wird. Es bleibt ein Vorschlag, der Host entscheidet.</p>
+  <p>Am Ende des Abends zeigt die Lobby eine <b>Abendtabelle</b> mit Siegen, Toren und längster Siegesserie.</p>`},
+ {id:'regeln', t:'Regeln einstellen', s:'Satz bis, Gewinnsätze, Vorsprung, Obergrenze', b:`
+  <table class="tbl"><tr><th>Einstellung</th><th>Bedeutung</th></tr>
+  <tr><td>Satz bis … Tore</td><td>3 bis 15, üblich 5 oder 7.</td></tr>
+  <tr><td>Gewinnsätze</td><td>Wie viele Sätze man braucht, z. B. 2 = „best of 3“.</td></tr>
+  <tr><td>Zwei Tore Vorsprung</td><td>Nur im <b>Entscheidungssatz</b> oder in <b>jedem Satz</b>.</td></tr>
+  <tr><td>Obergrenze</td><td>Der Satz endet spätestens dort, auch ohne Vorsprung – z. B. bis 5, höchstens 8.</td></tr>
+  <tr><td>Unentschieden</td><td>Steht es im Entscheidungssatz ein Tor vor dem Ziel gleich, endet das Spiel als Remis. In der Elo zählt es halb.</td></tr></table>
+  <p>Während des Spiels kann der Host die Regeln ändern, solange damit nichts rückwirkend entschieden wäre. An einem Tisch mit <a href="#t=tische&i=hausregeln">Hausregeln</a> sind sie schon vorbelegt.</p>`},
+ {id:'nachtragen', t:'Ergebnis nachtragen', s:'Ohne Zählen – auch Tage später', b:`
+  <p>Für Spiele, die nicht live gezählt wurden: Spiel › <b>Ergebnis nachtragen ›</b>.</p>
+  <ul class="chk"><li>Stand je Satz eintragen, Datum bis 1 Jahr zurück.</li><li>Optional ein Feld <b>Turnier / Anlass</b> – danach lässt sich die Bilanz filtern.</li><li>Mit Gästen ist ein nachgetragenes Spiel immer <b>locker</b>.</li></ul>
+  <p>Hat der Host in der Lobby noch nichts gezählt, geht auch <b>„Stattdessen Endergebnis eintragen“</b>. Mit Konten kann das gewertet sein, die Gegenseite bestätigt wie sonst.</p>`}
+]},
+{id:'tische', ic:'📍', c:'#e0a030', t:'Tische & QR-Code', s:'Fester QR am Tisch, Tischbuch, Zuschauen, Kneipe', lead:'Ein <b>Tisch</b> ist der echte Kickertisch mit einem festen QR-Aufkleber. Wer ihn scannt, landet in der Lobby an diesem Tisch – oder eröffnet sie. Nicht zu verwechseln mit dem <b>Tischmodell</b> (Leonhart, Bonzini …).', items:[
+ {id:'was', t:'Was ist ein Tisch?', s:'Der Ort mit QR-Code – nicht das Modell', img:[[IMG+'tische.webp','Tischliste einer Gruppe mit Status']], b:`
+  <table class="tbl"><tr><th>Begriff</th><th>Was es ist</th><th>Wo</th></tr>
+  <tr><td><b>Tisch</b></td><td>Der Tisch vor Ort, z. B. „Rössle Tisch 1“, mit festem QR-Code</td><td>Gruppen › Tische</td></tr>
+  <tr><td><b>Tischmodell</b></td><td>Der Hersteller, z. B. Leonhart Tournament</td><td>Mehr › Training, Lobby-Einstellungen</td></tr></table>
+  <p>Ein Tisch gehört zu höchstens einer Gruppe. Deren Mitglieder sehen in der Tischliste, ob er <b>frei</b> ist, ob eine <b>Lobby offen</b> ist oder ein <b>Spiel läuft</b> – mit Namen und Stand.</p>
+  <p>Mitspielen geht nur über den QR-Code am Tisch. Aus der Liste heraus kann man nur ansehen.</p>`},
+ {id:'anlegen', t:'Tisch anlegen', s:'Erst schauen, ob schon ein Aufkleber klebt', img:[[IMG+'anlegen.webp','Dialog „Tisch anlegen“ mit Hinweis']], b:`
+  <div class="box warn">Klebt am Tisch schon ein QR-Code der KickerApp? Dann <b>scannen statt neu anlegen</b> – sonst gibt es den Tisch doppelt.</div>
+  <ol class="steps"><li>Gruppen › deine Gruppe › <b>Tisch anlegen</b>. Oder ohne Gruppe: Gruppen › <b>Tisch ohne Gruppe anlegen</b>.</li><li>Namen eingeben, z. B. „Rössle Tisch 1“. Er steht auf dem Aufkleber.</li><li>Tischmodell wählen.</li><li>QR-Code drucken und aufkleben – siehe <a href="#t=tische&i=drucken">QR-Code drucken</a>.</li></ol>
+  <p>Anlegen braucht ein Konto. Jedes Gruppenmitglied darf, höchstens 20 Tische pro Konto.</p>`},
+ {id:'drucken', t:'QR-Code drucken', s:'Bierdeckel zum Aufkleben oder A4-Aushang', img:[[IMG+'deckel.webp','Bierdeckel mit QR-Code','paper'],[IMG+'tischdlg.webp','Tisch-Dialog mit QR-Code']], b:`
+  <p>Tisch antippen › <b>QR-Code drucken</b>. Zwei Formate:</p>
+  <ul class="chk"><li><b>Bierdeckel (PDF)</b>: 10,7 × 10,7 cm, zum Aufkleben auf den Tisch oder auf einen Bierdeckel. Beim Drucken <b>„Tatsächliche Größe“</b> bzw. 100 % wählen.</li><li><b>A4-Aushang</b>: großer Code mit kurzer Anleitung, z. B. für die Wand.</li></ul>
+  <p>Der Aufkleber erklärt beide Wege: Neue scannen einfach mit der Handy-Kamera. Wer die App schon auf dem Home-Bildschirm hat, scannt dort.</p>
+  <div class="box">Der QR-Code ist ein fester Link – eine Hürde, kein Schutz. Darum muss die Gegenseite gewertete Ergebnisse bestätigen.</div>`},
+ {id:'scannen', t:'Am Tisch scannen', s:'Lobby offen? Beitreten. Sonst eröffnen.', img:[[IMG+'lobby.webp','Lobby an einem Tisch']], b:`
+  <ol class="steps"><li>In der App: Spiel › <b>Spiel beitreten</b> › <b>Code scannen</b>. Oder mit der Handy-Kamera.</li><li>Ist am Tisch schon eine Lobby offen, trittst du bei.</li><li>Sonst eröffnest du sie und bist Host. Gelten für den Tisch <a href="#t=tische&i=hausregeln">Hausregeln</a>, startet die Lobby damit.</li></ol>
+  <p>Gehört der Tisch zu einer Gruppe, in der du Mitglied bist, gehört die Lobby automatisch zu dieser Gruppe.</p>
+  <p>Eine Lobby am Tisch schließt von selbst: nach <b>30 Minuten ohne Spiel</b> oder <b>3 Stunden ohne Aktivität</b>. So blockiert eine vergessene Lobby den Tisch nicht.</p>
+  <div class="box warn">iPhone-Kamera öffnet Safari statt der installierten App – dort bist du nicht angemeldet. Besser in der App scannen.</div>`},
+ {id:'hausregeln', t:'Hausregeln', s:'Jede Lobby am Tisch startet gleich', img:[[IMG+'hausregeln.webp','Hausregeln eines Tisches']], b:`
+  <p>Wer den Tisch verwaltet, legt fest, wie dort gespielt wird: Einzel oder Doppel, Satz bis, Gewinnsätze, Vorsprung und Wertung.</p>
+  <ol class="steps"><li>Tisch antippen › <b>Hausregeln</b>.</li><li>Regeln einstellen und speichern.</li></ol>
+  <p>Jede neue Lobby, die per Scan an diesem Tisch entsteht, startet damit. Der Host kann sie in der Lobby noch ändern.</p>`},
+ {id:'tischbuch', t:'Tischbuch', s:'Was an diesem Tisch gespielt wurde', img:[[IMG+'tischbuch.webp','Tischbuch mit meisten Siegen und letzten Spielen']], b:`
+  <p>Das Tischbuch zeigt, was an einem Tisch los war: wie viele Spiele, seit wann, <b>meiste Siege</b> (nur Konten) und die <b>letzten Spiele</b> mit Namen und Ergebnis – gewertet und locker.</p>
+  <h3>Wer es sieht</h3><ul class="chk"><li>Alle, die an diesem Tisch <b>gespielt haben</b>, also gescannt haben und in der Lobby waren.</li><li>Alle Mitglieder der Gruppe des Tisches.</li><li>Wer den Tisch angelegt hat.</li></ul>
+  <p>Das lässt sich nicht abschalten. Wer nicht ins Tischbuch möchte, scannt den Code nicht und spielt ohne App. Wer vom Host aus der Lobby genommen wurde, sieht es nicht mehr.</p>
+  <h3>So kommst du hin</h3><ul class="chk"><li>In der Lobby oben auf <span class="k">📍 Tisch … ›</span> tippen.</li><li>Gruppen › Tische › Tisch antippen › <b>Tischbuch</b>.</li><li>Fremde Tische, an denen du gespielt hast: Gruppen › <b>Hier hast du gespielt</b>.</li></ul>`},
+ {id:'zuschauen', t:'Zuschauen', s:'Das laufende Spiel live verfolgen', img:[[IMG+'zuschauen.webp','Live-Ansicht eines laufenden Spiels']], b:`
+  <p>Läuft am Tisch ein Spiel, erscheint im Tisch-Dialog <b>Zuschauen</b>. Du siehst Teams, Stand, Spieluhr und – bei Erfassung „Erweitert“ – den Torverlauf mit Schützen.</p>
+  <p>Die Ansicht aktualisiert sich alle 4 Sekunden von selbst. Mitspielen kann man von hier nicht, nur ansehen.</p>
+  <p>Zuschauen dürfen dieselben Personen, die auch das <a href="#t=tische&i=tischbuch">Tischbuch</a> sehen.</p>`},
+ {id:'verwalten', t:'Tisch verwalten', s:'Bearbeiten, Gruppe, sperren, Code erneuern, löschen', img:[[IMG+'tischverwalten.webp','Tisch-Dialog mit Verwalten-Knöpfen']], b:`
+  <p>Verwalten dürfen der <b>Ersteller</b> und die <b>Gründer bzw. Stellvertreter der Gruppe</b> des Tisches.</p>
+  <table class="tbl"><tr><th>Knopf</th><th>Wirkung</th></tr>
+  <tr><td>Bearbeiten</td><td>Name und Tischmodell ändern.</td></tr>
+  <tr><td>Gruppe ändern</td><td>Tisch einer anderen Gruppe geben oder ohne Gruppe führen.</td></tr>
+  <tr><td>Sperren</td><td>Scannen öffnet keine Lobby mehr, z. B. bei einem Turnier.</td></tr>
+  <tr><td>Code erneuern</td><td>Neuer QR-Code. Der alte Aufkleber funktioniert dann nicht mehr – neu drucken.</td></tr>
+  <tr><td>Löschen</td><td>Der Tisch verschwindet. Gespielte Spiele bleiben.</td></tr></table>`},
+ {id:'zusammenfuehren', t:'Doppelt angelegt? Zusammenführen', s:'Zwei Einträge für einen Tisch werden einer', img:[[IMG+'zusammenfuehren.webp','Auswahl, welcher Tisch bleibt']], b:`
+  <p>Passiert leicht: Ein Spieler legt den Kneipentisch an, später der Wirt noch einmal. Dann gibt es zwei Codes und zwei Tischbücher.</p>
+  <ol class="steps"><li>Den doppelten Tisch antippen › <b>Doppelt angelegt? Zusammenführen</b>.</li><li>Den Tisch wählen, der <b>bleiben</b> soll. Sein Name, seine Gruppe und seine Hausregeln gelten weiter.</li><li>Bestätigen.</li></ol>
+  <ul class="chk"><li>Spiele und Tischbuch des aufgelösten Tisches wandern mit.</li><li>Sein <b>QR-Aufkleber führt künftig zum verbleibenden Tisch</b> – nichts muss abgekratzt werden.</li><li>Erst „Code erneuern“ am verbleibenden Tisch macht auch den alten Aufkleber ungültig.</li></ul>
+  <div class="box">Zusammenführen kann nur, wer <b>beide</b> Tische verwaltet. Gehören sie verschiedenen Leuten: beide Tische über <b>Gruppe ändern</b> in dieselbe Gruppe geben. Dann kann der Gründer der Gruppe zusammenführen.</div>
+  <div class="box warn">Zusammenführen lässt sich nicht rückgängig machen.</div>`},
+ {id:'kneipe', t:'Kneipe, Verein, Keller', s:'Welcher Aufbau passt wozu', b:`
+  <h3>Eigener Tisch im Keller</h3><p>Tisch ohne Gruppe anlegen – oder eine kleine Gruppe für Familie und Freunde. Ohne Gruppe sehen das Tischbuch nur du und wer dort gespielt hat.</p>
+  <h3>Verein oder Stammtisch</h3><ol class="steps"><li>Eine Gruppe anlegen, alle treten per Code bei.</li><li>Jeden Tisch in der Gruppe anlegen („Tisch 1“, „Tisch 2“ …) und bekleben.</li><li>Optional Hausregeln setzen, z. B. Doppel bis 5, zwei Gewinnsätze, gewertet.</li></ol><p>Alle Mitglieder sehen in der Tischliste, welcher Tisch frei ist.</p>
+  <h3>Kneipe, die die App noch nicht kennt</h3><ol class="steps"><li>Du legst den Tisch selbst an (ohne Gruppe oder in deiner Gruppe) und klebst den Bierdeckel auf.</li><li>Wer dort scannt und spielt, sieht das Tischbuch – eine Gruppe braucht niemand.</li><li>Will der Wirt später selbst verwalten: Er legt eine Gruppe an, du trittst bei und gibst deinen Tisch per <b>Gruppe ändern</b> hinein. Hat er den Tisch schon doppelt angelegt, <a href="#t=tische&i=zusammenfuehren">zusammenführen</a>.</li></ol>`}
+]},
+{id:'gruppen', ic:'👥', c:'#5b9dff', t:'Gruppen & Teams', s:'Stammtisch, Verein, Büro – mit eigener Rangliste', lead:'Eine <b>Gruppe</b> bündelt Menschen, die regelmäßig zusammen spielen: gemeinsame Gästeliste, eigene Rangliste, gemeinsame Tische.', items:[
+ {id:'gruppe', t:'Was eine Gruppe bringt', s:'Rangliste, Gäste, Tische, Spiele', img:[[IMG+'gruppe.webp','Gruppe mit Einladungscode und Tischen']], b:`
+  <ul class="chk"><li><b>Rangliste</b> der Mitglieder (Einzel, Doppel, Paarungen) – die gleiche Elo wie app-weit, nur gefiltert.</li><li><b>Gäste der Gruppe</b>: Jeder Host kann sie einsetzen, ihre Ergebnisse laufen über Wochen zusammen.</li><li><b>Tische</b> mit Status für alle Mitglieder.</li><li>Spiele, die einer Gruppe zugeordnet sind, sehen alle Mitglieder.</li></ul>
+  <p>Wer beitritt, ist für die anderen Mitglieder mit Nickname, Wertung und Bilanz sichtbar.</p>`},
+ {id:'anlegen', t:'Gruppe anlegen und beitreten', s:'Ein Code mit 8 Zeichen – oder QR', img:[[IMG+'gruppen.webp','Gruppen-Übersicht']], b:`
+  <ol class="steps"><li>Gruppen › <b>Gruppe anlegen</b>, Namen eingeben. Du bist Gründer.</li><li>Den <b>Einladungscode</b> teilen: <b>Code kopieren</b> oder das QR-Symbol daneben antippen und scannen lassen.</li><li>Die anderen tippen auf <b>Mit Code beitreten</b>.</li></ol>
+  <p>Der Code gilt dauerhaft. Wer ihn kennt, kann beitreten.</p>`},
+ {id:'gaeste', t:'Gäste', s:'Mitspieler ohne eigenes Konto', b:`
+  <p>Ein Gast ist ein Mitspieler ohne Konto, den du selbst anlegst – in der Gruppe unter <b>Gast der Gruppe</b> oder direkt in der Lobby mit <b>Gast einsetzen</b>.</p>
+  <ul class="chk"><li>Ein Gast der Gruppe gehört der Gruppe, nicht dem Host. Jeder Host der Gruppe kann ihn wieder einsetzen.</li><li>Spiele gegen <b>nur Gäste</b> stehen in der Bilanz, zählen aber nicht für die Elo – dort hat niemand gegengeprüft.</li><li>Alle Mitglieder sehen den Namen eines Gruppen-Gastes.</li></ul>`},
+ {id:'teams', t:'Teams (feste Paarungen)', s:'Wer oft zusammen Doppel spielt, wird ein Team', b:`
+  <p>Gruppen › <b>Teams</b>. Jede Doppel-Paarung aus zwei Konten ist automatisch ein Team, mit eigener Team-Elo.</p>
+  <table class="tbl"><tr><th>Stufe</th><th>Gemeinsame Doppel</th></tr><tr><td>Team</td><td>6</td></tr><tr><td>Eingespielt</td><td>25</td></tr><tr><td>Veteranen</td><td>50</td></tr><tr><td>Legenden</td><td>100</td></tr></table>
+  <p>Ab 6 Spielen darf jeder der beiden einen <b>Teamnamen</b> setzen (bis 24 Zeichen). Er erscheint in Lobby, Spielkarte und Rangliste.</p>`},
+ {id:'verwalten', t:'Gruppe verwalten und löschen', s:'Gründer, Stellvertreter, Mitglieder', b:`
+  <ul class="chk"><li><b>Gründer</b> und <b>Stellvertreter</b> können Gäste löschen und Tische der Gruppe verwalten.</li><li><b>Mitglieder</b> können jederzeit <b>Gruppe verlassen</b>.</li></ul>
+  <p>Löschen kann nur der Gründer – und nur, wenn die Gruppe <b>keine Gäste und keine Tische</b> mehr hat. Tische vorher über <b>Gruppe ändern</b> woanders hingeben oder löschen.</p>`}
+]},
+{id:'bilanz', ic:'📊', c:'#b07bff', t:'Bilanz & Rangliste', s:'Elo, Profil, Spielkarten, Gegner und Partner', lead:'Jedes zu Ende gespielte Spiel landet in deiner <b>Bilanz</b>. Gewertete, bestätigte Spiele bewegen deine <b>Elo</b>. Wer zustimmt, erscheint in der <b>Rangliste</b>.', items:[
+ {id:'bilanz', t:'Deine Bilanz', s:'Siege, Niederlagen, Gegner, Partner', img:[[P+'bilanz.webp','Bilanz mit Elo Einzel und Doppel']], b:`
+  <p>Bilanz › <b>Mein Bereich</b> zeigt alle deine Spiele aus deiner Sicht: <b>S</b> = Sieg, <b>N</b> = Niederlage, <b>U</b> = Unentschieden.</p>
+  <ul class="chk"><li>Die <b>Quote</b> erscheint erst ab 5 Spielen.</li><li>Strittige Spiele zählen nicht.</li><li><b>Knapp</b>, <b>Comebacks</b>, <b>Zuerst treffen</b> und Torschützen gibt es nur bei Erfassung „Erweitert“.</li><li><b>Lieblingsgegner</b>, <b>Angstgegner</b> und <b>bester Partner</b> ab 3 gemeinsamen Spielen.</li><li>Filter nach Zeitraum und Turnier/Anlass.</li></ul>`},
+ {id:'elo', t:'So funktioniert die Elo', s:'Start bei 1000, gegen Stärkere mehr Punkte', b:`
+  <p>Jeder startet bei <b>1000</b>. Wer gewinnt, bekommt Punkte vom Verlierer – gegen Stärkere mehr, gegen Schwächere weniger. Nur Sieg oder Niederlage zählt, nicht der Abstand. Ein Remis zählt halb.</p>
+  <p>Gewertet werden nur Spiele, die</p><ul class="chk"><li>als <b>Gewertet</b> gespielt wurden,</li><li><b>bestätigt</b> sind und</li><li>auf <b>beiden Seiten mindestens ein Konto</b> haben.</li></ul>
+  <p>Es gibt drei getrennte Wertungen: <b>Einzel</b>, <b>Doppel</b> (über alle Partner) und <b>Paarungen</b> (feste Teams). Wird ein Spiel korrigiert, rechnet die App alles ab dort neu.</p>`},
+ {id:'rangliste', t:'Rangliste', s:'App-weit oder in der Gruppe', img:[[P+'rangliste.webp','Rangliste Doppel']], b:`
+  <p>Bilanz › <b>Rangliste</b>. In der app-weiten Rangliste stehen nur Spieler mit Konto, die <b>zugestimmt</b> haben und mindestens <b>10 gewertete Spiele</b> haben. Gäste nie.</p>
+  <p>Die Zustimmung ist freiwillig und jederzeit widerrufbar – deine Spiele bleiben dabei erhalten.</p>
+  <p>Die Rangliste einer Gruppe steht in der Gruppe und zeigt alle Mitglieder.</p>`},
+ {id:'profil', t:'Profil', s:'Elo-Verlauf, Tore, verbergen', img:[[P+'profil.webp','Spielerprofil mit Elo-Verlauf']], b:`
+  <p>Tipp auf einen unterstrichenen Namen, z. B. in Lobby oder Rangliste, und du siehst das Profil: Bilanz, Elo-Verlauf Einzel und Doppel, Torverteilung nach Position.</p>
+  <p>Sichtbar ist es für Leute, mit denen du gespielt hast oder in einer Gruppe bist. <b>Profil verbergen</b> geht jederzeit unter Mehr › Profil. E-Mail und Training sind nie sichtbar.</p>`},
+ {id:'spielkarte', t:'Spielkarte', s:'Jedes Spiel im Detail', img:[[P+'detail.webp','Spielkarte mit Torverlauf']], b:`
+  <p>Jedes Spiel in der Liste lässt sich öffnen: Ergebnis, Sätze, Stand der Bestätigung, Torverlauf mit Zeit und Schütze, Tischmodell und Regeln.</p>
+  <p>Nachgetragene Spiele haben keinen Torverlauf und keine Zeiten.</p>`}
+]},
+{id:'training', ic:'🎯', c:'#ffb020', t:'Training', s:'Übungen, Segmente, Schusserkennung, Statistik', lead:'Allein am Tisch: Die App sagt ein Ziel an, du spielst, tippst das Ergebnis – und siehst, wo du triffst und wo nicht.', items:[
+ {id:'simpel', t:'Simple oder Profi', s:'Zwei Stufen für die Einstellungen', img:[[IMG+'train_simple.webp','Training im Simple-Modus'],[IMG+'train_pro.webp','Training im Profi-Modus mit Schritten']], b:`
+  <p>Oben auf der Trainingsseite wählst du:</p>
+  <ul class="chk"><li><b>Simple</b>: Übung wählen, Start – fertig. Dazu ein Schalter für die Schusserkennung und der <b>Lernpfad</b>.</li><li><b>Profi</b>: Alles einstellbar, geordnet in fünf Schritten. Nur ein Schritt ist offen, die Zusammenfassung steht in der Kopfzeile.</li></ul>`},
+ {id:'schritte', t:'Übung einstellen (Profi)', s:'Übung, Ziele, Ablauf, Wertung, Umfang', img:[[IMG+'train_ablauf.webp','Schritt „Ablauf“ geöffnet']], b:`
+  <ol class="steps"><li><b>Übung</b>: Disziplin (Schuss, Pass …) und Technik, z. B. Snake.</li><li><b>Ziele</b>: welche Segmente bzw. Passwege vorkommen.</li><li><b>Ablauf</b>: Reihenfolge <b>Gemischt</b> (zufällig), <b>Serie</b> (dasselbe Ziel mehrmals) oder <b>Schwächen</b> (öfter, was zuletzt schlecht lief). Timing <b>Freies Tempo</b> oder <b>Auf Signal</b>, dazu die Aufbauzeit.</li><li><b>Wertung</b>: <b>Einfach</b> (Treffer/Daneben) oder <b>Genau</b> (wohin der Ball ging).</li><li><b>Umfang</b>: Anzahl Versuche oder Zeit.</li></ol>
+  <p>Darunter, <b>für alle Übungen</b>: Schusserkennung und Ansage/Spracheingabe.</p>
+  <p><b>Auf Signal</b>: Das Ziel kommt zu einem zufälligen Zeitpunkt. Nach 2 Sekunden ertönen zwei tiefe Töne, und die Statistik zählt, wie oft du im Fenster geschossen hast.</p>`},
+ {id:'lauf', t:'Während der Übung', s:'Segmente antippen, daneben am Rand', img:[[IMG+'train_lauf.webp','Laufende Übung mit Segmenten und Rändern für daneben']], b:`
+  <p>Oben steht das angesagte Ziel, darunter die fünf Segmente. Nach dem Schuss tippst du, wo der Ball war:</p>
+  <ul class="chk"><li><b>1–5</b>: im Tor, im jeweiligen Segment.</li><li><b>Linker Rand</b> „links daneben“, <b>rechter Rand</b> „rechts daneben“.</li><li><b>Daneben</b> unten: Fehlschuss ohne Richtung.</li><li><b>Rückgängig</b> nimmt die letzte Eingabe zurück, <b>Ende</b> beendet die Übung.</li></ul>
+  <p>Das Lautsprecher-Symbol oben schaltet die Ansage während der Übung an oder aus.</p>`},
+ {id:'segmente', t:'Segmente 1–5', s:'Links und rechts aus Sicht des Schützen', b:`${SEGSVG}
+  <p>Das Tor ist in fünf Segmente geteilt. <b>1 ist links</b>, <b>5 ist rechts</b> – immer aus Sicht des Schützen, der aufs Tor schaut.</p>
+  <p>Geht der Ball neben dem Tor in die Wand, ist das <b>links daneben</b> bzw. <b>rechts daneben</b>. So zeigt die Statistik, wohin du verziehst.</p>`},
+ {id:'erkennung', t:'Schusserkennung', s:'Mikrofon und Bewegungssensor', b:`
+  <p>Die App kann hören, wann du schießt, und misst damit deine Reaktionszeit. Auf Wunsch zählt ein erkannter Schuss sofort als Treffer (<b>Auto-Treffer</b>) – du korrigierst nur, wenn es nicht stimmt.</p>
+  <ul class="chk"><li><b>Nur Ton</b>: Das Mikrofon hört den Knall.</li><li><b>Ton + Erschütterung</b>: Zusätzlich spürt der Bewegungssensor den Ruck. Das Handy muss dafür auf dem Tisch liegen.</li></ul>
+  <h3>Kalibrieren</h3><ol class="steps"><li>Training › Schusserkennung › <b>Kalibrieren &amp; testen</b>.</li><li>Drei Sekunden Ruhe.</li><li>Drei Schüsse aufs Tor.</li></ol>
+  <div class="box warn">Die Erkennung ist nicht zuverlässig: Laute Umgebung, Musik oder Nachbartische können auslösen oder Schüsse verschlucken. Meldet die Auswertung viele Korrekturen, hilft Kalibrieren.</div>`},
+ {id:'sprache', t:'Ansage und Spracheingabe', s:'Hören, was kommt – sagen, was war', b:`
+  <table class="tbl"><tr><th></th><th>Was es tut</th></tr><tr><td><b>Ansage</b></td><td>Die App spricht das Ziel (Zahl des Segments) bzw. gibt einen Ton. Im Lauf über das Lautsprecher-Symbol umschaltbar.</td></tr>
+  <tr><td><b>Spracheingabe</b> (Beta)</td><td>Du sagst das Ergebnis, z. B. „drei“, „links“, „Miss“, statt zu tippen. Nur im Profi-Modus.</td></tr></table>
+  <div class="box warn">Die Spracheingabe braucht Internet (Safari erkennt teils über Apple-Server) und funktioniert nicht überall. Tippen geht immer.</div>`},
+ {id:'lernpfad', t:'Lernpfad, Level und Challenges', s:'Serie → Gemischt → Signal', b:`
+  <p>Der <b>Lernpfad</b> führt dich je Technik durch drei Stufen: <b>Serie</b> → <b>Gemischt</b> → <b>Signal</b>. Eine Stufe gilt als geschafft, wenn die letzten 30 Versuche darauf (in mindestens 2 Sessions) über der Schwelle liegen. <b>Stufe starten</b> stellt die Übung passend ein.</p>
+  <p>Für jede Aktion gibt es <b>XP</b>, daraus wird dein <b>Level</b>. <b>Challenges</b> sind kleine Aufgaben zum Sammeln. Beides lässt sich unter Mehr › Training › Gamification abschalten.</p>`},
+ {id:'statistik', t:'Statistik', s:'Quote, Verlauf, Torkarte', img:[[IMG+'stats.webp','Statistik mit Erfolgsquote und Verlauf']], b:`
+  <ul class="chk"><li><b>Erfolgsquote</b> im gewählten Zeitraum, Aktionen, Sessions, Minuten, beste Serie.</li><li><b>Verlauf</b> über die Sessions mit gleitendem Durchschnitt.</li><li><b>Torkarte</b>: Quote je angesagtem Segment – wo du sicher bist, wo nicht.</li><li><b>Wohin geht der Ball?</b> (nur Wertung „Genau“): angesagt gegen tatsächlich.</li></ul>
+  <p>Filter nach Zeitraum, Disziplin, Technik, Tischmodell und Timing.</p>`}
+]},
+{id:'konto', ic:'🔐', c:'#9aa1ab', t:'Konto & Daten', s:'Anmelden, Geräte, Sicherung, Löschen', lead:'Dein Konto ist Nickname + Code. Deine Daten liegen auf dem Gerät und – mit Konto – gesichert auf dem Server.', items:[
+ {id:'anmelden', t:'Auf einem anderen Gerät anmelden', s:'Nickname + Code', b:`
+  <ol class="steps"><li>Mehr › Profil › <b>Anmelden mit Nickname + Code</b>.</li><li>Nickname und Code eingeben.</li><li>Training und Spiele werden mit dem Konto abgeglichen.</li></ol>
+  <p>Wer früher ein Konto mit E-Mail angelegt hat, meldet sich über <b>Bestehendes Konto mit E-Mail</b> an.</p>`},
+ {id:'sicherung', t:'Sichern und wiederherstellen', s:'Datei auf dem Gerät – und Sicherung auf dem Server', b:`
+  <ul class="chk"><li>Mehr › Daten &amp; Sicherung › <b>Sichern (JSON)</b> speichert alles als Datei <span class="k">kickerapp-sicherung-….json</span>, auch noch nicht hochgeladene Offline-Spiele.</li><li><b>Importieren (zusammenführen)</b> holt eine Sicherung zurück, ohne Doppelte.</li><li>Mit Konto sichert der Server zusätzlich wöchentlich, verschlüsselt, 90 Tage.</li></ul>`},
+ {id:'loeschen', t:'Daten und Konto löschen', s:'Was bleibt, was verschwindet', b:`
+  <ul class="chk"><li><b>Mehr › Profil › Konto &amp; Sicherung › Konto löschen</b> entfernt das Konto und deine Trainingsdaten im Konto. Die Daten auf diesem Gerät bleiben.</li><li><b>Mehr › Daten &amp; Sicherung › Alles löschen</b> löscht die Trainingsdaten, ohne das Konto aufzugeben.</li></ul>
+  <p><b>Spiele bleiben bestehen</b>, weil sie allen Beteiligten gehören – sonst wäre deren Bilanz nachträglich falsch. Dein Name wird darin durch „Gelöschter Spieler“ ersetzt.</p>
+  <p>Ein einzelnes beendetes Spiel kann nur der Host löschen. Ist es bestätigt und gewertet, muss jemand aus dem anderen Team zustimmen.</p>
+  <p>Details: <a href="datenschutz.html">Datenschutzerklärung</a>.</p>`},
+ {id:'sichtbar', t:'Wer sieht was?', s:'Kurz und ehrlich', b:`
+  <table class="tbl"><tr><th>Wer</th><th>sieht</th></tr>
+  <tr><td>Mitspieler eines Spiels</td><td>Nickname, Spiel, Tore</td></tr>
+  <tr><td>Mitglieder deiner Gruppen</td><td>Nickname, Wertung, Bilanz, Gruppen-Spiele</td></tr>
+  <tr><td>Wer am selben Tisch gespielt hat</td><td>Tischbuch: deine Spiele und Siege an diesem Tisch, live das laufende Spiel</td></tr>
+  <tr><td>Alle in der Rangliste</td><td>nur, wenn du zugestimmt hast</td></tr>
+  <tr><td>Niemand</td><td>deine E-Mail und dein Training</td></tr></table>
+  <p>Vollständig in der <a href="datenschutz.html">Datenschutzerklärung</a>.</p>`}
+]}
+];
+
+const FAQ = [['tische','zusammenfuehren'],['spielen','wertung'],['tische','tischbuch'],['training','segmente'],['start','konto'],['spielen','bestaetigen']];
+const $ = s => document.querySelector(s);
+const strip = h => String(h).replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&amp;/g, ' ').replace(/\s+/g, ' ');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const find = (t, i) => { const tp = T.find(x => x.id === t); return {tp, it: tp && i ? tp.items.find(x => x.id === i) : null} };
+const link = (tp, it) => '#t=' + tp.id + (it ? '&i=' + it.id : '');
+const thumb = it => it.img && it.img[0] && it.img[0][2] !== 'paper' ? '<span class="th"><img src="' + it.img[0][0] + '" alt="" loading="lazy"></span>' : '<span class="th ic">' + (it.img ? '🖨️' : '📄') + '</span>';
+const rowHtml = (tp, it, q) => '<a class="row" style="--c:' + tp.c + '" href="' + link(tp, it) + '">' + thumb(it) + '<div><b>' + hl(it.t, q) + '</b><small>' + (q ? esc(tp.t) + ' · ' : '') + hl(it.s, q) + '</small></div><span class="go">›</span></a>';
+function hl(s, q){ s = esc(s); if(!q) return s; q.forEach(w => { s = s.replace(new RegExp('(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), '<mark>$1</mark>') }); return s }
+
+function searchBox(v){
+  return '<div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="Suchen, z. B. Tischbuch, Elo, kalibrieren" value="' + esc(v || '') + '" autocomplete="off" aria-label="Hilfe durchsuchen"></div>';
+}
+function home(){
+  return '<h1>Wie können wir <em>helfen?</em></h1><p class="lead">Wähle ein Thema und tippe dich durch – oder suche direkt.</p>' + searchBox()
+    + '<div class="tiles">' + T.map(tp => '<a class="tile" style="--c:' + tp.c + '" href="' + link(tp) + '"><span class="ic">' + tp.ic + '</span><b>' + esc(tp.t) + '</b><small>' + esc(tp.s) + '</small><i>' + tp.items.length + ' Themen ›</i></a>').join('') + '</div>'
+    + '<p class="sec">Häufig gesucht</p><div class="faq">' + FAQ.map(([a, b]) => { const {tp, it} = find(a, b); return '<a href="' + link(tp, it) + '">' + esc(it.t) + '<span>' + esc(tp.t) + ' ›</span></a>' }).join('') + '</div>';
+}
+function topic(tp){
+  return '<div class="crumb"><a href="#">Hilfe</a> › <span>' + esc(tp.t) + '</span></div>'
+    + '<p class="kick" style="--c:' + tp.c + '">' + tp.ic + ' ' + esc(tp.t) + '</p><h2>' + esc(tp.s) + '</h2><p class="lead">' + tp.lead + '</p>'
+    + '<div class="list">' + tp.items.map(it => rowHtml(tp, it)).join('') + '</div>';
+}
+function detail(tp, it){
+  const k = tp.items.indexOf(it), pv = tp.items[k - 1], nx = tp.items[k + 1];
+  const shots = (it.img || []).map(([src, alt, kind]) => kind === 'paper'
+      ? '<div class="paper" data-z="' + src + '"><img src="' + src + '" alt="' + esc(alt) + '"></div><p class="cap">' + esc(alt) + '</p>'
+      : '<div class="phone" data-z="' + src + '"><img src="' + src + '" alt="' + esc(alt) + '"></div><p class="cap">' + esc(alt) + '</p>').join('');
+  const others = tp.items.filter(x => x !== it && x !== pv && x !== nx).slice(0, 6);
+  return '<div class="crumb"><a href="#">Hilfe</a> › <a href="' + link(tp) + '">' + esc(tp.t) + '</a></div>'
+    + '<div style="--c:' + tp.c + '"><p class="kick">' + tp.ic + ' ' + esc(tp.t) + '</p><h2>' + esc(it.t) + '</h2>'
+    + '<div class="det"><div class="txt">' + it.b + '</div>' + (shots ? '<div class="shots">' + shots + '</div>' : '') + '</div>'
+    + '<div class="pager">' + (pv ? '<a href="' + link(tp, pv) + '"><small>‹ Zurück</small><b>' + esc(pv.t) + '</b></a>' : '') + (nx ? '<a class="nx" href="' + link(tp, nx) + '"><small>Weiter ›</small><b>' + esc(nx.t) + '</b></a>' : '<a class="nx" href="#"><small>Fertig ›</small><b>Alle Themen</b></a>') + '</div>'
+    + (others.length ? '<p class="sec">Mehr zu ' + esc(tp.t) + '</p><div class="rel">' + others.map(x => '<a href="' + link(tp, x) + '">' + esc(x.t) + '</a>').join('') + '</div>' : '') + '</div>';
+}
+function results(q){
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const hits = [];
+  T.forEach(tp => tp.items.forEach(it => {
+    const hay = (tp.t + ' ' + it.t + ' ' + it.s + ' ' + strip(it.b)).toLowerCase();
+    if(words.every(w => hay.includes(w))) hits.push([(it.t + ' ' + it.s).toLowerCase().includes(words[0]) ? 0 : 1, tp, it]);
+  }));
+  hits.sort((a, b) => a[0] - b[0]);
+  return '<div class="crumb"><a href="#">Hilfe</a> › <span>Suche</span></div>' + searchBox(q)
+    + (hits.length ? '<p class="sec">' + hits.length + (hits.length === 1 ? ' Treffer' : ' Treffer') + '</p><div class="list">' + hits.map(h => rowHtml(h[1], h[2], words)).join('') + '</div>'
+                   : '<p class="empty">Nichts gefunden. Versuch ein anderes Wort – oder schau in die <a href="#">Themen</a>.</p>');
+}
+let lastQ = null;
+function render(){
+  const p = new URLSearchParams(location.hash.slice(1));
+  const m = $('#main'), q = p.get('q');
+  let h, title = 'Hilfe – KickerApp';
+  if(q !== null){
+    if(lastQ !== null && document.activeElement && document.activeElement.id === 'q'){ // beim Tippen nur die Liste neu, Fokus bleibt
+      const tmp = document.createElement('div'); tmp.innerHTML = results(q);
+      const old = m.querySelector('.list, .empty'), nw = tmp.querySelector('.list, .empty'), sec = m.querySelector('.sec'), nsec = tmp.querySelector('.sec');
+      if(sec) sec.remove(); if(old) old.replaceWith(...[nsec, nw].filter(Boolean)); else m.append(...[nsec, nw].filter(Boolean));
+      lastQ = q; return;
+    }
+    h = results(q); title = 'Suche – Hilfe';
+  } else {
+    const {tp, it} = find(p.get('t'), p.get('i'));
+    if(it){ h = detail(tp, it); title = it.t + ' – Hilfe' }
+    else if(tp){ h = topic(tp); title = tp.t + ' – Hilfe' }
+    else h = home();
+  }
+  lastQ = q;
+  m.innerHTML = '<div class="fade">' + h + '</div>'; document.title = title;
+  window.scrollTo(0, 0);
+  const inp = $('#q');
+  if(inp){ inp.oninput = () => { const v = inp.value.trim(); history.replaceState(null, '', v ? '#q=' + encodeURIComponent(v) : '#'); if(v) render(); else { lastQ = null; render(); } };
+    if(q !== null){ inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length) } }
+}
+window.addEventListener('hashchange', render);
+document.addEventListener('click', e => {
+  const z = e.target.closest('[data-z]');
+  if(z){ const o = document.createElement('div'); o.className = 'zoom'; o.innerHTML = '<img src="' + z.dataset.z + '" alt="">'; o.onclick = () => o.remove(); document.body.appendChild(o); return }
+});
+document.addEventListener('keydown', e => { if(e.key === 'Escape'){ const z = $('.zoom'); if(z) z.remove() } });
+render();
+</script>
+</body>
+</html>

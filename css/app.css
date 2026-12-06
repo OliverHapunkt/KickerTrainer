@@ -882,3 +882,8 @@ button.big small{display:block;font-size:13px;font-weight:400;opacity:.75;margin
 .ctxbar .cx.ca{color:var(--mute);font-weight:600}
 .ctxbar button.cx.tb{font:inherit;font-size:13.5px;cursor:pointer;color:var(--text)}
 .ctxbar .tipb{margin-left:auto}
+
+/* v3.57: Link zur Hilfe-Seite */
+a.big.hlink{display:flex;box-sizing:border-box;flex-direction:column;align-items:center;justify-content:center;text-decoration:none;text-align:center}
+.dlg a.big.hlink{margin:12px 0 4px}
+a.big.hlink:not(.primary){color:inherit}

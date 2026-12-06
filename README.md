@@ -491,6 +491,14 @@ Mikrofon und Bewegungssensoren funktionieren nur über HTTPS oder `localhost`.
 - **jsDelivr entfernt**: `supabase-js` 2.118.0 liegt unter `js/vendor` (MIT, Lizenz beiliegend, byte-identisch zur bisherigen CDN-Datei)
 - Tests: neu `legal-gate`, `99_test_legal.sql`; `rechtliches` angepasst; `konto-code-browser` repariert (war seit v3.39 veraltet)
 
+## v3.58.0 (06.12.2026) – Hilfe-Seite
+
+- Neue Seite **`hilfe.html`** im Stil der Werbeseite: Start mit 7 Themen-Kacheln (Erste Schritte, Spielen & Zählen, Tische & QR-Code, Gruppen & Teams, Bilanz & Rangliste, Training, Konto & Daten), darunter „Häufig gesucht“. Antippen → Unterthemen → Erklärung mit Schritten, Tabellen, Hinweisen und echten Screenshots (antippen = groß). Weiter/Zurück im Thema, verwandte Einträge, Suche über alle Texte.
+- Navigation über die Adresse (`#t=tische&i=tischbuch`, Suche `#q=…`), Zurück im Browser funktioniert, Einträge sind direkt verlinkbar.
+- Screenshots unter `promo/hilfe/` (20 Bilder, ca. 520 KB, aus der aktuellen App mit Testdaten erzeugt); Bilanz/Rangliste/Profil/Zählen aus `promo/`.
+- Verlinkt: Mehr › Hilfe › **Hilfe-Seite**; im „?“ jedes Reiters **Ausführliche Hilfe mit Bildern ›** (springt ins passende Thema); Fußzeile von `info.html`.
+- Browsertest `hilfe.test.js`.
+
 ## v3.57.0 (06.12.2026) – Tische für Kneipen und Vereine
 
 - **Tischbuch für alle, die am Tisch gespielt haben**: Wer den QR-Code gescannt hat und in einer Lobby am Tisch war, sieht Tischbuch und Zuschauen – zusätzlich zu Gruppe und Ersteller. Nicht abschaltbar (Entscheidung Oliver: wer nicht gezählt werden will, scannt nicht). Vom Host Entfernte sehen es nicht. Neue Karte „Hier hast du gespielt“ unter Gruppen (fremde Tische, nur ansehen).
