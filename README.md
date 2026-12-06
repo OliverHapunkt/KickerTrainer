@@ -689,3 +689,13 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 ## v3.41.1 (04.12.2026)
 - **Anmelde-Code mit Nickname**: Beim Anzeigen steht der Nickname im selben Rahmen wie der Code (ein Screenshot enthält beides); „Kopieren“ legt „Nickname: … / Code: …“ ab
 - **E-Mail vorerst nur für bestehende Konten**: Anmeldung per E-Mail erzeugt keine neuen Konten mehr (`shouldCreateUser:false`, verständliche Meldung bei unbekannter Adresse); „E-Mail hinzufügen“ ausgegraut. Bis die eigene Domain für den Mailversand steht. Rein clientseitig – die Supabase-Einstellung „Allow new users to sign up“ ist davon unabhängig
+
+## v3.59.0 (07.12.2026) – Herausfordern
+- **Schlange in der Lobby** (Entscheidungen Oliver 06.12.): Wer auf der Bank sitzt, tippt „⚔ Herausfordern“; im Doppel ergänzt ein Zweiter mit „＋ Platz frei“, der Host setzt Gäste ein oder nimmt Leute heraus. Format und Regeln vom laufenden Spiel
+- **Nächstes Spiel automatisch**: Endet ein Spiel und wartet ein vollständiges Team, legt die Datenbank das nächste an (Trigger `lobby_q_match` → `lobby_spawn`). Sieger bleiben auf ihrer Seite, Verlierer gehen auf die Bank. Ohne Schlange gilt der bisherige Ablauf (`rot`)
+- **Duell-Karte** oben in der Lobby: Sieger VS Herausforderer, Countdown 3:00, „Los!“ für jeden im Spiel (der Host kann vorher umstellen), nach 3 Minuten „Nicht da – nächstes Team“ (1. Mal Tausch mit dem nächsten Team, 2. Mal ans Ende). Unvollständige Teams werden ohne Strafe übersprungen. Sieger können „Platz machen“, wenn mindestens zwei Teams warten
+- **Einblendung** „⚔ … fordern heraus“ am Zählbildschirm, sobald ein Team vollständig ist
+- Datenbank: Tabelle `lobby_queue` (RLS, kein direkter Zugriff), Spalten `lobbies.q_entry/q_since/q_yield`; Funktionen `queue_join`, `queue_leave`, `queue_skip`, `queue_yield`; `lobby_lineup`, `start_match`, `lobby_view` erweitert. Migration `20261207120000_herausfordern.sql`
+- Hilfe-Seite: neuer Eintrag „Herausfordern“ mit zwei Bildern; Werbeseite nennt es in der Lobby
+- Tests: neu `99_test_herausfordern.sql` (67), Browsertest `herausfordern` (26); alle SQL- und Browsersuiten grün
+- **Ungeprüft**: echter Abend mit mehreren Handys; Countdown nach Standby (springt beim nächsten Abruf auf die richtige Zeit)

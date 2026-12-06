@@ -26,7 +26,7 @@
        DB = raw ? raw.db : JSON.parse(JSON.stringify(EMPTY)); seq = raw ? raw.seq : 0; }
   catch(e){ DB = JSON.parse(JSON.stringify(EMPTY)); seq = 0 }
   for(const k of Object.keys(EMPTY)) if(!DB[k]) DB[k] = [];
-  DB.lobbies = DB.lobbies || []; DB.lobby_members = DB.lobby_members || [];
+  DB.lobbies = DB.lobbies || []; DB.lobby_members = DB.lobby_members || []; DB.lobby_queue = DB.lobby_queue || [];
   const RTCH = [];
   function rtEmit(){ if(!(window.__fake&&window.__fake.rt)) return; setTimeout(()=>RTCH.slice().forEach(c=>c.h&&c.h({event:'chg'})),30) }
   // Uhr wie der Trigger match_clock: läuft ab Start, steht nach dem Ende, Korrektur bleibt in Pause
@@ -43,7 +43,7 @@
   window.__fake = {get DB(){return DB}, offline:false, calls:[], persist, recompute:()=>{recompute();persist()},
     rt:false, channels:RTCH, emit:rtEmit, drop(){ RTCH.forEach(c=>c.cb&&c.cb('CLOSED')) },
     setUid(u){ try{ localStorage.setItem('__fakeuid', u) }catch(e){} },
-    reset(){ DB = JSON.parse(JSON.stringify(EMPTY)); DB.lobbies=[]; DB.lobby_members=[]; seq = 0; persist() }};
+    reset(){ DB = JSON.parse(JSON.stringify(EMPTY)); DB.lobbies=[]; DB.lobby_members=[]; DB.lobby_queue=[]; seq = 0; persist() }};
 
   const res = (data, error) => ({data: data === undefined ? null : data, error: error || null});
 
@@ -132,6 +132,47 @@
       DB.match_players.filter(y=>y.match_id===x.id).forEach(y=>y.is_host=y.player_id===to) }) }
   function lobShut(lob){ lob.state='closed'; lob.code=null; lob.claim_by=null;
     DB.matches.filter(x=>x.lobby_id===lob.id&&x.state==='lobby').forEach(x=>{ x.state='cancelled'; x.join_code=null }) }
+  // Herausfordern (v3.59): vereinfachte Kopie von lobby_lineup/lobby_q_apply/lobby_spawn
+  const qFull = e => !!e.p1 && (e.need===1 || !!e.p2);
+  const qList = l => DB.lobby_queue.filter(e=>e.lobby_id===l).sort((u,v)=>u.ord-v.ord);
+  const fin = x => ['finished','confirmed','disputed'].includes(x.state);
+  function qLineup(m){
+    const lob=DB.lobbies.find(l=>l.id===m.lobby_id); if(!lob||m.state!=='lobby') return false;
+    const need=m.mode==='single'?1:2, pres=p=>lobPresent(lob.id,p);
+    const qe=qList(lob.id).filter(e=>e.need===need&&qFull(e)&&e.skip_match!==m.id&&pres(e.p1)&&(need===1||pres(e.p2)));
+    if(!qe.length){ lob.q_entry=null; lob.q_since=null; return false }
+    const ps=e=>[e.p1,e.p2].filter(Boolean), ch=ps(qe[0]);
+    let ids=[], tms=[];
+    if(lob.q_yield===m.id && qe[1]){ ids=ch.concat(ps(qe[1])); tms=ch.map(()=>1).concat(ps(qe[1]).map(()=>2)) }
+    else {
+      const games=DB.matches.filter(x=>x.lobby_id===lob.id&&fin(x)&&x.id!==m.id).sort((u,v)=>String(u.finished_at||u.created_at)<String(v.finished_at||v.created_at)?-1:1);
+      const pv=games[games.length-1]; let side=1, stay=[];
+      if(pv){ const ss=DB.match_sets.filter(x=>x.match_id===pv.id), w1=ss.filter(x=>x.winner_team===1).length, w2=ss.filter(x=>x.winner_team===2).length;
+        const pw=w1>w2?1:w2>w1?2:null;
+        if(pw){ stay=DB.match_players.filter(x=>x.match_id===pv.id&&x.team===pw&&pres(x.player_id)&&!ch.includes(x.player_id)).map(x=>x.player_id); side=pw } }
+      if(stay.length!==need){ side=1; const qd=new Set(qList(lob.id).flatMap(ps));
+        stay=DB.lobby_members.filter(x=>x.lobby_id===lob.id&&!x.left_at&&!x.banned&&!ch.includes(x.player_id)&&!qd.has(x.player_id)).map(x=>x.player_id).slice(0,need) }
+      ids=stay.concat(ch); tms=stay.map(()=>side).concat(ch.map(()=>side===1?2:1));
+    }
+    DB.match_players=DB.match_players.filter(x=>x.match_id!==m.id);
+    [1,2].forEach(t=>ids.filter((_,i)=>tms[i]===t).forEach((pid,k)=>DB.match_players.push({match_id:m.id,player_id:pid,team:t,
+      position:(m.mode==='double'&&m.detail==='full')?(k===0?'off':'def'):null,is_host:pid===m.host_id})));
+    if(lob.q_entry!==qe[0].id){ lob.q_entry=qe[0].id; lob.q_since=Date.now() }
+    return true;
+  }
+  function qApply(lob){
+    DB.lobby_queue.filter(e=>e.lobby_id===lob.id).forEach(e=>{ if(e.p1&&!lobPresent(lob.id,e.p1)) e.p1=null; if(e.p2&&!lobPresent(lob.id,e.p2)) e.p2=null; if(!e.p1&&e.p2){ e.p1=e.p2; e.p2=null } });
+    DB.lobby_queue=DB.lobby_queue.filter(e=>e.p1);
+    const cur=DB.matches.filter(x=>x.lobby_id===lob.id&&['lobby','running'].includes(x.state)).pop();
+    if(cur){ if(cur.state==='lobby') qLineup(cur); return }
+    const last=DB.matches.filter(x=>x.lobby_id===lob.id).pop();
+    if(last && lob.state==='open' && (fin(last)||last.state==='cancelled') && qList(lob.id).some(qFull)
+       && !DB.matches.some(x=>x.prev_match_id===last.id&&x.state!=='cancelled')){
+      const m=Object.assign({}, last, {id:uid(), state:'lobby', join_code:null, host_id:lob.host_id, created_at:new Date().toISOString(), finished_at:null, started_at:null, rev:1, rated:false,
+        end_req:null,end_req_by:null,end_req_at:null, prev_match_id:last.id, played_ms:0, run_since:null, _clk:false});
+      DB.matches.push(m); qLineup(m);
+    }
+  }
   function lobSettle(lob){ if(!lob.claim_by) return;
     if(!lobPresent(lob.id, lob.claim_by)){ lob.claim_by=null; persist(); return }
     if(Date.now() - lob.claim_at > 60000){ lobTransfer(lob, lob.claim_by); persist() } }
@@ -628,8 +669,13 @@
       DB.matches.filter(x=>x.lobby_id===lob.id && ['lobby','running'].includes(x.state)).forEach(x=>
         DB.match_players.filter(y=>y.match_id===x.id).forEach(y=>{ if(!DB.lobby_members.some(z=>z.lobby_id===lob.id&&z.player_id===y.player_id)) lobJoin(lob.id,y.player_id) }));
       lobSettle(lob);
-      const cur = lobCurrent(lob.id);
-      return res({id:lob.id, host:lob.host_id, rot:lob.rot||'same', balance:lob.balance!==false, host_plays:lob.host_plays!==false, group:lob.group_id||null, table:lob.table_id||null, table_name:lob.table_id?(((DB.kicker_tables||[]).find(t=>t.id===lob.table_id)||{}).name||null):null, group_name:lob.group_id?((DB.groups.find(g=>g.id===lob.group_id)||{}).name||null):null,
+      if(lob.state==='open' && !DB.matches.some(x=>x.lobby_id===lob.id&&['lobby','running'].includes(x.state)) && qList(lob.id).some(qFull)){ qApply(lob); persist() }
+      const cur = lobCurrent(lob.id), qc = DB.matches.filter(x=>x.lobby_id===lob.id&&x.state==='lobby').pop();
+      const pl = id => { const p=DB.players.find(y=>y.id===id)||{}; return {id, nickname:p.nickname, kind:p.kind} };
+      return res({id:lob.id, host:lob.host_id,
+        queue: qList(lob.id).map(e=>({id:e.id, need:e.need, skips:e.skips||0, out:!!e.skip_match, players:[e.p1,e.p2].filter(Boolean).map(pl)})),
+        q_entry: lob.q_entry||null, q_left: lob.q_entry ? Math.max(0, Math.round(180-(Date.now()-lob.q_since)/1000)) : null,
+        q_yield: !!(lob.q_yield && qc && lob.q_yield===qc.id), rot:lob.rot||'same', balance:lob.balance!==false, host_plays:lob.host_plays!==false, group:lob.group_id||null, table:lob.table_id||null, table_name:lob.table_id?(((DB.kicker_tables||[]).find(t=>t.id===lob.table_id)||{}).name||null):null, group_name:lob.group_id?((DB.groups.find(g=>g.id===lob.group_id)||{}).name||null):null,
         claim: lob.claim_by ? {by:lob.claim_by, nickname:(DB.players.find(p=>p.id===lob.claim_by)||{}).nickname, left:Math.max(0,Math.round(60-(Date.now()-lob.claim_at)/1000))} : null, open:lob.state==='open', code:lob.state==='open'?lob.code:null, current:cur?cur.id:null,
         members: DB.lobby_members.filter(x=>x.lobby_id===lob.id&&!x.banned).map(x=>{ const p=DB.players.find(y=>y.id===x.player_id)||{};
           return {player_id:x.player_id, nickname:p.nickname, kind:p.kind, present:!x.left_at} }),
@@ -770,11 +816,53 @@
       DB.match_players=DB.match_players.filter(p=>!(p.match_id===m.id&&p.player_id===me.id));
       persist(); return res(null);
     },
+    queue_join: a => {
+      const me=DB.players.find(p=>p.user_id===UID()), lob=DB.lobbies.find(l=>l.id===a.p_lobby);
+      if(!lob||!me||!lobPresent(lob.id,me.id)) return res(null,{message:'Lobby nicht gefunden',code:'P0001'});
+      const who=a.p_player||me.id;
+      if(who!==me.id){ if(lob.host_id!==me.id) return res(null,{message:'Das entscheidet der Host',code:'42501'}); lobJoin(lob.id,who) }
+      const cur=DB.matches.filter(x=>x.lobby_id===lob.id&&['lobby','running'].includes(x.state)).pop();
+      if(cur&&cur.state==='running'&&DB.match_players.some(x=>x.match_id===cur.id&&x.player_id===who)) return res(null,{message:'Du spielst gerade – fordern können nur die auf der Bank',code:'P0001'});
+      if(DB.lobby_queue.some(e=>e.lobby_id===lob.id&&(e.p1===who||e.p2===who))) return res(null,{message:'Steht schon in der Schlange',code:'P0001'});
+      if(cur&&cur.state==='lobby'&&lob.q_entry&&DB.match_players.some(x=>x.match_id===cur.id&&x.player_id===who)) return res(null,{message:'Steht schon im nächsten Spiel',code:'P0001'});
+      let e;
+      if(!a.p_entry){ const md=(cur||lobCurrent(lob.id)||{}).mode; e={id:uid(), lobby_id:lob.id, ord:Math.max(0,...qList(lob.id).map(x=>x.ord))+1, need:md==='single'?1:2, p1:who, p2:null, skips:0, skip_match:null}; DB.lobby_queue.push(e) }
+      else { e=DB.lobby_queue.find(x=>x.id===a.p_entry&&x.lobby_id===lob.id); if(!e) return res(null,{message:'Das Team gibt es nicht mehr',code:'P0001'});
+        if(qFull(e)) return res(null,{message:'Kein Platz frei',code:'P0001'}); e.p2=who }
+      qApply(lob); persist(); return res(e.id);
+    },
+    queue_leave: a => {
+      const me=DB.players.find(p=>p.user_id===UID()), lob=DB.lobbies.find(l=>l.id===a.p_lobby), who=a.p_player||(me&&me.id);
+      if(!lob||!me) return res(null,{message:'Lobby nicht gefunden',code:'P0001'});
+      if(who!==me.id&&lob.host_id!==me.id) return res(null,{message:'Das entscheidet der Host',code:'42501'});
+      DB.lobby_queue.forEach(e=>{ if(e.lobby_id===lob.id){ if(e.p1===who) e.p1=null; if(e.p2===who) e.p2=null } });
+      qApply(lob); persist(); return res(null);
+    },
+    queue_skip: a => {
+      const lob=DB.lobbies.find(l=>l.id===a.p_lobby), cur=lob&&DB.matches.filter(x=>x.lobby_id===lob.id&&x.state==='lobby').pop();
+      const e=lob&&DB.lobby_queue.find(x=>x.id===lob.q_entry);
+      if(!cur||!e) return res(null,{message:'Gerade wartet niemand auf ein Herausforderer-Team',code:'P0001'});
+      const w=180-Math.floor((Date.now()-lob.q_since)/1000); if(w>0) return res(null,{message:'Noch '+w+' s warten – dann darf übersprungen werden',code:'P0001'});
+      const q=qList(lob.id);
+      if(e.skips>=1){ e.skips=0; e.skip_match=cur.id; e.ord=Math.max(...q.map(x=>x.ord))+1 }
+      else { const nx=q.find(x=>x.ord>e.ord&&qFull(x)); e.skips=1; e.skip_match=cur.id;
+        if(nx){ const nx2=q.find(x=>x.ord>nx.ord); e.ord=nx2?(nx.ord+nx2.ord)/2:nx.ord+1 } }
+      qLineup(cur); persist(); return res(null);
+    },
+    queue_yield: a => {
+      const me=DB.players.find(p=>p.user_id===UID()), lob=DB.lobbies.find(l=>l.id===a.p_lobby), cur=lob&&DB.matches.filter(x=>x.lobby_id===lob.id&&x.state==='lobby').pop();
+      const e=lob&&DB.lobby_queue.find(x=>x.id===lob.q_entry);
+      if(!cur||!e) return res(null,{message:'Gerade gibt es keine Herausforderung',code:'P0001'});
+      if(!DB.match_players.some(x=>x.match_id===cur.id&&x.player_id===me.id)||e.p1===me.id||e.p2===me.id) return res(null,{message:'Platz machen kann nur, wer am Tisch bleibt',code:'42501'});
+      if(qList(lob.id).filter(x=>x.need===e.need&&qFull(x)&&x.skip_match!==cur.id).length<2) return res(null,{message:'Platz machen geht, wenn mindestens zwei Teams warten',code:'P0001'});
+      lob.q_yield=cur.id; qLineup(cur); persist(); return res(null);
+    },
     start_match: a => {
       const me = DB.players.find(p=>p.user_id===UID());
       const m = DB.matches.find(x=>x.id===a.p_match);
       if(!m) return res(null,{message:'Spiel nicht gefunden',code:'P0001'});
-      if(m.host_id!==me.id) return res(null,{message:'Nur der Host startet das Spiel',code:'42501'});
+      const sl = m.lobby_id && DB.lobbies.find(l=>l.id===m.lobby_id);
+      if(m.host_id!==me.id && !(sl && sl.q_entry && DB.match_players.some(x=>x.match_id===m.id&&x.player_id===me.id))) return res(null,{message:'Nur der Host startet das Spiel',code:'42501'});
       if(m.state!=='lobby') return res(null,{message:'Das Spiel läuft schon',code:'P0001'});
       const need=m.mode==='single'?1:2;
       const ps=DB.match_players.filter(p=>p.match_id===m.id);
@@ -786,6 +874,8 @@
             return res(null,{message:'Je Team werden Sturm und Abwehr gebraucht',code:'P0001'}) }
       }
       m.state='running'; m.join_code=null; m.started_at=new Date().toISOString();
+      if(sl){ const seat=new Set(ps.map(x=>x.player_id)); DB.lobby_queue=DB.lobby_queue.filter(e=>!(e.lobby_id===sl.id&&(seat.has(e.p1)||seat.has(e.p2))));
+        DB.lobby_queue.forEach(e=>{ if(e.lobby_id===sl.id) e.skip_match=null }); sl.q_entry=null; sl.q_since=null; sl.q_yield=null }
       if(!DB.match_sets.some(s=>s.match_id===m.id))
         DB.match_sets.push({match_id:m.id,set_no:1,score1:0,score2:0,winner_team:null});
       persist(); return res(m);

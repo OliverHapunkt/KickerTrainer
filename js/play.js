@@ -1046,7 +1046,7 @@ async function pLobbyLoad(id){
   L.lobby = null;
   if(m.data.lobby_id){
     const lv = await sb.rpc('lobby_view', {p_lobby:m.data.lobby_id});
-    if(!lv.error && lv.data) L.lobby = lv.data;
+    if(!lv.error && lv.data){ L.lobby = lv.data; qAnnounce(lv.data, L.state === 'running') }
   }
   // Läuft das Spiel und ich zähle nicht: Spielstand live mitlesen
   if(L.state === 'running'){
@@ -1339,6 +1339,8 @@ function renderLobby(){
 
   const lob = L.lobby, lhost = pLobHost();
   h = pCtxBar(lob) + h;
+  const duel = !!(L.state === 'lobby' && lob && lob.open && lob.q_entry && !det);
+  if(duel) h += pDuelCard();
   if(L.state === 'lobby' && lob){
     // Am Tisch kommen die anderen über den Aufkleber; der Code ist dann nur der Ausweichweg (v3.53)
     if(lob.code) h += '<div class="card codecard"><h2>' + (lob.table_name ? 'Mitspieler dazuholen' : 'Lobby-Code') + qrBtn(lob.code) + '</h2>'
@@ -1347,9 +1349,9 @@ function renderLobby(){
         : '<div class="code">' + esc(lob.code) + '</div>'
           + '<p class="hint">Mitspieler tippen auf „Spiel beitreten“ und geben den Code ein – oder scannen ihn (Symbol oben rechts). Gilt den ganzen Abend.</p>')
       + (lhost ? '<button class="link lnew" id="lobNewCode">Neuen Code erzeugen</button>' : '') + '</div>';
-    if(!host) h += pMyTeam()
+    if(!host && !duel) h += pMyTeam()
       ? '<div class="card"><h2>Du bist dabei</h2><p class="lead">Der Host stellt die Teams zusammen und startet.</p></div>'
-      : '<div class="card"><h2>Du sitzt auf der Bank</h2><p class="lead">Der Host setzt dich ins nächste Spiel.</p></div>';
+      : '<div class="card"><h2>Du sitzt auf der Bank</h2><p class="lead">Fordere heraus, dann spielst du gegen den Sieger. Oder der Host setzt dich ein.</p></div>';
   } else if(L.state === 'lobby'){
     if(host && L.code)
       h += '<div class="card codecard"><h2>Code zum Beitreten' + qrBtn(L.code) + '</h2><div class="code">' + esc(L.code) + '</div>'
@@ -1374,6 +1376,8 @@ function renderLobby(){
   } else {
     h += pResultHtml();
   }
+
+  if(L.state !== 'lobby' && lob && !det) h += pQueueCard();
 
   // Mitspieler mit Konto: Wie zähle ich mit? (Host zählt immer)
   if(!host && ['lobby','running'].includes(L.state) && pMyTeam()) h += pDevCard();
@@ -1428,15 +1432,16 @@ function renderLobby(){
       const ps = L.players.filter(p=>p.team===t);
       return ps.filter(p=>p.position==='off').length === 1 && ps.filter(p=>p.position==='def').length === 1;
     });
-    if(host){
+    if(duel){ /* „Los!“ steht oben in der Herausforderung */ }
+    else if(host){
       h += '<button class="big primary" id="lobStart"' + (full && posOk ? '' : ' disabled') + '>Spiel starten</button>';
       if(!full) h += '<p class="hint">Es fehlen noch Mitspieler. Du kannst freie Plätze auch mit Gästen auffüllen.</p>';
       else if(!posOk) h += '<p class="hint">Je Team werden einmal Sturm und einmal Abwehr gebraucht.</p>';
       h += lob ? '' : '<button class="big danger" id="lobCancel">Lobby abbrechen</button>';
-    } else if(pMyTeam()){
+    } else if(pMyTeam() && !duel){
       h += '<button class="big" id="lobLeave">' + (lob ? 'Auf die Bank' : 'Spiel verlassen') + '</button>';
     }
-    if(lob && !det) h += pBenchCard() + pEveningCard();
+    if(lob && !det) h += pQueueCard() + pBenchCard() + pEveningCard();
   } else {
     if(lob && !det) h += pBenchCard() + pEveningCard();
     if(!det && ['finished','confirmed','disputed'].includes(L.state) && (pMyTeam() || L.lobby) && !(L.lobby && !L.lobby.open)){
@@ -1518,6 +1523,7 @@ function renderLobby(){
   on('lobReqNo', ()=>pEndAnswer(L.id, false));
   on('lobReqBack', ()=>pEndAnswer(L.id, false));
   document.querySelectorAll('#lobDev [data-dev]').forEach(b=>b.onclick = ()=>pSetDevice(b.dataset.dev || null));
+  qWire();
 }
 async function pEditRulesLobby(){
   if(!L) return;
@@ -1629,7 +1635,7 @@ $('#lobBody').addEventListener('click', async e=>{
 
 /* Gast für einen freien Platz wählen – wie beim direkten Spiel, aber ohne feste Plätze */
 async function pLobbyPickGuest(){
-  const drin = L.players.map(p=>p.player_id);
+  const drin = L.players.map(p=>p.player_id).concat(qOf(L.lobby).flatMap(e=>e.players.map(p=>p.id)));
   const list = PL.guests.filter(g=>!drin.includes(g.id));
   if(!list.length) return await pAddGuest();   // noch keine Gäste: gleich anlegen, ohne Zwischenschritt
   const rows = list.length
@@ -1655,8 +1661,8 @@ async function pStartMatch(){
     const {sb} = await pSb();
     const {error} = await sb.rpc('start_match', {p_match:L.id});
     if(error) throw error;
-    const id = L.id; L = null; pLobbyStop();
-    await pOpen(id);
+    const id = L.id, host = pIsHost(); L = null; pLobbyStop();
+    await (host ? pOpen(id) : pOpenLobby(id));
   }catch(e){ toast(errText(e, 'Start nicht möglich')); if(b) b.disabled = false }
   finally{ pBusy = false }
 }
@@ -2126,6 +2132,7 @@ function pHostPoll(d){
         sb.from('matches').select('state,end_req,end_req_by,end_req_at,played_ms,run_since').eq('id', id).maybeSingle(),
         P.lobby ? sb.rpc('lobby_view', {p_lobby:P.lobby}) : Promise.resolve({data:null})]);
       if(P && P.id === id && lv.data && lv.data.host && PL.me && lv.data.host !== PL.me.id){ pHostLobbyCheck(lv.data); return }
+      if(P && P.id === id && lv.data) qAnnounce(lv.data, true);
       if(P && P.id === id && !mm.error && (!mm.data || mm.data.state === 'cancelled')){
         toast(mm.data ? 'Das Spiel wurde abgebrochen' : 'Das Spiel wurde gelöscht'); return pClose();
       }
@@ -2462,4 +2469,127 @@ async function pLobSettings(){
   if(v === 'rules') return pEditRulesLobby();
   if(v === 'rot') return pLobRot();
   if(v === 'grp') return pLobGroup();
+}
+
+/* ---------- Herausfordern: Schlange in der Lobby (v3.59) ----------
+   Wer auf der Bank sitzt, fordert heraus und spielt gegen den Sieger. Die Datenbank setzt das nächste
+   Spiel selbst (lobby_lineup), jeder im Spiel darf „Los!“ drücken, nach 3 Minuten darf jeder überspringen. */
+function qOf(lob){ return lob && lob.open ? (lob.queue || []) : [] }
+function qNames(e){ return e.players.map(p=>p.nickname).join(' + ') }
+function qFull(e){ return e.players.length >= e.need }
+function qMineIdx(lob){ return PL.me ? qOf(lob).findIndex(e=>e.players.some(p=>p.id === PL.me.id)) : -1 }
+function qCanChallenge(lob){
+  if(!lob || !lob.open || !PL.me) return false;
+  const here = lob.members.some(m=>m.player_id === PL.me.id && m.present);
+  const playing = L.state === 'running' && !!pMyTeam();
+  const seated = L.state === 'lobby' && !!lob.q_entry && !!pMyTeam();
+  return here && !playing && !seated && qMineIdx(lob) < 0;
+}
+function pQueueCard(){
+  const lob = L.lobby; if(!lob || !lob.open) return '';
+  const q = qOf(lob), lh = pLobHost(), can = qCanChallenge(lob), mi = qMineIdx(lob);
+  if(!q.length && !can && !lh) return '';
+  if(!q.length && L.state === 'lobby' && !lob.games.length) return '';
+  let h = '<div class="card hfcard"><h2>⚔ Als Nächstes' + tipBtn('queue') + '</h2>';
+  if(!q.length) h += '<p class="hint" style="margin-top:0">Noch fordert niemand heraus. Wer herausfordert, spielt gegen den Sieger.</p>';
+  const row = (e, i) => {
+    let r = '<div class="hfrow' + (e.id === lob.q_entry ? ' on' : '') + (e.out ? ' out' : '') + '"><span class="hfn">' + (i + 1) + '</span><span class="hfps">';
+    r += e.players.map(p=>'<span class="hfp' + (PL.me && p.id === PL.me.id ? ' me' : '') + '">' + esc(p.nickname)
+      + (p.kind === 'guest' ? ' <small>Gast</small>' : '')
+      + (lh && !(PL.me && p.id === PL.me.id) ? '<button class="hfx" data-qout="' + p.id + '" aria-label="' + esc(p.nickname) + ' aus der Schlange nehmen">✕</button>' : '') + '</span>').join('<i>+</i>');
+    if(!qFull(e)){
+      r += '<i>+</i>' + (can ? '<button class="hffree" data-qjoin="' + e.id + '">＋ Platz frei</button>'
+                           : '<span class="hffree ro">frei</span>')
+        + (lh ? '<button class="hffree g" data-qguest="' + e.id + '">＋ Gast</button>' : '');
+    }
+    r += '</span><small class="hfst">' + (e.id === lob.q_entry ? 'ist dran' : e.out ? 'nicht da' : !qFull(e) ? 'wartet auf Partner' : '') + '</small></div>';
+    return r;
+  };
+  q.slice(0, 2).forEach((e, i)=>{ h += row(e, i) });
+  if(q.length > 2) h += '<details class="hfmore"' + (mi >= 2 ? ' open' : '') + '><summary>+' + (q.length - 2) + ' weitere' + (q.length - 2 === 1 ? 's' : '') + '</summary>'
+    + q.slice(2).map((e, i)=>row(e, i + 2)).join('') + '</details>';
+  if(mi >= 0) h += '<div class="hfmine"><span>Du bist <b>' + (mi + 1) + '.</b> in der Schlange</span><button class="link" id="qLeave">Verlassen</button></div>';
+  else if(can) h += '<button class="big primary hfgo" id="qGo">⚔ Herausfordern</button>';
+  if(lh) h += '<button class="link hfguest" id="qGuestTeam">Gast fordert heraus</button>';
+  return h + '</div>';
+}
+let QCD = {until:0, t:0}, DUELSEEN = '';
+function pDuelCard(){
+  const lob = L.lobby, e = qOf(lob).find(x=>x.id === lob.q_entry);
+  if(!e) return '';
+  const ids = e.players.map(p=>p.id);
+  const ct = (L.players.find(p=>ids.includes(p.player_id)) || {}).team || 2, st = ct === 1 ? 2 : 1;
+  const nm = t => L.players.filter(p=>p.team === t).map(p=>esc(p.nickname)).join(' + ') || '…';
+  const key = lob.q_entry + (lob.q_yield ? '+y' : ''), fresh = DUELSEEN !== key; DUELSEEN = key;
+  const left = Math.max(0, lob.q_left || 0); QCD.until = Date.now() + left * 1000;
+  const need = L.mode === 'single' ? 1 : 2, pos = L.detail === 'full' && L.mode === 'double';
+  const full = [1,2].every(t=>L.players.filter(p=>p.team === t).length === need);
+  const posOk = !pos || [1,2].every(t=>{ const ps = L.players.filter(p=>p.team === t);
+    return ps.filter(p=>p.position === 'off').length === 1 && ps.filter(p=>p.position === 'def').length === 1 });
+  const mine = pMyTeam(), others = qOf(lob).filter(x=>!x.out && qFull(x) && x.need === e.need).length;
+  let h = '<div class="card hfduel' + (fresh ? ' hfanim' : '') + '"><div class="hflabel">⚔ Herausforderung</div>'
+    + '<div class="hfvs"><div class="hft hfl"><small>' + (lob.q_yield ? 'Herausforderer' : 'Am Tisch') + '</small><b>' + nm(st) + '</b></div>'
+    + '<i>VS</i><div class="hft hfr"><small>Herausforderer</small><b>' + nm(ct) + '</b></div></div>'
+    + '<p class="hfcd">' + (left > 0 ? 'Antreten in <b data-qcd>' + pMMSS(left * 1000) + '</b>' : 'Die 3 Minuten sind um.') + '</p>';
+  if(mine || pIsHost()) h += '<button class="big primary" id="qStart"' + (full && posOk ? '' : ' disabled') + '>Los!</button>'
+    + (!full ? '<p class="hint">Es fehlen noch Spieler.</p>' : !posOk ? '<p class="hint">Je Team werden einmal Sturm und einmal Abwehr gebraucht.</p>' : '');
+  else h += '<p class="hint center">Los geht es, sobald jemand am Tisch „Los!“ drückt.</p>';
+  if(left <= 0) h += '<button class="big" id="qSkip">Nicht da – nächstes Team</button>';
+  if(mine === st && !lob.q_yield && others >= 2) h += '<button class="link hfyield" id="qYield">Platz machen – die nächsten zwei spielen</button>';
+  return h + '</div>';
+}
+function qTick(){
+  clearInterval(QCD.t); QCD.t = 0;
+  if(!document.querySelector('[data-qcd]')) return;
+  QCD.t = setInterval(()=>{
+    const el = document.querySelector('[data-qcd]');
+    if(!el){ clearInterval(QCD.t); QCD.t = 0; return }
+    const ms = QCD.until - Date.now();
+    if(ms <= 0){ clearInterval(QCD.t); QCD.t = 0; pLobbyPoll(0); return }
+    el.textContent = pMMSS(ms);
+  }, 1000);
+}
+async function qCall(fn, args, msg){
+  try{
+    const {sb} = await pSb();
+    const {error} = await sb.rpc(fn, args);
+    if(error) throw error;
+    pLobbyPoll(0);
+  }catch(e){ toast(errText(e, msg)) }
+}
+function qWire(){
+  const lob = L && L.lobby; if(!lob) return;
+  const on = (id, fn)=>{ const e = $('#' + id); if(e) e.onclick = fn };
+  on('qGo', ()=>qCall('queue_join', {p_lobby:lob.id}, 'Herausfordern ging nicht'));
+  on('qLeave', ()=>qCall('queue_leave', {p_lobby:lob.id}, 'Ging nicht'));
+  on('qStart', pStartMatch);
+  on('qSkip', ()=>qCall('queue_skip', {p_lobby:lob.id}, 'Überspringen ging nicht'));
+  on('qYield', async ()=>{
+    if(!await ask('Ihr geht auf die Bank, die nächsten zwei Teams spielen gegeneinander. Ihr könnt danach wieder herausfordern.',
+      {title:'Platz machen?', ok:'Platz machen', cancel:'Zurück'})) return;
+    qCall('queue_yield', {p_lobby:lob.id}, 'Platz machen ging nicht');
+  });
+  on('qGuestTeam', async ()=>{ const g = await pLobbyPickGuest(); if(g) qCall('queue_join', {p_lobby:lob.id, p_entry:null, p_player:g.id}, 'Gast konnte nicht herausfordern') });
+  document.querySelectorAll('#lobBody [data-qjoin]').forEach(b=>b.onclick = ()=>qCall('queue_join', {p_lobby:lob.id, p_entry:b.dataset.qjoin}, 'Platz ist schon weg'));
+  document.querySelectorAll('#lobBody [data-qguest]').forEach(b=>b.onclick = async ()=>{
+    const g = await pLobbyPickGuest(); if(g) qCall('queue_join', {p_lobby:lob.id, p_entry:b.dataset.qguest, p_player:g.id}, 'Gast konnte nicht dazu') });
+  document.querySelectorAll('#lobBody [data-qout]').forEach(b=>b.onclick = ()=>qCall('queue_leave', {p_lobby:lob.id, p_player:b.dataset.qout}, 'Ging nicht'));
+  qTick();
+}
+/* Einblendung „⚔ … fordern heraus“, sobald ein Team vollständig ist – am Zählbildschirm und in der Lobby */
+const QANN = {lob:'', seen:null};
+function qAnnounce(lob, show){
+  if(!lob || !lob.queue) return;
+  const full = lob.queue.filter(qFull);
+  if(QANN.lob !== lob.id || !QANN.seen){ QANN.lob = lob.id; QANN.seen = new Set(full.map(e=>e.id)); return }
+  const nw = full.filter(e=>!QANN.seen.has(e.id));
+  full.forEach(e=>QANN.seen.add(e.id));
+  if(nw.length && show) qBanner(nw.map(qNames).join(' · '));
+}
+function qBanner(txt){
+  let b = $('#qBanner');
+  if(!b){ b = document.createElement('div'); b.id = 'qBanner'; b.setAttribute('role', 'status'); document.body.appendChild(b) }
+  b.innerHTML = '<span class="qsw">⚔</span><b>' + esc(txt) + '</b><small>fordern heraus</small>';
+  b.classList.remove('on'); void b.offsetWidth; b.classList.add('on');
+  clearTimeout(b._t); b._t = setTimeout(()=>b.classList.remove('on'), 2800);
 }

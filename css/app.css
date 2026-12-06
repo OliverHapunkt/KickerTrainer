@@ -887,3 +887,49 @@ button.big small{display:block;font-size:13px;font-weight:400;opacity:.75;margin
 a.big.hlink{display:flex;box-sizing:border-box;flex-direction:column;align-items:center;justify-content:center;text-decoration:none;text-align:center}
 .dlg a.big.hlink{margin:12px 0 4px}
 a.big.hlink:not(.primary){color:inherit}
+/* Herausfordern (v3.59) */
+.hfcard h2{display:flex;align-items:center;gap:6px}
+.hfrow{display:flex;align-items:center;gap:10px;padding:9px 10px;margin:6px 0;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.hfrow.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.hfrow.out{opacity:.55}
+.hfrow .hfn{flex:none;width:24px;height:24px;border-radius:12px;background:var(--line);display:grid;place-items:center;font-size:13px;font-weight:700}
+.hfrow.on .hfn{background:var(--acc);color:#111}
+.hfps{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:16px;min-width:0}
+.hfps>i{color:var(--mute);font-style:normal}
+.hfp{display:inline-flex;align-items:center;gap:4px}.hfp.me{color:var(--acc);font-weight:600}
+.hfp small{color:var(--mute);font-size:12px}
+.hfx{border:0;background:none;color:var(--mute);padding:2px 6px;font-size:14px;min-height:30px}
+.hffree{border:1px dashed var(--acc);background:transparent;color:var(--acc);border-radius:15px;padding:4px 12px;min-height:34px;font-size:14px;font-weight:600}
+.hffree.g{border-color:var(--line);color:var(--mute);font-weight:400}
+.hffree.ro{border-color:var(--line);color:var(--mute);display:inline-flex;align-items:center}
+.hfst{flex:none;color:var(--mute);font-size:12px;text-align:right;max-width:90px}
+.hfrow.on .hfst{color:var(--acc);font-weight:600}
+.hfmore summary{color:var(--mute);font-size:14px;padding:6px 2px;cursor:pointer}
+.hfmine{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:15px}
+.hfmine b{color:var(--acc)}
+.hfgo{margin-top:10px}
+.hfguest{display:block;margin:10px auto 0;font-size:14px}
+.hfduel{position:relative;overflow:hidden;border-color:var(--acc);background:radial-gradient(circle at 50% 30%,rgba(255,176,32,.16),transparent 65%),var(--panel)}
+.hfduel .hflabel{text-align:center;color:var(--acc);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:13px}
+.hfvs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin:14px 0 6px}
+.hfvs .hft{text-align:center;min-width:0}
+.hfvs .hft small{display:block;color:var(--mute);font-size:12px;margin-bottom:4px}
+.hfvs .hft b{display:block;font-size:20px;line-height:1.25;overflow-wrap:anywhere}
+.hfvs>i{font-style:normal;font-weight:900;font-size:30px;color:var(--acc);text-shadow:0 0 18px rgba(255,176,32,.55)}
+.hfcd{text-align:center;color:var(--mute);margin:6px 0 12px}.hfcd b{color:var(--text);font-variant-numeric:tabular-nums;font-size:18px}
+.hfyield{display:block;margin:12px auto 0;font-size:14px}
+.hfduel.hfanim .hfl{animation:dIn .55s cubic-bezier(.2,.9,.3,1.2) both;--dx:-110%}
+.hfduel.hfanim .hfr{animation:dIn .55s cubic-bezier(.2,.9,.3,1.2) .08s both;--dx:110%}
+.hfduel.hfanim .hfvs>i{animation:dVs .5s .45s cubic-bezier(.2,.9,.3,1.4) both}
+.hfduel.hfanim::after{content:'';position:absolute;inset:0;background:radial-gradient(circle,rgba(255,176,32,.5),transparent 60%);animation:dFlash .7s .45s ease-out both;pointer-events:none}
+@keyframes dIn{from{transform:translateX(var(--dx));opacity:0}to{transform:none;opacity:1}}
+@keyframes dVs{0%{transform:scale(3);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes dFlash{0%{opacity:0;transform:scale(.4)}30%{opacity:1}100%{opacity:0;transform:scale(1.6)}}
+#qBanner{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translate(-50%,-160%);z-index:9000;display:flex;align-items:center;gap:10px;
+  padding:10px 18px;border-radius:999px;background:#1d1608;border:1px solid var(--acc);box-shadow:0 8px 30px rgba(0,0,0,.5);color:var(--text);font-size:16px;max-width:92vw;pointer-events:none;transition:transform .35s cubic-bezier(.2,.9,.3,1.2)}
+#qBanner.on{transform:translate(-50%,0)}
+#qBanner .qsw{font-size:22px;animation:qSw .6s ease-in-out 2}
+#qBanner b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#qBanner small{color:var(--acc);font-size:13px;white-space:nowrap}
+@keyframes qSw{0%,100%{transform:rotate(0)}30%{transform:rotate(-25deg)}60%{transform:rotate(20deg)}}
+@media (prefers-reduced-motion:reduce){.hfduel.hfanim .hfl,.hfduel.hfanim .hfr,.hfduel.hfanim .hfvs>i,.hfduel.hfanim::after,#qBanner .qsw{animation:none}}
