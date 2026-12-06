@@ -12,7 +12,7 @@ function renderTest(){
   const b=micBlocker();if(b&&!mic.on){$('#micVerdict').textContent=b;$('#micVerdict').style.color='var(--miss)'}
   calRender();
 }
-$('#btnTestBack').onclick=()=>{cal.cancel();testSR.active=false;rec.onText=null;recStop();show('settings')};
+$('#btnTestBack').onclick=()=>{cal.cancel();testSR.active=false;rec.onText=null;recStop();if(typeof testFrom!=='undefined'&&testFrom==='home'){renderHome();show('home')}else show('settings')};
 function renderDataHint(){const a=typeof bkAge==='function'?bkAge():null;$('#dataHint').textContent=(a==null?'Noch keine Sicherung als Datei. ':a===0?'Zuletzt heute gesichert. ':'Zuletzt vor '+a+(a===1?' Tag':' Tagen')+' gesichert. ')+(CL&&CL.user?'Deine Daten werden mit deinem Konto abgeglichen. Die Sicherung als Datei ist zusätzlich möglich.':'Daten liegen nur auf diesem Gerät. iPad ↔ iPhone: exportieren (z. B. AirDrop) und drüben importieren – Duplikate werden erkannt.')+' Tipp: App „Zum Home-Bildschirm“ hinzufügen, sonst kann Safari Daten nach 7 Tagen ohne Besuch löschen.'}
 $('#tsNum').onclick=()=>{ensureAudio();speak('Drei','de-DE',true)};
 $('#tsWall').onclick=()=>{ensureAudio();speak('wall','en-US',true)};

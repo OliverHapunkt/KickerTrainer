@@ -41,7 +41,7 @@ function isDone(){return R.cfg.amt==='count'?R.reps>=R.cfg.count:Date.now()-R.t0
 async function startSession(cfg,plan,opt){
   const rk=DISC[cfg.d].react;
   if(rk==='sig'&&!S.mic){ // Signal misst die Reaktionszeit, ohne Schusserkennung sinnlos
-    if(await ask('„Reaktion · Signal“ misst deine Reaktionszeit und braucht dafür die Schusserkennung. Jetzt einrichten?',{title:'Schusserkennung nötig',ok:'Einrichten'})){ensureAudio();renderTest();show('test')}
+    if(await ask('„Reaktion · Signal“ misst deine Reaktionszeit und braucht dafür die Schusserkennung. Jetzt einrichten?',{title:'Schusserkennung nötig',ok:'Einrichten'})){openTest()}
     return;
   }
   if(rk&&!(opt&&opt.help)&&!((S.rxHelp||{})[rk])){ // Hilfe vor dem Start, abschaltbar
@@ -65,7 +65,7 @@ async function startSession(cfg,plan,opt){
   R.lp0=(DISC[cfg.d].kind==='combo'||DISC[cfg.d].react)?null:lpState(cfg.d,cfg.tech).cur; // Lernpfad-Stufe vor der Session
   R.gam0=gamSnapshot(); // Stand vor der Session (XP, Challenges) für die Auswertung
   D.sessions.push({id:R.id,start:Date.now(),d:cfg.d,cfg:clone(cfg)});save(LS_DATA,D);
-  show('train');renderTrain();wake(true);
+  show('train');renderTrain();wake(true);tVoiceRender();
   $('#mLive').classList.toggle('hidden',!S.mic);
   if(micP&&!await micP)toast('Schusserkennung unvollständig – siehe Anzeige');
   if(d.react==='gap'&&!S.mic)toast('Ohne Schusserkennung: kein Timing, nur Treffer/Daneben');
@@ -157,7 +157,7 @@ function renderTrain(){
   const live=R.phase==='aim'||R.phase==='call',m=inputMode(),k=curKind();
   $('#readyBtn').classList.toggle('hidden',R.phase!=='ready');
   const showSeg=R.phase!=='ready'&&(m==='seg'||(k==='shot'&&(R.target>0||R.cfg.tS.some(x=>x>0))));
-  segs.classList.toggle('hidden',!showSeg);segs.classList.toggle('ro',m!=='seg');
+  segs.classList.toggle('hidden',!showSeg);$('#segRow').classList.toggle('hidden',!showSeg);segs.classList.toggle('ro',m!=='seg');
   const showP=k==='pass'&&R.phase!=='ready';
   $('#pviz').classList.toggle('hidden',!showP);if(showP)renderPassViz(live);
   $('#area').classList.toggle('split',(showSeg&&m==='simple')||showP);
@@ -331,6 +331,9 @@ function showSummary(){
   const a=R.entries,gs=groups(a);let html='',det='';
   html+='<div class="sumhead">'+gs.map(g=>{const b=agg(g.arr);return'<div><div class="blockh">'+g.title+'</div><div class="bigpct">'+pct(b.rate)+'</div><p class="center">'+b.h+' von '+b.n+'</p></div>'}).join('')+'</div>';
   html+=prSummary();
+  // Erkennung ungenau? Viele Auto-Treffer korrigiert → auf Kalibrierung hinweisen
+  const au=a.filter(e=>e.auto),fx=au.filter(e=>e.fix).length;
+  if(au.length>=8&&fx/au.length>.3)html+='<div class="card calsum"><b>Erkennung ungenau</b><p class="hint" style="margin:4px 0 8px">'+fx+' von '+au.length+' Auto-Treffern hast du korrigiert. '+(S.cal?'Neu kalibrieren':'Kalibrieren')+' (etwa 1 Minute) macht die Schusserkennung deutlich genauer – besonders an einem anderen Tisch oder in einem anderen Raum.</p><button class="big" id="sumCal">Jetzt kalibrieren</button></div>';
   const ch=chainRate(a);if(ch)html+=kv('Kette Pass → Tor',ch.h+' / '+ch.n+' ('+pct(ch.h/ch.n)+')');
   html+=stdSummary();
   html+=lpSummary();
@@ -354,7 +357,14 @@ function showSummary(){
   const cfg=R.cfg,plan=R.plan;
   if(hasNext){$('#sumNext').onclick=()=>startSession(nextCfg,{i:plan.i+1,steps:plan.steps,name:plan.name});if(S.voiceIn)recStart()}
   $('#sumAgain').onclick=()=>startSession(cfg,plan);
+  if($('#sumCal'))$('#sumCal').onclick=()=>{recStop();$('#summary').classList.add('hidden');R=null;renderHome();show('home');openTest()};
   $('#sumHome').onclick=()=>{recStop();$('#summary').classList.add('hidden');R=null;renderHome();show('home')};
   $('#sumStats').onclick=()=>{const id=R.id;recStop();$('#summary').classList.add('hidden');R=null;ST.session=id;ST.open=id;ST.edit=null;ST.disc='all';ST.tech='all';ST.timing='all';show('stats');renderStats()};
   if(S.voiceOut){const all=agg(a),ps=prState();speak((ps.g?(ps.ok?'Geschafft. ':'Nicht geschafft. '):hasNext?'Übung fertig. ':'Fertig. ')+all.h+' von '+all.n)}
 }
+
+/* Ansage (die App spricht Ziele an) während der Übung ein/aus. Signaltöne bleiben – der Piep ist bei „Auf Signal“ das Startsignal. */
+const IC_SPK='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/>';
+function tVoiceRender(){const b=$('#tVoice');b.innerHTML=IC_SPK+(S.voiceOut?'<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>':'<path d="m16 9 5 6M21 9l-5 6"/>')+'</svg>';
+  b.setAttribute('aria-label',S.voiceOut?'Ansage ausschalten':'Ansage einschalten');b.classList.toggle('off',!S.voiceOut)}
+$('#tVoice').onclick=e=>{e.stopPropagation();S.voiceOut=!S.voiceOut;saveS();if(!S.voiceOut&&'speechSynthesis' in window)speechSynthesis.cancel();tVoiceRender();toast(S.voiceOut?'Ansage an':'Ansage aus – Signaltöne bleiben')};

@@ -11,9 +11,10 @@
 <title>KickerApp</title>
 <script>
 // Version und Datum: nur hier ändern. Hängt an CSS/JS als ?v=…, damit iOS nach einem Update keine alten Dateien mischt.
-window.KT_VER={v:'3.54.1',d:'2026-12-06'};
-// Kamera-Labor: aus der Live-Version genommen (Code liegt unverändert in js/lab.js). Zum Wiedereinschalten true setzen.
-window.KT_LAB=window.KT_LAB===true;
+window.KT_VER={v:'3.55.0',d:'2026-12-06'};
+// Kamera-Labor: für Nutzer ausgeblendet. Nur für Oliver: einmal mit ?lab=1 öffnen (bleibt auf diesem Gerät), ?lab=0 schaltet es wieder ab.
+// Kein Schutz, nur ein Versteck – der Code liegt öffentlich in js/lab.js.
+window.KT_LAB=window.KT_LAB===true||(function(){try{var q=new URLSearchParams(location.search).get('lab');if(q==='1')localStorage.setItem('kt_lab','1');if(q==='0')localStorage.removeItem('kt_lab');return localStorage.getItem('kt_lab')==='1'}catch(e){return false}})();
 document.write('<link rel="stylesheet" href="css/app.css?v='+KT_VER.v+'">');
 </script>
 </head>
@@ -35,28 +36,39 @@ document.write('<link rel="stylesheet" href="css/app.css?v='+KT_VER.v+'">');
       <div class="sub"><label>Anzahl</label><div id="sAmt"></div></div>
     </div>
     <div id="cfgWrap" class="hidden">
-      <div class="sub"><label>Disziplin</label><div class="chips" id="cDisc"></div></div>
-      <div class="sub"><label id="lTech">Technik</label><div class="chips" id="cTech"></div></div>
-      <div class="sub" id="wTech2"><label>Schuss-Technik</label><div class="chips" id="cTech2"></div></div>
-      <div class="sub" id="wTP"><label>Pass-Ziele <span class="lmulti">mehrere möglich</span></label><div class="chips multi" id="cTP"></div></div>
-      <div class="sub" id="wTS"><label>Schuss-Ziele <span class="lmulti">mehrere möglich</span> <button type="button" class="tipb" data-tip-k="segs" aria-label="Erklärung">ⓘ</button></label><div class="chips multi" id="cTS"></div></div>
-      <div class="sub hidden" id="wReact"><label>Reaktion <button type="button" class="tipb" data-tip-k="react" aria-label="Erklärung">ⓘ</button></label>
+      <div class="stp" data-st="1"><button type="button" class="sth" aria-expanded="false"><span class="num">01</span><span class="stt"><b>Übung</b><small id="sts1"></small></span><span class="ch" aria-hidden="true">›</span></button>
+        <div class="stb"><div class="sub"><label>Disziplin</label><div class="chips" id="cDisc"></div></div><div class="sub"><label id="lTech">Technik</label><div class="chips" id="cTech"></div></div><div class="sub" id="wTech2"><label>Schuss-Technik</label><div class="chips" id="cTech2"></div></div></div></div>
+      <div class="stp" data-st="2"><button type="button" class="sth" aria-expanded="false"><span class="num">02</span><span class="stt"><b>Ziele</b><small id="sts2"></small></span><span class="ch" aria-hidden="true">›</span></button>
+        <div class="stb"><div class="sub" id="wTP"><label>Pass-Ziele <span class="lmulti">mehrere möglich</span></label><div class="chips multi" id="cTP"></div></div><div class="sub" id="wTS"><label>Schuss-Ziele <span class="lmulti">mehrere möglich</span> <button type="button" class="tipb" data-tip-k="segs" aria-label="Erklärung">ⓘ</button></label><div class="chips multi" id="cTS"></div><p class="hint" style="margin-bottom:0">1 = links aus Sicht des Schützen, 5 = rechts.</p></div></div></div>
+      <div class="stp" data-st="3"><button type="button" class="sth" aria-expanded="false"><span class="num">03</span><span class="stt"><b>Ablauf</b><small id="sts3"></small></span><span class="ch" aria-hidden="true">›</span></button>
+        <div class="stb"><div class="sub hidden" id="wReact"><label>Reaktion <button type="button" class="tipb" data-tip-k="react" aria-label="Erklärung">ⓘ</button></label>
         <div class="chips sc" id="cRxm"></div><div class="chips sc" id="cRxa" style="margin-top:8px"></div>
         <label style="margin-top:12px">Schwierigkeit</label><div class="chips sc" id="cDyn"></div>
         <label id="lLvl" style="margin-top:10px">Stufe </label><div id="sLvl"></div><p class="hint" id="hLvl"></p>
-        <p class="hint warn hidden" id="hRx"></p></div>
-      <div class="sep"></div>
-      <div class="sub"><label>Reihenfolge</label><div class="chips sc" id="cOrder"></div>
+        <p class="hint warn hidden" id="hRx"></p></div><div class="sub"><label>Reihenfolge</label><div class="chips sc" id="cOrder"></div>
         <div id="wSer" class="hidden"><div class="sub"><label>Serienlänge</label><div class="chips sc" id="cSer"></div></div><p class="hint" id="hSer"></p></div>
-        <div id="wWeak" class="hidden"><div class="sub"><label>Datenbasis: letzte Sessions dieser Disziplin</label><div class="chips sc" id="cWeakN"></div></div><p class="hint" id="hWeak"></p></div></div>
-      <div class="sub" id="wTiming"><label>Timing <button type="button" class="tipb" data-tip-k="timing" aria-label="Erklärung">ⓘ</button></label><div class="chips sc" id="cTiming"></div><p class="hint" id="hTiming"></p></div>
-      <div class="sub" id="wWindow"><label>Reaktionsfenster nach Signal</label><div id="cWindow"></div></div>
-      <div class="sub" id="wReady"><label>Aufbauzeit / „Bereit“ <button type="button" class="tipb" data-tip-k="setup" aria-label="Erklärung">ⓘ</button></label><div class="chips sc" id="cReady"></div><div class="hidden" id="sReady"></div><p class="hint" id="hReady"></p></div>
-      <div class="sub" id="wScore"><label>Wertung Schuss <button type="button" class="tipb" data-tip-k="scoring" aria-label="Erklärung">ⓘ</button></label><div class="chips sc" id="cScore"></div><p class="hint" id="hScore"></p></div>
-      <div class="sub" id="wPr"><label>Druckmodus</label><div id="cPr"></div><p class="hint" id="hPr"></p></div>
-      <div class="sub"><label>Umfang</label><div class="chips sc" id="cAmtC"></div><div id="cAmt" style="margin-top:10px"></div></div>
-      <button class="big" id="btnPreset">Als eigene Übung speichern</button>
+        <div id="wWeak" class="hidden"><div class="sub"><label>Schwachstellen aus deinen letzten …</label><div class="chips sc" id="cWeakN"></div></div><p class="hint" id="hWeak"></p></div></div><div class="sub" id="wTiming"><label>Timing <button type="button" class="tipb" data-tip-k="timing" aria-label="Erklärung">ⓘ</button></label><div class="chips sc" id="cTiming"></div><p class="hint" id="hTiming"></p></div><div class="sub" id="wWindow"><label>Reaktionsfenster nach Signal</label><div id="cWindow"></div></div><div class="sub" id="wReady"><label>Aufbauzeit / „Bereit“ <button type="button" class="tipb" data-tip-k="setup" aria-label="Erklärung">ⓘ</button></label><div class="chips sc" id="cReady"></div><div class="hidden" id="sReady"></div><p class="hint" id="hReady"></p></div></div></div>
+      <div class="stp" data-st="4"><button type="button" class="sth" aria-expanded="false"><span class="num">04</span><span class="stt"><b>Wertung</b><small id="sts4"></small></span><span class="ch" aria-hidden="true">›</span></button>
+        <div class="stb"><div class="sub" id="wScore"><label>Wertung Schuss <button type="button" class="tipb" data-tip-k="scoring" aria-label="Erklärung">ⓘ</button></label><div class="chips sc" id="cScore"></div><p class="hint" id="hScore"></p></div><label class="row" id="wMissDir"><span>Daneben mit Richtung <button type="button" class="tipb" data-tip-k="missdir" aria-label="Erklärung">ⓘ</button><small>Nur Wertung „Einfach“: teilt „Daneben“ in links / rechts (aus Sicht des Schützen). Bei „Genau“ immer vorhanden</small></span><input type="checkbox" class="sw" id="oMissDir"></label><div class="sub" id="wPr"><label>Druckmodus</label><div id="cPr"></div><p class="hint" id="hPr"></p></div></div></div>
+      <div class="stp" data-st="5"><button type="button" class="sth" aria-expanded="false"><span class="num">05</span><span class="stt"><b>Umfang</b><small id="sts5"></small></span><span class="ch" aria-hidden="true">›</span></button>
+        <div class="stb"><div class="sub"><label>Umfang</label><div class="chips sc" id="cAmtC"></div><div id="cAmt" style="margin-top:10px"></div></div></div></div>
+      <button class="link pill hidden" id="btnPreset">Als eigene Übung speichern</button>
     </div>
+    <div id="allWrap" class="hidden"><div class="alllbl">Für alle Übungen</div>
+      <div class="stp mini" data-st="det"><button type="button" class="sth" aria-expanded="false"><span class="num"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/></svg></span><span class="stt"><b>Schusserkennung</b><small id="stsdet"></small></span><span class="ch" aria-hidden="true">›</span></button>
+        <div class="stb"><p class="hint warn">Experimentell: erkennt nicht jeden Schuss und löst manchmal falsch aus. Du kannst jedes Ergebnis korrigieren.</p><label class="row"><span>Schusserkennung <button type="button" class="tipb" data-tip-k="detect" aria-label="Erklärung">ⓘ</button><small>nur damit werden Reaktionszeiten gemessen</small></span><input type="checkbox" class="sw" id="oMic"></label>
+    <label class="row"><span>Auto-Treffer <button type="button" class="tipb" data-tip-k="autocount" aria-label="Erklärung">ⓘ</button><small>Ein erkannter Schuss zählt als Treffer auf das angesagte Ziel. Im Korrekturfenster kannst du ihn überschreiben. Nur mit Schusserkennung, nur bei Schüssen</small></span><input type="checkbox" class="sw" id="oAuto"></label>
+    <div class="sub" id="wDet"><label>Erkennung über <button type="button" class="tipb" data-tip-k="detect" aria-label="Erklärung">ⓘ</button></label><div class="chips" id="cDet"></div>
+      <p class="hint" id="calState" style="margin-bottom:0"></p>
+      <div class="sub" id="wCorr"><label>Korrekturfenster</label><div class="chips sc" id="cCorr"></div></div>
+      <p class="hint">„Ton + Erschütterung“ = beide müssen gleichzeitig ausschlagen: am wenigsten Fehlauslöser (Stimmen, Nachbartisch). Erschütterung braucht iPad direkt auf dem Tisch.</p></div>
+    <button class="big" id="btnTest">Kalibrieren &amp; testen</button></div></div>
+      <div class="stp mini" data-st="voice"><button type="button" class="sth" aria-expanded="false"><span class="num"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></span><span class="stt"><b>Ansage &amp; Spracheingabe</b><small id="stsvoice"></small></span><span class="ch" aria-hidden="true">›</span></button>
+        <div class="stb"><label class="row"><span>Ansage – die App spricht <button type="button" class="tipb" data-tip-k="voiceOut" aria-label="Erklärung">ⓘ</button><small>Schuss: nur Zahl · Pass: „wall“ / „lane“</small></span><input type="checkbox" class="sw" id="oVoiceOut"></label>
+    <label class="row"><span>Spracheingabe – du sprichst · Beta <button type="button" class="tipb" data-tip-k="vocab" aria-label="Erklärung">ⓘ</button><small>„Ja“, „eins“–„fünf“, „links“, „rechts“, „miss“ – ⓘ zeigt das Wörterbuch</small></span><input type="checkbox" class="sw" id="oVoiceIn"></label>
+    <p class="hint warn">Beta: versteht nicht jedes Wort, besonders bei Lärm. Tippen geht immer.</p><p class="hint" id="srNote" style="margin-top:6px"></p></div></div>
+    </div>
+    <p class="calhint hidden" id="calHint"></p>
     <div class="two qbtns"><button class="big primary" id="btnStart">Start</button><button class="big" id="btnAddPlan">+ Station</button></div>
   </div>
   <div id="gamHome"></div>
@@ -73,20 +85,20 @@ document.write('<link rel="stylesheet" href="css/app.css?v='+KT_VER.v+'">');
 <div id="flash" aria-hidden="true"></div>
 <section id="train" class="hidden">
   <div class="beam" id="beam"></div>
-  <div class="thead"><div><button type="button" class="tipb" data-tip-k="vocab" aria-label="Sprachbefehle und Bedeutung der Eingaben">ⓘ</button> <span id="tMode"></span></div><div id="tCount" class="count"></div><div id="tRate"></div></div>
+  <div class="thead"><div><button type="button" class="tipb" data-tip-k="vocab" aria-label="Sprachbefehle und Bedeutung der Eingaben">ⓘ</button> <span id="tMode"></span> <button type="button" class="tvoice" id="tVoice" aria-label="Ansage an/aus"></button></div><div id="tCount" class="count"></div><div id="tRate"></div></div>
   <div class="status" id="tStatus"></div>
   <div class="bar"><i id="tBar"></i></div>
   <div class="wlive hidden" id="wLive"></div>
   <div class="mlive hidden" id="mLive"><span>Ton</span><div class="meter mA"><i></i><b></b></div><span>Vibr.</span><div class="meter mM"><i></i><b></b></div><div class="mstate" id="mState"></div></div>
   <div class="area" id="area">
     <button class="readybtn hidden" id="readyBtn">BEREIT</button>
-    <div class="segs hidden" id="segs"></div>
+    <div class="segline hidden" id="segRow"><button id="btnMissL" class="edge mdir hidden" aria-label="Daneben links neben dem Tor"><span>←</span><small>links daneben</small></button><div class="segs hidden" id="segs"></div><button id="btnMissR" class="edge mdir hidden" aria-label="Daneben rechts neben dem Tor"><span>→</span><small>rechts daneben</small></button></div>
     <div class="pviz hidden" id="pviz"></div>
     <div class="simple hidden" id="simple"><button class="sbtn no dir hidden" id="bNoL"><span>←</span><small>Daneben links</small></button><button class="sbtn yes" id="bYes">Treffer</button><button class="sbtn no" id="bNo">Daneben</button><button class="sbtn no dir hidden" id="bNoR"><span>→</span><small>Daneben rechts</small></button></div>
   </div>
   <div class="tfoot">
     <button id="btnUndo" aria-label="Rückgängig"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg><small>Rückgängig</small></button>
-    <button id="btnMissL" class="miss mdir hidden" aria-label="Daneben links neben dem Tor"><span>←</span><small>links daneben</small></button><button id="btnMiss" class="miss"><span>Daneben</span><small>unklar wohin</small></button><button id="btnMissR" class="miss mdir hidden" aria-label="Daneben rechts neben dem Tor"><span>→</span><small>rechts daneben</small></button>
+    <button id="btnMiss" class="miss"><span>Daneben</span><small>unklar wohin</small></button>
     <button id="btnEnd" aria-label="Training beenden"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><small>Ende</small></button>
   </div>
 </section>
@@ -121,12 +133,6 @@ document.write('<link rel="stylesheet" href="css/app.css?v='+KT_VER.v+'">');
     <button type="button" class="big" id="oTblDef"></button>
     <p class="hint" style="margin-bottom:0">Standardtisch für Training und Spiele. Beim Training und beim Spiel steht er vorbelegt und lässt sich dort ändern.</p>
   </div>
-  <div class="card" data-grp="train" data-only="train"><h2>Ansage &amp; Eingabe</h2>
-    <label class="row"><span>Sprachansage <button type="button" class="tipb" data-tip-k="voiceOut" aria-label="Erklärung">ⓘ</button><small>Schuss: nur Zahl · Pass: „wall“ / „lane“</small></span><input type="checkbox" class="sw" id="oVoiceOut"></label>
-    <label class="row"><span>Daneben mit Richtung <button type="button" class="tipb" data-tip-k="missdir" aria-label="Erklärung">ⓘ</button><small>Nur Wertung „Einfach“: teilt „Daneben“ in links / rechts (aus Sicht des Schützen). Bei „Genau“ immer vorhanden</small></span><input type="checkbox" class="sw" id="oMissDir"></label>
-    <label class="row"><span>Spracheingabe (Beta) <button type="button" class="tipb" data-tip-k="vocab" aria-label="Erklärung">ⓘ</button><small>„Ja“, „eins“–„fünf“, „links“, „rechts“, „miss“ – ⓘ zeigt das Wörterbuch</small></span><input type="checkbox" class="sw" id="oVoiceIn"></label>
-    <p class="hint" id="srNote" style="margin-top:6px"></p>
-  </div>
   <div class="card" data-grp="train" data-only="train"><h2>Trainingshilfen</h2>
     <label class="row"><span>Lernpfad<small>Zeigt auf der Trainingsseite, welche Stufe (Serie, Gemischt, Auf Signal) als Nächstes dran ist</small></span><input type="checkbox" class="sw" id="oLp"></label>
     <label class="row"><span>Standardtest-Erinnerung<small>Einmal im Monat derselbe Test, damit du Fortschritt wirklich vergleichen kannst</small></span><input type="checkbox" class="sw" id="oStd"></label>
@@ -135,15 +141,6 @@ document.write('<link rel="stylesheet" href="css/app.css?v='+KT_VER.v+'">');
     <label class="row"><span>Gamification<small>Level, XP und Challenges. Aus = App wie bisher</small></span><input type="checkbox" class="sw" id="gOn"></label>
     <label class="row"><span>XP &amp; Level<small>Punkte für Training und Treffer, schwierigere Ziele zählen mehr</small></span><input type="checkbox" class="sw" id="gXp"></label>
     <label class="row"><span>Challenges<small>Vorkonfigurierte Aufgaben mit Fortschritt</small></span><input type="checkbox" class="sw" id="gCh"></label>
-  </div>
-  <div class="card" data-grp="train" data-only="train"><h2>Schusserkennung</h2>
-    <label class="row"><span>Schusserkennung <button type="button" class="tipb" data-tip-k="detect" aria-label="Erklärung">ⓘ</button><small>nur damit werden Reaktionszeiten gemessen</small></span><input type="checkbox" class="sw" id="oMic"></label>
-    <label class="row"><span>Auto-Treffer <button type="button" class="tipb" data-tip-k="autocount" aria-label="Erklärung">ⓘ</button><small>Ein erkannter Schuss zählt als Treffer auf das angesagte Ziel. Im Korrekturfenster kannst du ihn überschreiben. Nur mit Schusserkennung, nur bei Schüssen</small></span><input type="checkbox" class="sw" id="oAuto"></label>
-    <div class="sub" id="wDet"><label>Erkennung über <button type="button" class="tipb" data-tip-k="detect" aria-label="Erklärung">ⓘ</button></label><div class="chips" id="cDet"></div>
-      <p class="hint" id="calState" style="margin-bottom:0"></p>
-      <div class="sub" id="wCorr"><label>Korrekturfenster</label><div class="chips sc" id="cCorr"></div></div>
-      <p class="hint">„Ton + Erschütterung“ = beide müssen gleichzeitig ausschlagen: am wenigsten Fehlauslöser (Stimmen, Nachbartisch). Erschütterung braucht iPad direkt auf dem Tisch.</p></div>
-    <button class="big" id="btnTest">Schusserkennung kalibrieren &amp; testen</button>
   </div>
   <div class="card" data-grp="hilfe"><h2>Hilfe</h2>
     <div class="two eq"><button class="big" id="btnPwa">App installieren</button><button class="big" id="btnIntro">Einführung</button></div>

@@ -38,7 +38,7 @@ const nextAim=(pg,n)=>pg.waitForFunction(k=>R.phase==='aim'&&R.entries.length===
   const br=await chromium.launch({args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required']});
 
   console.log('== Konfiguration ==');
-  let pg=await open(br,base({cfgOpen:true}));
+  let pg=await open(br,base({cfgOpen:true}));await pg.evaluate(()=>{cfgStep='3';renderHome()}); // ab v3.55: Reaktion steht im Schritt „Ablauf“
   const discs=await pg.$$eval('#cDisc .chip',e=>e.map(x=>x.textContent));
   ok(discs.filter(t=>t==='Reaktionsschießen').length===1&&!discs.some(t=>/Signal|Lücken/.test(t)),'Ein Chip „Reaktionsschießen“ in der Disziplin-Auswahl');
   ok(JSON.stringify(await pg.$$eval('#cRxm .chip',e=>e.map(x=>x.textContent)))===JSON.stringify(['Lücken','Signal']),'Darunter: Lücken | Signal');
@@ -50,7 +50,7 @@ const nextAim=(pg,n)=>pg.waitForFunction(k=>R.phase==='aim'&&R.entries.length===
   await pg.click('#cRxa .chip:has-text("Ohne Ansage")');
   ok(await pg.isHidden('#wTS')&&/ohne Ansage/.test(await pg.textContent('#cfgSum')),'Ohne Ansage: keine Zielwahl, Zusammenfassung „ohne Ansage“');
   await pg.click('#cRxm .chip:has-text("Signal")');
-  ok((await pg.evaluate(()=>S.cfg.d))==='r3s'&&await pg.isHidden('#cRxa')&&await pg.isVisible('#wTS'),'Signal: Disziplin r3s, keine Ansage-Wahl, Zielwahl wieder da');
+  ok((await pg.evaluate(()=>S.cfg.d))==='r3s'&&await pg.isHidden('#cRxa')&&await pg.evaluate(()=>!$('#wTS').classList.contains('hidden')),'Signal: Disziplin r3s, keine Ansage-Wahl, Zielwahl wieder da');
   ok(/Reaktionsfenster 0,6 s/.test(await pg.textContent('#hLvl')),'Signal Stufe 8: Fenster 0,6 s');
   ok(/Reaktionsschießen/.test(await pg.textContent('#cDisc .chip.on')),'Der Disziplin-Chip bleibt markiert');
   await pg.click('#cDyn .chip:has-text("Individuell")');
@@ -70,7 +70,7 @@ const nextAim=(pg,n)=>pg.waitForFunction(k=>R.phase==='aim'&&R.entries.length===
   ok(await pg.evaluate(()=>!document.querySelector('.dlg')&&R&&R.active),'Beim nächsten Start kein Dialog mehr');
   await pg.evaluate(()=>{finish();$('#summary').classList.add('hidden');R=null;show('home')});
   await pg.click('[data-tip-k="react"]').catch(()=>{});
-  await pg.evaluate(()=>{S.cfgOpen=true;renderHome()});await pg.click('#wReact [data-tip-k="react"]');await pg.waitForTimeout(200);
+  await pg.evaluate(()=>{S.cfgOpen=true;cfgStep='3';renderHome()});await pg.click('#wReact [data-tip-k="react"]');await pg.waitForTimeout(200);
   ok(/eine grüne Lücke/i.test(await pg.textContent('.dlg')),'Hilfe bleibt über das ⓘ in der Konfiguration erreichbar');
   await pg.close();
 

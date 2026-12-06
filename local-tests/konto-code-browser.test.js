@@ -102,7 +102,7 @@ function codeFn(body,auth){
   ok(/Profil/.test(mt)&&/Training/.test(mt)&&/Daten & Sicherung/.test(mt)&&/Hilfe & Rechtliches/.test(mt),'Menü: Profil, Training, Daten & Sicherung, Hilfe & Rechtliches');
   ok(/Nicht angemeldet/.test(await pg.textContent('#smProfil')),'Menü: Profil zeigt „Nicht angemeldet“');
   await pg.click('[data-go="train"]');await pg.waitForTimeout(100);
-  ok(await pg.isVisible('#oVoiceOut')&&await pg.isHidden('#acct')&&await pg.isHidden('#setMenu')&&(await pg.textContent('#setTitle'))==='Training','Training: nur Trainings-Einstellungen, Titel „Training“');
+  ok(await pg.isVisible('#oLp')&&await pg.isHidden('#acct')&&await pg.isHidden('#setMenu')&&(await pg.textContent('#setTitle'))==='Training','Training: nur Trainings-Einstellungen, Titel „Training“');
   await pg.click('#setBack');ok(await pg.isVisible('#setMenu')&&(await pg.textContent('#setTitle'))==='Mehr','Zurück zur Übersicht');
   await pg.click('[data-go="daten"]');ok(await pg.isVisible('#btnReset')&&await pg.isHidden('#oVoiceOut'),'Daten & Sicherung: Sichern, Importieren, Löschen');
   await pg.click('#setBack');

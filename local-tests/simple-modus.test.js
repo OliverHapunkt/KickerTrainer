@@ -70,6 +70,7 @@ const vis=(pg,sel)=>pg.$eval(sel,e=>!e.classList.contains('hidden')&&e.offsetPar
   await pg.click('.qhead h2');
   ok(await vis(pg,'#cfgWrap')&&!(await vis(pg,'#simpleWrap')),'Profi klappt die volle Auswahl auf');
   console.log('== Regler im Profi-Modus ==');
+  await pg.click('.stp[data-st="5"] .sth'); // ab v3.55: Umfang ist ein eigener Schritt
   const amt=await pg.$eval('#cAmt input',e=>[e.min,e.max,e.step].join());
   ok(amt==='5,100,5','Anzahl: Regler 5–100 in 5er-Schritten ('+amt+')');
   await pg.fill('#cAmt input','35');await pg.waitForTimeout(100);
@@ -78,6 +79,7 @@ const vis=(pg,sel)=>pg.$eval(sel,e=>!e.classList.contains('hidden')&&e.offsetPar
   ok((await pg.$eval('#cAmt input',e=>[e.min,e.max].join()))==='1,30','Zeit: Regler 1–30 Minuten');
   await pg.fill('#cAmt input','12');await pg.waitForTimeout(100);
   ok((await pg.evaluate(()=>S.cfg.amt+S.cfg.minutes))==='time12','12 Minuten übernommen');
+  await pg.click('.stp[data-st="3"] .sth');
   await pg.click('#cTiming .chip:has-text("Auf Signal")');
   await pg.fill('#cWindow input','2.5');await pg.waitForTimeout(100);
   ok((await pg.evaluate(()=>S.cfg.window))===2.5&&(await txt(pg,'#cWindow output'))[0]==='2,5 s','Reaktionsfenster per Regler (2,5 s)');
@@ -87,6 +89,7 @@ const vis=(pg,sel)=>pg.$eval(sel,e=>!e.classList.contains('hidden')&&e.offsetPar
   ok((await pg.evaluate(()=>S.cfg.ready+S.cfg.auto))==='auto7','Aufbauzeit automatisch per Regler (7 s)');
   await pg.click('#cReady .chip:has-text("Tippen")');
   ok(!(await vis(pg,'#sReady')),'Regler für Aufbauzeit nur bei „Automatisch“');
+  await pg.click('.stp[data-st="4"] .sth');
   await pg.fill('#cPr input','3');await pg.waitForTimeout(100);
   ok((await pg.evaluate(()=>S.cfg.pr))===5&&(await txt(pg,'#cPr output'))[0]==='5 in Folge','Druckmodus per Regler (5 in Folge)');
   await pg.fill('#cPr input','0');await pg.waitForTimeout(100);

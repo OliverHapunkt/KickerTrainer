@@ -491,6 +491,15 @@ Mikrofon und Bewegungssensoren funktionieren nur über HTTPS oder `localhost`.
 - **jsDelivr entfernt**: `supabase-js` 2.118.0 liegt unter `js/vendor` (MIT, Lizenz beiliegend, byte-identisch zur bisherigen CDN-Datei)
 - Tests: neu `legal-gate`, `99_test_legal.sql`; `rechtliches` angepasst; `konto-code-browser` repariert (war seit v3.39 veraltet)
 
+## v3.55.0 (06.12.2026) – Training einfacher: Schritte, Daneben am Rand, Erkennung beim Training
+
+- **Profi-Einstellungen als Faden**: fünf nummerierte Schritte (Übung, Ziele, Ablauf, Wertung, Umfang), jeder mit Kurztext der aktuellen Auswahl. Immer nur einer offen, beim Öffnen der Seite alles zu – „Start“ ist ohne Scrollen sichtbar (vorher ~2 Bildschirmhöhen). Kein „Anpassen“ mehr im Profi-Modus. „Als eigene Übung speichern“ erscheint, wenn ein Schritt offen ist.
+- **„Für alle Übungen“** unter den Schritten: Schusserkennung und Ansage & Spracheingabe, aus „Mehr“ hierher verschoben (gelten nur fürs Training). Klar getrennt: Ansage (die App spricht) und Spracheingabe (du sprichst, Beta). Beim ersten Einschalten erklärt ein Pop-up, wie es funktioniert und dass es nicht immer zuverlässig ist. Simple-Modus zeigt den Block nur, wenn etwas davon an ist. „Daneben mit Richtung“ steht jetzt im Schritt „Wertung“.
+- **Kalibrierung**: Erkennung läuft weiter auch ohne Kalibrierung (Umgebungspegel). Neu: Zeile über „Start“, wenn nicht heute kalibriert („zuletzt vor 6 Tagen … Kalibrieren ›“); einmalige Frage beim Start, wenn noch nie kalibriert; im Ergebnis ein Hinweis, wenn ≥ 8 Auto-Treffer und > 30 % davon korrigiert wurden. Die Testseite führt zurück zum Training, wenn sie von dort geöffnet wurde.
+- **Lauf**: „Daneben links/rechts“ als Randstreifen direkt neben Segment 1 und 5 (vorher in der Fußleiste). Fußleiste nur noch Rückgängig · Daneben (unklar wohin) · Ende. Lautsprecher-Symbol in der Kopfzeile schaltet die Ansage während der Übung; Signaltöne bleiben (Startsignal bei „Auf Signal“).
+- **Kamera-Labor** nur per `?lab=1` (bleibt auf dem Gerät, `?lab=0` schaltet ab) – ein Versteck, kein Schutz.
+- Tests: neu `training-schritte.test.js`; `simple-modus`, `reaktionsschiessen`, `konto-code-browser` an die zugeklappten Schritte bzw. verschobene Einstellungen angepasst.
+
 ## v3.54.1 (06.12.2026) – Bierdeckel: klarere Wege, Namensfeld geprüft
 
 - Unten zwei klar getrennte Wege: „Neu hier? Einfach mit der Handy-Kamera scannen.“ (kostenlos, im Browser, ohne App Store) und „App schon auf dem Home-Bildschirm? Dort scannen: Spiel › „Spiel beitreten“ › Code scannen“. Grund: Die iPhone-Kamera öffnet Safari, nicht die installierte App. Schrift größer, mehr Luft.

@@ -144,8 +144,10 @@ function renderHome(){
   const simple=S.lvl==='simple',sc=curCfg();
   chips($('#cLvl'),[{v:'simple',t:'Simple'},{v:'pro',t:'Profi'}],v=>S.lvl===v,v=>S.lvl=v);
   const sm=simple?{head:DISC[sc.d].n,sub:sc.count+' Versuche · alle Ziele'}:cfgSummary(sc);$('#cfgSum').innerHTML=esc(sm.head)+'<small>'+esc(sm.sub)+'</small>';
-  $('#cfgWrap').classList.toggle('hidden',simple||!S.cfgOpen);
+  $('#cfgWrap').classList.toggle('hidden',simple);
   $('#simpleWrap').classList.toggle('hidden',!simple||!S.cfgOpen);
+  $('#cfgSum').classList.toggle('hidden',!simple);$('#btnCfg').classList.toggle('hidden',!simple);
+  $('.qhead').classList.toggle('tap',simple);
   $('#btnAddPlan').classList.toggle('hidden',simple);$('.qbtns').classList.toggle('two',!simple);
   const sm2=S.simple;
   chips($('#sDisc'),[{v:'s3',t:'Schuss 3er'},{v:'p53',t:'Pass 5er'}],v=>sm2.d===v,v=>sm2.d=v);
@@ -170,8 +172,8 @@ function renderHome(){
     $('#lLvl').classList.toggle('hidden',m==='ind');$('#sLvl').classList.toggle('hidden',m==='ind');
     if(m!=='ind')slider($('#sLvl'),{min:1,max:10,step:1,value:c.lvl,fmt:n=>n+(n<=3?' · leicht':n>=8?' · schwer':''),onInput:v=>c.lvl=v});
     $('#hLvl').textContent=rxHint(c,D.shots);
-    $('#hRx').textContent=sig?'Braucht die Schusserkennung: Sie misst die Zeit vom Piep bis zum Schuss. Einrichten: Einstellungen › „Schusserkennung kalibrieren & testen“.'
-      :'Empfohlen: mit Schusserkennung spielen. Ohne sie misst die App weder Timing noch Reaktionszeit, du meldest nur Treffer oder Daneben. Einrichten: Einstellungen › „Schusserkennung kalibrieren & testen“.';
+    $('#hRx').textContent=sig?'Braucht die Schusserkennung: Sie misst die Zeit vom Piep bis zum Schuss. Einrichten: unten bei „Für alle Übungen“ › Schusserkennung.'
+      :'Empfohlen: mit Schusserkennung spielen. Ohne sie misst die App weder Timing noch Reaktionszeit, du meldest nur Treffer oder Daneben. Einrichten: unten bei „Für alle Übungen“ › Schusserkennung.';
     $('#hRx').classList.toggle('hidden',!!S.mic);
   }
   $('#lTech').innerHTML=(d.kind==='combo'?'Pass-Technik':'Technik')+(wk?' <span class="lmulti">mehrere möglich</span>':'');$('#cTech').classList.toggle('multi',wk);$('#cTech2').classList.toggle('multi',wk);
@@ -238,16 +240,69 @@ function renderHome(){
   $('#oAuto').checked=S.autoCount;$('#wCorr').classList.toggle('hidden',!S.autoCount);$('#oAuto').disabled=!S.mic;$('#oAuto').closest('.row').style.opacity=S.mic?'':'.5';
   chips($('#cCorr'),[2,3,5].map(n=>({v:n,t:n+' s'})),v=>S.corrWin===v,v=>S.corrWin=v);
   chips($('#cDet'),[{v:'audio',t:'Ton'},{v:'motion',t:'Erschütterung'},{v:'both',t:'Ton + Erschütterung'},{v:'either',t:'Ton oder Erschütterung'}],v=>S.det===v,v=>{S.det=v;if(S.mic)detStart()});
+  $('#wMissDir').classList.toggle('hidden',!hasShot(c)||c.scoring==='exact');
+  renderSteps(c,d,simple);
 }
-$('#oVoiceOut').onchange=e=>{S.voiceOut=e.target.checked;saveS()};
-$('#oMissDir').onchange=e=>{S.missDir=e.target.checked;saveS()};
-$('#oVoiceIn').onchange=e=>{S.voiceIn=e.target.checked;saveS()};
-$('#oMic').onchange=async e=>{S.mic=e.target.checked;saveS();if(!S.mic){detStop();$('#wDet').classList.add('hidden');return}
+/* Profi-Einstellungen als Schritte: Kurztext je Schritt, immer nur einer offen (nicht gespeichert – beim Öffnen der Seite ist alles zu) */
+let cfgStep=null,testFrom='settings';
+function calAgo(){if(!S.cal)return null;const a=new Date(S.cal.at),n=new Date();a.setHours(0,0,0,0);n.setHours(0,0,0,0);return Math.round((n-a)/864e5)}
+function agoTxt(n){return n===0?'heute':n===1?'gestern':'vor '+n+' Tagen'}
+function stepSums(c,d){
+  const wk=c.order==='weak',rx=!!d.react,t=[];
+  t[1]=cfgSummary(c).head;
+  const z=[];
+  if(hasPass(c))z.push('Pass: '+c.tP.map(x=>tl(x,'pass')).join('/'));
+  if(hasShot(c))z.push(d.react==='gap'&&c.rxa===false?'ohne Ansage':(c.tS.length===1&&c.tS[0]===0)?'Tor (egal)':'Ziele '+c.tS.join(' '));
+  t[2]=z.join(' · ');
+  const r=c.ready==='off'?'':c.ready==='auto'?'Bereit: Auto '+(c.auto||5)+' s':'Bereit: tippen';
+  t[3]=[c.order==='mix'?'Gemischt':wk?'Schwachstellen':'Serie'+(c.ser?' ×'+c.ser:''),rx?rxCfgText(c):c.timing==='signal'?'auf Signal':'freies Tempo',r].filter(Boolean).join(' · ');
+  const w=[];
+  if(hasShot(c))w.push((c.scoring==='exact'?'Genau':'Einfach')+(c.scoring!=='exact'&&S.missDir?' mit Richtung':''));
+  if(!(d.kind==='combo'||rx))w.push(prOn(c)?'Druck '+c.pr+' in Folge':'Druckmodus aus');
+  t[4]=w.join(' · ');
+  t[5]=c.amt==='count'?c.count+' Versuche':c.minutes+' min';
+  const ca=calAgo();
+  t.det=S.mic?'an · '+(S.cal?'kalibriert '+agoTxt(ca):'nicht kalibriert')+(S.autoCount?' · Auto-Treffer':''):'aus';
+  t.voice='Ansage '+(S.voiceOut?'an':'aus')+' · Spracheingabe '+(S.voiceIn?'an':'aus');
+  return t}
+function renderSteps(c,d,simple){
+  const t=stepSums(c,d);
+  // Erkennung nur bei Schüssen; im Simple-Modus nur zeigen, wenn etwas davon an ist (sonst bleibt Simple simpel)
+  const shot=hasShot(curCfg());
+  $('#allWrap').classList.toggle('hidden',simple&&!S.mic&&!S.voiceIn);
+  document.querySelector('.stp[data-st="det"]').classList.toggle('hidden',!shot&&!S.mic);
+  document.querySelectorAll('.stp').forEach(el=>{const k=el.dataset.st;
+    const sm=el.querySelector('.stt small');if(sm)sm.textContent=t[k]||'';
+    const op=cfgStep===k;el.classList.toggle('open',op);el.querySelector('.sth').setAttribute('aria-expanded',String(op))});
+  $('#btnPreset').classList.toggle('hidden',simple||!['1','2','3','4','5'].includes(cfgStep));
+  // Hinweis über „Start“: Erkennung an, aber nicht (heute) kalibriert
+  const ca=calAgo(),h=$('#calHint'),need=S.mic&&shot&&(ca===null||ca>0);
+  h.classList.toggle('hidden',!need);
+  if(need)h.innerHTML=(ca===null?'Schusserkennung ist nicht kalibriert – kalibriert ist sie genauer. ':'Schusserkennung zuletzt '+agoTxt(ca)+' kalibriert. Anderer Tisch oder Raum? ')+'<button type="button" id="calGo">Kalibrieren ›</button>';
+}
+document.querySelectorAll('.stp .sth').forEach(b=>b.onclick=()=>{const k=b.closest('.stp').dataset.st;cfgStep=cfgStep===k?null:k;renderHome();
+  if(cfgStep){const el=b.closest('.stp');setTimeout(()=>{const r=el.getBoundingClientRect();if(r.top<60||r.top>innerHeight*.6)el.scrollIntoView({block:'start',behavior:'smooth'})},30)}});
+function openTest(){ensureAudio();renderTest();testFrom=curScreen()==='home'?'home':'settings';show('test')}
+$('#calHint').addEventListener('click',e=>{if(e.target.id==='calGo')openTest()});
+$('#oVoiceOut').onchange=e=>{S.voiceOut=e.target.checked;saveS();renderHome()};
+$('#oMissDir').onchange=e=>{S.missDir=e.target.checked;saveS();renderHome()};
+$('#oVoiceIn').onchange=async e=>{
+  if(e.target.checked&&!(S.seen||{}).voiceIn){S.seen=Object.assign({},S.seen,{voiceIn:1});saveS();
+    if(!await dlg('<h3 class="dtitle">Spracheingabe (Beta)</h3><p class="dmsg">Statt zu tippen sagst du das Ergebnis: „Ja“ = Treffer, „eins“ bis „fünf“ = Segment, „links“ / „rechts“ = daneben, „miss“ = daneben, unklar wohin.</p><p class="dmsg"><b>Nicht immer zuverlässig:</b> Bei Lärm, Musik oder schnellem Sprechen versteht die App manches falsch oder gar nicht. Prüf die Anzeige und korrigiere per Tippen – Tippen geht immer.</p><p class="dmsg">Braucht Internet (Safari erkennt Sprache teils über Apple-Server) und kann mit der Schusserkennung um das Mikrofon konkurrieren.</p>',[{t:'Einschalten',v:true,cls:'primary',primary:true},{t:'Abbrechen',v:false,cancel:true}])){e.target.checked=false;return}}
+  S.voiceIn=e.target.checked;saveS();renderHome()};
+$('#oMic').onchange=async e=>{
+  if(e.target.checked&&!(S.seen||{}).mic){S.seen=Object.assign({},S.seen,{mic:1});saveS();
+    if(!await dlg('<h3 class="dtitle">Schusserkennung (experimentell)</h3><p class="dmsg">Das Handy hört den Knall des Schusses (Mikrofon) und/oder spürt den Ruck im Tisch (liegt dann direkt auf dem Tisch). Damit misst die App, wie schnell du nach der Ansage schießt. Mit „Auto-Treffer“ zählt ein erkannter Schuss gleich als Treffer.</p><p class="dmsg"><b>Nicht immer zuverlässig:</b> Laute Nachbartische, Stimmen oder ein harter Pass können auslösen, ein leiser Schuss kann fehlen. Darum: einmal pro Tisch <b>kalibrieren</b> (1 Minute, ein paar Schüsse) – dann ist sie deutlich genauer. Jedes Ergebnis lässt sich korrigieren.</p>',[{t:'Einschalten',v:true,cls:'primary',primary:true},{t:'Abbrechen',v:false,cancel:true}])){e.target.checked=false;return}}
+  S.mic=e.target.checked;saveS();if(!S.mic){detStop();renderHome();return}
   if(!await detStart()){S.mic=false;saveS();e.target.checked=false}else toast('Schusserkennung aktiv ✓');renderHome()};
 $('#oAuto').onchange=e=>{S.autoCount=e.target.checked;saveS();renderHome()};
 $('#oMSens').oninput=e=>{S.msens=+e.target.value;saveS()};
 $('#oSens').oninput=e=>{S.sens=+e.target.value;saveS()};
-$('#btnStart').onclick=()=>startSession(curCfg(),null);
+$('#btnStart').onclick=async()=>{const c=curCfg();
+  if(S.mic&&hasShot(c)&&!S.cal&&!(S.seen||{}).calAsk){S.seen=Object.assign({},S.seen,{calAsk:1});saveS();
+    const v=await dlg('<h3 class="dtitle">Schusserkennung kalibrieren?</h3><p class="dmsg">Die Erkennung ist an, aber noch nicht auf diesen Tisch abgestimmt. Kalibrieren dauert etwa eine Minute (ein paar Schüsse) und macht sie deutlich genauer. Ohne Kalibrierung richtet sie sich nach dem Umgebungslärm.</p>',[{t:'Jetzt kalibrieren',v:'cal',cls:'primary',primary:true},{t:'Ohne starten',v:'go',cancel:true}]);
+    if(v==='cal'){openTest();return}if(v!=='go')return}
+  startSession(c,null)};
 /* Ablauf = mehrere Stationen hintereinander; als Übung speicherbar */
 function startSteps(steps,name){
   steps=steps.map(c=>Object.assign(clone(DEFCFG),clone(c)));
@@ -277,7 +332,7 @@ function renderPresets(){
 $('#btnPreset').onclick=async()=>{
   const n=await askText('Name der Übung',{value:cfgSummary(S.cfg).head,max:40});if(n===null)return;const name=n.trim().slice(0,40)||cfgSummary(S.cfg).head;
   S.presets.push({name,steps:[clone(S.cfg)]});saveS();renderHome();toast('Gespeichert')};
-$('.qhead').onclick=()=>{S.cfgOpen=!S.cfgOpen;saveS();renderHome()};
+$('.qhead').onclick=()=>{if(S.lvl!=='simple')return;S.cfgOpen=!S.cfgOpen;saveS();renderHome()};
 /* Einstellungen: Karten, die nur fürs Üben gelten, in der Spielen-Hälfte ausblenden.
    Konto, Daten und Gamification gelten für beide Hälften. */
 function renderSettings(){
@@ -306,4 +361,4 @@ function applySetView(){
 }
 $('#setMenu').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)setView(b.dataset.go)});
 $('#setBack').onclick=()=>setView(null);
-$('#btnTest').onclick=()=>{ensureAudio();renderTest();show('test')};
+$('#btnTest').onclick=openTest;
