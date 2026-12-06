@@ -491,6 +491,12 @@ Mikrofon und Bewegungssensoren funktionieren nur über HTTPS oder `localhost`.
 - **jsDelivr entfernt**: `supabase-js` 2.118.0 liegt unter `js/vendor` (MIT, Lizenz beiliegend, byte-identisch zur bisherigen CDN-Datei)
 - Tests: neu `legal-gate`, `99_test_legal.sql`; `rechtliches` angepasst; `konto-code-browser` repariert (war seit v3.39 veraltet)
 
+## v3.58.1 (06.12.2026) – Werbeseite erweitert
+
+- `info.html` neu gegliedert, zum Weiterschicken an Leute, die die App nicht kennen: nach dem Einstieg **„Auf einen Blick“** mit 7 Kacheln (Spiele zählen, Gemeinsam spielen, Tische mit QR-Code, Bilanz & Elo, Gruppen & Rangliste, Trainieren, Fortschritt sehen), die zum jeweiligen Abschnitt springen.
+- Neue Abschnitte **Tische mit QR-Code** (Tischbuch, Zuschauen, Hausregeln) und **Fortschritt** (Quote über Zeit, Torkarte, Wohin geht der Ball); **Training** ausführlicher mit zwei aktuellen Bildern; Lobby-Bild aktualisiert (Kopfzeile „Gewertet“).
+- Jeder Abschnitt endet mit **„Mehr erfahren ›“** und Themen-Links direkt in die Hilfe-Seite (25 Verweise, alle geprüft); Band „Alles im Detail – Zur Hilfe“ vor dem Schluss.
+
 ## v3.58.0 (06.12.2026) – Hilfe-Seite
 
 - Neue Seite **`hilfe.html`** im Stil der Werbeseite: Start mit 7 Themen-Kacheln (Erste Schritte, Spielen & Zählen, Tische & QR-Code, Gruppen & Teams, Bilanz & Rangliste, Training, Konto & Daten), darunter „Häufig gesucht“. Antippen → Unterthemen → Erklärung mit Schritten, Tabellen, Hinweisen und echten Screenshots (antippen = groß). Weiter/Zurück im Thema, verwandte Einträge, Suche über alle Texte.
