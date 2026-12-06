@@ -69,6 +69,24 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(/Erkennung ungenau/.test(await pg.textContent('#summaryBody'))&&/5 von 10/.test(await pg.textContent('#summaryBody')),'Ergebnis: Hinweis bei vielen korrigierten Auto-Treffern');
   // Mehr: keine Erkennungs- und Sprachkarte mehr
   ok(await pg.evaluate(()=>!document.querySelector('#settings #oMic')&&!document.querySelector('#settings #oVoiceOut')),'Mehr: Erkennung und Sprache entfernt');
+  // v3.56: Simple – Schalter statt „Für alle Übungen“, Erkennungsart, Segment-Grafik, Infotexte
+  await pg.click('#sumHome');await pg.waitForTimeout(300);
+  await pg.evaluate(()=>{S.lvl='simple';S.mic=false;renderHome()});
+  ok(await pg.isVisible('#simpleDet')&&await pg.isHidden('#allWrap')&&await pg.isHidden('#btnCalS'),'Simple: nur Schalter Schusserkennung, kein Ansage/Sprache-Block, kein Kalibrieren solange aus');
+  await pg.evaluate(()=>{window.detStart=async()=>true;S.seen={mic:1,calAsk:1};$('#oMicS').click()});await pg.waitForTimeout(250);
+  ok(await pg.evaluate(()=>S.mic)&&await pg.isVisible('#btnCalS')&&await pg.isHidden('#calHint'),'Simple: Schalter an → „Kalibrieren & testen“, keine doppelte Hinweiszeile');
+  await pg.click('#btnCalS');await pg.waitForTimeout(200);ok(await pg.isVisible('#test'),'Simple: Kalibrieren öffnet die Testseite');
+  await pg.click('#btnTestBack');await pg.waitForTimeout(200);
+  await pg.evaluate(()=>{S.lvl='pro';S.det='motion';cfgStep='det';renderHome()});
+  ok(JSON.stringify(await pg.evaluate(()=>[...document.querySelectorAll('#cDet .chip')].map(c=>c.textContent)))===JSON.stringify(['Nur Ton','Ton + Erschütterung']),'Erkennungsart: nur „Nur Ton“ und „Ton + Erschütterung“');
+  ok(await pg.evaluate(()=>!document.querySelector('#cWindow')),'Reaktionsfenster-Regler entfernt');
+  await pg.evaluate(()=>{S.cfg.order='mix';cfgStep='3';renderHome()});
+  const hs=[];for(const o of ['mix','series','weak']){await pg.evaluate(o=>{S.cfg.order=o;renderHome()},o);hs.push(await pg.textContent('#hOrder'))}
+  ok(hs.every(x=>x.length>20)&&new Set(hs).size===3,'Ablauf: je Reihenfolge ein eigener Infotext');
+  ok(await pg.evaluate(()=>![...document.querySelectorAll('.stp.open .chip')].some(e=>e.offsetParent&&e.scrollWidth>e.clientWidth+1)),'Ablauf: keine abgeschnittenen Auswahlfelder');
+  await pg.evaluate(()=>{cfgStep='2';renderHome()});await pg.click('#wTS [data-tip-k="segs"]');await pg.waitForTimeout(200);
+  ok(await pg.isVisible('.dlg svg')&&/links/.test(await pg.textContent('.dlg svg'))&&/rechts/.test(await pg.textContent('.dlg svg'))&&/Tor/.test(await pg.textContent('.dlg svg')),'Segment-Info: Grafik mit Tor, 1–5, links/rechts daneben');
+  await pg.click('.dlg button');
   // Labor
   const p2=await ctx.newPage();await p2.goto('http://127.0.0.1:8157/');ok(await p2.evaluate(()=>KT_LAB===false),'Labor standardmäßig aus');
   await p2.goto('http://127.0.0.1:8157/?lab=1');await p2.goto('http://127.0.0.1:8157/');ok(await p2.evaluate(()=>KT_LAB===true),'?lab=1 schaltet es auf diesem Gerät frei');

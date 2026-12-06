@@ -85,7 +85,7 @@ ok(c.okA&&c.okM&&c.det==='both','Beides deutlich über der Ruhe → Empfehlung �
 c=calSummary({a:[.002],m:[.02]},[{a:.3,m:0},{a:.22,m:0},{a:.35,m:0}]);
 ok(c.det==='audio'&&c.m===null,'Erschütterung nie erkannt → Empfehlung „Ton“, keine Erschütterungs-Schwelle');
 c=calSummary({a:[.002],m:[.02]},[{a:0,m:1.2},{a:0,m:.9},{a:0,m:1.4}]);
-ok(c.det==='motion'&&c.a===null,'Ton nie erkannt → Empfehlung „Erschütterung“');
+ok(c.det===null&&c.a===null,'Ton nie erkannt → keine automatische Wahl (nur Erschütterung wird nicht mehr empfohlen)');
 c=calSummary({a:[.05],m:[.5]},[{a:.07,m:.6},{a:.06,m:.55},{a:.08,m:.7}]);
 ok(c.det===null&&c.qa<DET.CAL_GOOD,'Schüsse kaum lauter als die Ruhe → keine sichere Erkennung, Warnung');
 ok(c.a>=c.floorA*DET.CAL_FLOOR-1e-9,'Schwelle liegt trotzdem mindestens 3× über der lautesten Ruhe-Spitze');

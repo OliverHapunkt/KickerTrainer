@@ -81,8 +81,7 @@ const vis=(pg,sel)=>pg.$eval(sel,e=>!e.classList.contains('hidden')&&e.offsetPar
   ok((await pg.evaluate(()=>S.cfg.amt+S.cfg.minutes))==='time12','12 Minuten übernommen');
   await pg.click('.stp[data-st="3"] .sth');
   await pg.click('#cTiming .chip:has-text("Auf Signal")');
-  await pg.fill('#cWindow input','2.5');await pg.waitForTimeout(100);
-  ok((await pg.evaluate(()=>S.cfg.window))===2.5&&(await txt(pg,'#cWindow output'))[0]==='2,5 s','Reaktionsfenster per Regler (2,5 s)');
+  ok(!(await pg.$('#cWindow'))&&/2 s Zeit/.test((await txt(pg,'#hTiming'))[0]),'Kein Fenster-Regler mehr; Text nennt die festen 2 s (v3.56)');
   await pg.click('#cTiming .chip:has-text("Freies Tempo")');
   await pg.click('#cReady .chip:has-text("Auto")');
   await pg.fill('#sReady input','7');await pg.waitForTimeout(100);

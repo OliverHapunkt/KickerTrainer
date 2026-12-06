@@ -872,3 +872,6 @@ button.big small{display:block;font-size:13px;font-weight:400;opacity:.75;margin
 .tvoice{background:none;border:0;padding:2px 4px;color:var(--mute);vertical-align:middle}
 .tvoice .ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .calsum{margin:12px 0;padding:14px}.tvoice.off{color:var(--miss)}
+/* v3.56: Auswahl-Chips in eingerückten Schritten nicht abschneiden */
+.stp .stb .chips.sc .chip{flex:1 1 auto;padding-left:8px;padding-right:8px;overflow:visible;text-overflow:clip} /* Breite nach Inhalt statt gleich breit: längere Wörter wie „Schwächen“ passen */
+#hOrder{margin-bottom:12px}

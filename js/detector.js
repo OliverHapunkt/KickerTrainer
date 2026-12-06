@@ -57,6 +57,6 @@ function calSummary(rest,shots){
   out.qm=sm.length&&floorM>0?mn(sm)/floorM:sm.length?99:0;
   const okA=sa.length===shots.length&&out.qa>=DET.CAL_GOOD,okM=sm.length===shots.length&&out.qm>=DET.CAL_GOOD;
   out.okA=okA;out.okM=okM;
-  out.det=okA&&okM?'both':okA?'audio':okM?'motion':null;
+  out.det=okA&&okM?'both':okA?'audio':null; // nur Erschütterung wird nicht mehr automatisch gewählt (löst bei Tischstößen zu oft aus)
   return out;
 }

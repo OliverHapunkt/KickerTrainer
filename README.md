@@ -491,6 +491,14 @@ Mikrofon und Bewegungssensoren funktionieren nur über HTTPS oder `localhost`.
 - **jsDelivr entfernt**: `supabase-js` 2.118.0 liegt unter `js/vendor` (MIT, Lizenz beiliegend, byte-identisch zur bisherigen CDN-Datei)
 - Tests: neu `legal-gate`, `99_test_legal.sql`; `rechtliches` angepasst; `konto-code-browser` repariert (war seit v3.39 veraltet)
 
+## v3.56.0 (06.12.2026) – Training: Feinschliff
+
+- **Segment-Info mit Grafik**: stilisiertes Tor (Kasten) über den Segmenten 1–5 in den App-Farben, rote Pfeile „links daneben“ / „rechts daneben“, „Blick vom Schützen aufs Tor“.
+- **Ablauf**: je Reihenfolge (Gemischt, Serie, Schwächen) ein kurzer Infotext. Abgeschnittene Auswahlfelder behoben („Schwac…“, „10 Sessi…“): Chips in Schritten richten sich nach Inhalt; „Schwachstellen“ heißt dort „Schwächen“, die Sessions-Auswahl „5 / 10 / 20“ unter „Berücksichtigte Sessions“.
+- **Reaktionsfenster-Regler entfernt**: Es bleibt fest bei 2 s (Standard bisher). Es war nie eine harte Grenze – nach Ablauf kommen zwei tiefe Töne, und die Statistik zählt „im Fenster“. Gespeicherte Übungen behalten ihren Wert.
+- **Erkennungsart**: nur noch „Nur Ton“ oder „Ton + Erschütterung“. „Erschütterung allein“ und „Ton oder Erschütterung“ sind weg (ODER löst öfter falsch aus als jedes einzeln). Alte Einstellungen werden auf „Ton + Erschütterung“ gesetzt; die Kalibrierung wählt nie mehr „nur Erschütterung“. Die Testseite nutzt intern weiter beides für die Anzeige.
+- **Simple-Modus**: statt „Für alle Übungen“ ein Schalter „Schusserkennung“; ist er an, erscheint „Kalibrieren & testen“. Ansage und Spracheingabe gibt es im Simple-Modus nicht als Option; eine in Profi eingeschaltete Spracheingabe wird in Simple nicht benutzt. Die Ansage lässt sich im Lauf weiter über das Lautsprecher-Symbol umschalten.
+
 ## v3.55.0 (06.12.2026) – Training einfacher: Schritte, Daneben am Rand, Erkennung beim Training
 
 - **Profi-Einstellungen als Faden**: fünf nummerierte Schritte (Übung, Ziele, Ablauf, Wertung, Umfang), jeder mit Kurztext der aktuellen Auswahl. Immer nur einer offen, beim Öffnen der Seite alles zu – „Start“ ist ohne Scrollen sichtbar (vorher ~2 Bildschirmhöhen). Kein „Anpassen“ mehr im Profi-Modus. „Als eigene Übung speichern“ erscheint, wenn ein Schritt offen ist.

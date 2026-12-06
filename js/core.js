@@ -38,6 +38,7 @@ const HAD_SET=!!localStorage.getItem(LS_SET);
 let S=Object.assign(clone(DEF),load(LS_SET,DEF));
 if(HAD_SET){const st=load(LS_SET,DEF);['lp','stdOn','autoCount'].forEach(k=>{if(st[k]===undefined)S[k]=true})}
 if(S.lvl!=='simple'&&S.lvl!=='pro')S.lvl=HAD_SET?'pro':'simple';
+if(S.det!=='audio'&&S.det!=='both')S.det='both'; // v3.56: „Erschütterung allein“ und „Ton oder Erschütterung“ gibt es nicht mehr
 S.simple=Object.assign({d:'s3',count:20},S.simple||{});
 if(!['s3','p53'].includes(S.simple.d))S.simple.d='s3';if(![10,20,50].includes(S.simple.count))S.simple.count=20;
 S.cfg=Object.assign(clone(DEFCFG),S.cfg||{});if(!Array.isArray(S.plan))S.plan=[];if(!Array.isArray(S.presets))S.presets=[];

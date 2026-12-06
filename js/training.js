@@ -1,3 +1,4 @@
+const vIn=()=>S.voiceIn&&S.lvl!=='simple'; // im Simple-Modus gibt es keine Spracheingabe
 'use strict';
 /* KickerTrainer · Training und Auswertung nach der Session */
 /* ---------- Training ---------- */
@@ -69,8 +70,8 @@ async function startSession(cfg,plan,opt){
   $('#mLive').classList.toggle('hidden',!S.mic);
   if(micP&&!await micP)toast('Schusserkennung unvollständig – siehe Anzeige');
   if(d.react==='gap'&&!S.mic)toast('Ohne Schusserkennung: kein Timing, nur Treffer/Daneben');
-  if(S.mic&&S.voiceIn)toast('Hinweis: iOS kann Mikrofon und Spracheingabe nicht immer gleichzeitig');
-  if(S.voiceIn)recStart();
+  if(S.mic&&vIn())toast('Hinweis: iOS kann Mikrofon und Spracheingabe nicht immer gleichzeitig');
+  if(vIn())recStart();
   if(R.cfg.order==='weak'){R.share0={};weakKinds(R.cfg).forEach(k=>{const m={};weakShares(R.cfg,k).list.forEach(c=>m[c.k+'|'+c.g]=c.share);R.share0[k]=m});showWeakIntro()}
   else later(startRep,1000);
   requestAnimationFrame(tick);
@@ -186,8 +187,8 @@ function tick(){
   if(R.undo){txt='Korrektur · '+tgt}
   else switch(R.phase){
     case 'idle':txt='Bereit machen …';break;
-    case 'ready':if(readyMode()==='auto'){txt='Aufbauen · '+Math.max(1,Math.ceil((autoMs()-el)/1000))+(S.voiceIn?' · „Ja“ = bereit':' · tippen = bereit');frac=Math.min(1,el/autoMs())}
-      else txt=S.voiceIn?'Bereit? „Ja“ / Tippen':'Bereit? Tippen';break;
+    case 'ready':if(readyMode()==='auto'){txt='Aufbauen · '+Math.max(1,Math.ceil((autoMs()-el)/1000))+(vIn()?' · „Ja“ = bereit':' · tippen = bereit');frac=Math.min(1,el/autoMs())}
+      else txt=vIn()?'Bereit? „Ja“ / Tippen':'Bereit? Tippen';break;
     case 'grip':txt='Griffe …';break;
     case 'wait':txt='Achtung …';cls='alert';break;
     case 'call':txt=rem>0?tgt+' – JETZT':tgt+' · Zeit um';cls=rem>0?'alert':'late';frac=Math.max(0,rem/R.phaseDur);break;
@@ -197,7 +198,7 @@ function tick(){
     case 'result':txt=R.lastHit?(k==='pass'?'Gefangen':'Treffer'):(k==='pass'?'Verloren':'Daneben');cls=R.lastHit?'ok':'late';
       if(R.lastTm&&R.lastTm!=='ok'){txt=rxTxt(R.lastTm);cls='late'}
       if(R.corr){ // Auto-Treffer: deutlich als vorläufig kennzeichnen, Balken zeigt die Restzeit zum Überschreiben
-        txt=(R.corr.e.auto?(R.corr.e.tm==='ok'?'Im Fenster ⚡ '+fmt(R.corr.e.rt/1000)+' s':'Auto-Treffer'):txt)+(inputMode()==='seg'&&R.corr.e.l>0?' · Segment '+R.corr.e.l:'')+' · falsch? '+(S.voiceIn?'sagen oder tippen':'tippen')+' · '+Math.max(1,Math.ceil(rem/1000))+' s';
+        txt=(R.corr.e.auto?(R.corr.e.tm==='ok'?'Im Fenster ⚡ '+fmt(R.corr.e.rt/1000)+' s':'Auto-Treffer'):txt)+(inputMode()==='seg'&&R.corr.e.l>0?' · Segment '+R.corr.e.l:'')+' · falsch? '+(vIn()?'sagen oder tippen':'tippen')+' · '+Math.max(1,Math.ceil(rem/1000))+' s';
         frac=Math.max(0,rem/R.phaseDur)}break;
   }
   const mb=prMatch()&&!R.undo&&(R.phase==='call'||R.phase==='aim');
@@ -351,11 +352,11 @@ function showSummary(){
   html+='<p class="center" style="margin-top:12px">'+cfgLabel(R.cfg)+'</p>';
   const hasNext=R.plan&&R.plan.i+1<R.plan.steps.length,nextCfg=hasNext?R.plan.steps[R.plan.i+1]:null;
   let foot='';
-  if(hasNext)foot+='<p class="center" style="margin:0 0 2px">Nächste: '+cfgLabel(nextCfg)+(S.voiceIn?' · oder „Ja“':'')+'</p><button class="big primary" id="sumNext">Weiter: Station '+(R.plan.i+2)+' von '+R.plan.steps.length+'</button>';
+  if(hasNext)foot+='<p class="center" style="margin:0 0 2px">Nächste: '+cfgLabel(nextCfg)+(vIn()?' · oder „Ja“':'')+'</p><button class="big primary" id="sumNext">Weiter: Station '+(R.plan.i+2)+' von '+R.plan.steps.length+'</button>';
   foot+='<button class="big'+(hasNext?'':' primary')+'" id="sumAgain">Nochmal</button><div class="two eq"><button class="big" id="sumStats">Details / korrigieren</button><button class="big" id="sumHome">Menü</button></div>';
   $('#summaryBody').innerHTML='<div class="sumscroll">'+html+'</div><div class="sumfoot">'+foot+'</div>';$('#summary').classList.remove('hidden');
   const cfg=R.cfg,plan=R.plan;
-  if(hasNext){$('#sumNext').onclick=()=>startSession(nextCfg,{i:plan.i+1,steps:plan.steps,name:plan.name});if(S.voiceIn)recStart()}
+  if(hasNext){$('#sumNext').onclick=()=>startSession(nextCfg,{i:plan.i+1,steps:plan.steps,name:plan.name});if(vIn())recStart()}
   $('#sumAgain').onclick=()=>startSession(cfg,plan);
   if($('#sumCal'))$('#sumCal').onclick=()=>{recStop();$('#summary').classList.add('hidden');R=null;renderHome();show('home');openTest()};
   $('#sumHome').onclick=()=>{recStop();$('#summary').classList.add('hidden');R=null;renderHome();show('home')};

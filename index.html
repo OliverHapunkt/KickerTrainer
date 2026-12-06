@@ -11,7 +11,7 @@
 <title>KickerApp</title>
 <script>
 // Version und Datum: nur hier ändern. Hängt an CSS/JS als ?v=…, damit iOS nach einem Update keine alten Dateien mischt.
-window.KT_VER={v:'3.55.0',d:'2026-12-06'};
+window.KT_VER={v:'3.56.0',d:'2026-12-06'};
 // Kamera-Labor: für Nutzer ausgeblendet. Nur für Oliver: einmal mit ?lab=1 öffnen (bleibt auf diesem Gerät), ?lab=0 schaltet es wieder ab.
 // Kein Schutz, nur ein Versteck – der Code liegt öffentlich in js/lab.js.
 window.KT_LAB=window.KT_LAB===true||(function(){try{var q=new URLSearchParams(location.search).get('lab');if(q==='1')localStorage.setItem('kt_lab','1');if(q==='0')localStorage.removeItem('kt_lab');return localStorage.getItem('kt_lab')==='1'}catch(e){return false}})();
@@ -45,14 +45,18 @@ document.write('<link rel="stylesheet" href="css/app.css?v='+KT_VER.v+'">');
         <div class="chips sc" id="cRxm"></div><div class="chips sc" id="cRxa" style="margin-top:8px"></div>
         <label style="margin-top:12px">Schwierigkeit</label><div class="chips sc" id="cDyn"></div>
         <label id="lLvl" style="margin-top:10px">Stufe </label><div id="sLvl"></div><p class="hint" id="hLvl"></p>
-        <p class="hint warn hidden" id="hRx"></p></div><div class="sub"><label>Reihenfolge</label><div class="chips sc" id="cOrder"></div>
+        <p class="hint warn hidden" id="hRx"></p></div><div class="sub"><label>Reihenfolge</label><div class="chips sc" id="cOrder"></div><p class="hint" id="hOrder"></p>
         <div id="wSer" class="hidden"><div class="sub"><label>Serienlänge</label><div class="chips sc" id="cSer"></div></div><p class="hint" id="hSer"></p></div>
-        <div id="wWeak" class="hidden"><div class="sub"><label>Schwachstellen aus deinen letzten …</label><div class="chips sc" id="cWeakN"></div></div><p class="hint" id="hWeak"></p></div></div><div class="sub" id="wTiming"><label>Timing <button type="button" class="tipb" data-tip-k="timing" aria-label="Erklärung">ⓘ</button></label><div class="chips sc" id="cTiming"></div><p class="hint" id="hTiming"></p></div><div class="sub" id="wWindow"><label>Reaktionsfenster nach Signal</label><div id="cWindow"></div></div><div class="sub" id="wReady"><label>Aufbauzeit / „Bereit“ <button type="button" class="tipb" data-tip-k="setup" aria-label="Erklärung">ⓘ</button></label><div class="chips sc" id="cReady"></div><div class="hidden" id="sReady"></div><p class="hint" id="hReady"></p></div></div></div>
+        <div id="wWeak" class="hidden"><div class="sub"><label>Berücksichtigte Sessions</label><div class="chips sc" id="cWeakN"></div></div><p class="hint" id="hWeak"></p></div></div><div class="sub" id="wTiming"><label>Timing <button type="button" class="tipb" data-tip-k="timing" aria-label="Erklärung">ⓘ</button></label><div class="chips sc" id="cTiming"></div><p class="hint" id="hTiming"></p></div><div class="sub" id="wReady"><label>Aufbauzeit / „Bereit“ <button type="button" class="tipb" data-tip-k="setup" aria-label="Erklärung">ⓘ</button></label><div class="chips sc" id="cReady"></div><div class="hidden" id="sReady"></div><p class="hint" id="hReady"></p></div></div></div>
       <div class="stp" data-st="4"><button type="button" class="sth" aria-expanded="false"><span class="num">04</span><span class="stt"><b>Wertung</b><small id="sts4"></small></span><span class="ch" aria-hidden="true">›</span></button>
         <div class="stb"><div class="sub" id="wScore"><label>Wertung Schuss <button type="button" class="tipb" data-tip-k="scoring" aria-label="Erklärung">ⓘ</button></label><div class="chips sc" id="cScore"></div><p class="hint" id="hScore"></p></div><label class="row" id="wMissDir"><span>Daneben mit Richtung <button type="button" class="tipb" data-tip-k="missdir" aria-label="Erklärung">ⓘ</button><small>Nur Wertung „Einfach“: teilt „Daneben“ in links / rechts (aus Sicht des Schützen). Bei „Genau“ immer vorhanden</small></span><input type="checkbox" class="sw" id="oMissDir"></label><div class="sub" id="wPr"><label>Druckmodus</label><div id="cPr"></div><p class="hint" id="hPr"></p></div></div></div>
       <div class="stp" data-st="5"><button type="button" class="sth" aria-expanded="false"><span class="num">05</span><span class="stt"><b>Umfang</b><small id="sts5"></small></span><span class="ch" aria-hidden="true">›</span></button>
         <div class="stb"><div class="sub"><label>Umfang</label><div class="chips sc" id="cAmtC"></div><div id="cAmt" style="margin-top:10px"></div></div></div></div>
       <button class="link pill hidden" id="btnPreset">Als eigene Übung speichern</button>
+    </div>
+    <div id="simpleDet" class="hidden">
+      <label class="row"><span>Schusserkennung <button type="button" class="tipb" data-tip-k="detect" aria-label="Erklärung">ⓘ</button><small id="sdSum"></small></span><input type="checkbox" class="sw" id="oMicS"></label>
+      <button class="big hidden" id="btnCalS">Kalibrieren &amp; testen</button>
     </div>
     <div id="allWrap" class="hidden"><div class="alllbl">Für alle Übungen</div>
       <div class="stp mini" data-st="det"><button type="button" class="sth" aria-expanded="false"><span class="num"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/></svg></span><span class="stt"><b>Schusserkennung</b><small id="stsdet"></small></span><span class="ch" aria-hidden="true">›</span></button>

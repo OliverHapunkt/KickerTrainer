@@ -188,7 +188,8 @@ function renderHome(){
   $('#wTP').classList.toggle('hidden',!hasPass(c));$('#wTS').classList.toggle('hidden',!hasShot(c)||(d.react==='gap'&&c.rxa===false));
   chips($('#cTP'),[{v:0,t:'Egal'},{v:'wall',t:'Wall'},{v:'lane',t:'Lane'}],v=>c.tP.includes(v),v=>c.tP=toggleTarget(c.tP,v));
   chips($('#cTS'),(rx?[1,2,3,4,5]:[{v:0,t:'Tor (egal)'},1,2,3,4,5]).map(x=>typeof x==='number'?{v:x,t:String(x)}:x),v=>c.tS.includes(v),v=>c.tS=toggleTarget(c.tS,v));
-  chips($('#cOrder'),[{v:'mix',t:'Gemischt'},{v:'series',t:'Serie'},{v:'weak',t:'Schwachstellen'}],v=>c.order===v,v=>c.order=v);
+  chips($('#cOrder'),[{v:'mix',t:'Gemischt'},{v:'series',t:'Serie'},{v:'weak',t:'Schwächen'}],v=>c.order===v,v=>c.order=v);
+  $('#hOrder').textContent=c.order==='mix'?'Die Ziele kommen zufällig durcheinander – wie im echten Spiel.':c.order==='series'?'Dasselbe Ziel mehrmals hintereinander, dann das nächste. Gut zum Einüben eines Schusses.':'Die App wählt öfter die Ziele, die bei dir bisher schlechter liefen – nach deinen letzten Sessions.';
   $('#wSer').classList.toggle('hidden',c.order!=='series');
   if(c.order==='series'){
     chips($('#cSer'),[{v:0,t:'Auto'},3,5,7,10].map(x=>typeof x==='number'?{v:x,t:x+'×'}:x),v=>(c.ser||0)===v,v=>c.ser=v,renderHome);
@@ -197,15 +198,13 @@ function renderHome(){
   }
   $('#wWeak').classList.toggle('hidden',c.order!=='weak');
   if(c.order==='weak'){
-    chips($('#cWeakN'),[5,10,20].map(n=>({v:n,t:n+' Sessions'})),v=>c.weakN===v,v=>c.weakN=v);
+    chips($('#cWeakN'),[5,10,20].map(n=>({v:n,t:String(n)})),v=>c.weakN===v,v=>c.weakN=v);
     $('#hWeak').textContent=weakPreview(c);
   }
   chips($('#cTiming'),[{v:'free',t:'Freies Tempo'},{v:'signal',t:'Auf Signal'}],v=>c.timing===v,v=>c.timing=v);
   $('#hTiming').textContent=c.timing==='free'
     ?'Nach der Aufbauzeit wird das Ziel angesagt, du spielst in deinem Rhythmus.'
-    :'Nach „Bereit“ kommt das Ziel zufällig innerhalb der Regelzeit ('+d.rule+' s) – dann bleibt nur das Reaktionsfenster.';
-  $('#wWindow').classList.toggle('hidden',c.timing!=='signal'||rx);
-  slider($('#cWindow'),{min:1,max:4,step:.5,value:c.window,fmt:n=>fmt(n,n%1?1:0)+' s',onInput:v=>c.window=v});
+    :'Nach „Bereit“ kommt das Ziel zufällig innerhalb der Regelzeit ('+d.rule+' s) – dann hast du '+fmt(c.window||2,(c.window||2)%1?1:0)+' s Zeit.';
   // Aufbauzeit gilt für alle Modi. „Aus“ gibt es nur bei freiem Tempo (bei Signal und beim Schuss der Kombi ist „Bereit“ Pflicht)
   const needSetup=c.timing==='signal'||d.kind==='combo';
   if(needSetup&&c.ready==='off')c.ready='tap';
@@ -239,8 +238,10 @@ function renderHome(){
   $('#calState').textContent=S.cal?'Kalibriert am '+new Date(S.cal.at).toLocaleDateString('de-DE')+'. Bei anderem Tisch oder Ort neu kalibrieren.':'Nicht kalibriert – die Schwelle folgt dem Umgebungspegel. Kalibrieren ist genauer (Knopf unten).';
   $('#oAuto').checked=S.autoCount;$('#wCorr').classList.toggle('hidden',!S.autoCount);$('#oAuto').disabled=!S.mic;$('#oAuto').closest('.row').style.opacity=S.mic?'':'.5';
   chips($('#cCorr'),[2,3,5].map(n=>({v:n,t:n+' s'})),v=>S.corrWin===v,v=>S.corrWin=v);
-  chips($('#cDet'),[{v:'audio',t:'Ton'},{v:'motion',t:'Erschütterung'},{v:'both',t:'Ton + Erschütterung'},{v:'either',t:'Ton oder Erschütterung'}],v=>S.det===v,v=>{S.det=v;if(S.mic)detStart()});
+  chips($('#cDet'),[{v:'audio',t:'Nur Ton'},{v:'both',t:'Ton + Erschütterung'}],v=>S.det===v,v=>{S.det=v;if(S.mic)detStart()});
   $('#wMissDir').classList.toggle('hidden',!hasShot(c)||c.scoring==='exact');
+  $('#oMicS').checked=S.mic;$('#simpleDet').classList.toggle('hidden',!simple);$('#btnCalS').classList.toggle('hidden',!S.mic);
+  $('#sdSum').textContent=S.mic?(S.cal?'an · kalibriert '+agoTxt(calAgo()):'an · nicht kalibriert'):'aus';
   renderSteps(c,d,simple);
 }
 /* Profi-Einstellungen als Schritte: Kurztext je Schritt, immer nur einer offen (nicht gespeichert – beim Öffnen der Seite ist alles zu) */
@@ -255,7 +256,7 @@ function stepSums(c,d){
   if(hasShot(c))z.push(d.react==='gap'&&c.rxa===false?'ohne Ansage':(c.tS.length===1&&c.tS[0]===0)?'Tor (egal)':'Ziele '+c.tS.join(' '));
   t[2]=z.join(' · ');
   const r=c.ready==='off'?'':c.ready==='auto'?'Bereit: Auto '+(c.auto||5)+' s':'Bereit: tippen';
-  t[3]=[c.order==='mix'?'Gemischt':wk?'Schwachstellen':'Serie'+(c.ser?' ×'+c.ser:''),rx?rxCfgText(c):c.timing==='signal'?'auf Signal':'freies Tempo',r].filter(Boolean).join(' · ');
+  t[3]=[c.order==='mix'?'Gemischt':wk?'Schwächen':'Serie'+(c.ser?' ×'+c.ser:''),rx?rxCfgText(c):c.timing==='signal'?'auf Signal':'freies Tempo',r].filter(Boolean).join(' · ');
   const w=[];
   if(hasShot(c))w.push((c.scoring==='exact'?'Genau':'Einfach')+(c.scoring!=='exact'&&S.missDir?' mit Richtung':''));
   if(!(d.kind==='combo'||rx))w.push(prOn(c)?'Druck '+c.pr+' in Folge':'Druckmodus aus');
@@ -269,14 +270,14 @@ function renderSteps(c,d,simple){
   const t=stepSums(c,d);
   // Erkennung nur bei Schüssen; im Simple-Modus nur zeigen, wenn etwas davon an ist (sonst bleibt Simple simpel)
   const shot=hasShot(curCfg());
-  $('#allWrap').classList.toggle('hidden',simple&&!S.mic&&!S.voiceIn);
+  $('#allWrap').classList.toggle('hidden',simple);
   document.querySelector('.stp[data-st="det"]').classList.toggle('hidden',!shot&&!S.mic);
   document.querySelectorAll('.stp').forEach(el=>{const k=el.dataset.st;
     const sm=el.querySelector('.stt small');if(sm)sm.textContent=t[k]||'';
     const op=cfgStep===k;el.classList.toggle('open',op);el.querySelector('.sth').setAttribute('aria-expanded',String(op))});
   $('#btnPreset').classList.toggle('hidden',simple||!['1','2','3','4','5'].includes(cfgStep));
   // Hinweis über „Start“: Erkennung an, aber nicht (heute) kalibriert
-  const ca=calAgo(),h=$('#calHint'),need=S.mic&&shot&&(ca===null||ca>0);
+  const ca=calAgo(),h=$('#calHint'),need=!simple&&S.mic&&shot&&(ca===null||ca>0); // im Simple-Modus steht „Kalibrieren“ schon als Knopf unter dem Schalter
   h.classList.toggle('hidden',!need);
   if(need)h.innerHTML=(ca===null?'Schusserkennung ist nicht kalibriert – kalibriert ist sie genauer. ':'Schusserkennung zuletzt '+agoTxt(ca)+' kalibriert. Anderer Tisch oder Raum? ')+'<button type="button" id="calGo">Kalibrieren ›</button>';
 }
@@ -290,11 +291,13 @@ $('#oVoiceIn').onchange=async e=>{
   if(e.target.checked&&!(S.seen||{}).voiceIn){S.seen=Object.assign({},S.seen,{voiceIn:1});saveS();
     if(!await dlg('<h3 class="dtitle">Spracheingabe (Beta)</h3><p class="dmsg">Statt zu tippen sagst du das Ergebnis: „Ja“ = Treffer, „eins“ bis „fünf“ = Segment, „links“ / „rechts“ = daneben, „miss“ = daneben, unklar wohin.</p><p class="dmsg"><b>Nicht immer zuverlässig:</b> Bei Lärm, Musik oder schnellem Sprechen versteht die App manches falsch oder gar nicht. Prüf die Anzeige und korrigiere per Tippen – Tippen geht immer.</p><p class="dmsg">Braucht Internet (Safari erkennt Sprache teils über Apple-Server) und kann mit der Schusserkennung um das Mikrofon konkurrieren.</p>',[{t:'Einschalten',v:true,cls:'primary',primary:true},{t:'Abbrechen',v:false,cancel:true}])){e.target.checked=false;return}}
   S.voiceIn=e.target.checked;saveS();renderHome()};
-$('#oMic').onchange=async e=>{
+const micChange=async e=>{
   if(e.target.checked&&!(S.seen||{}).mic){S.seen=Object.assign({},S.seen,{mic:1});saveS();
     if(!await dlg('<h3 class="dtitle">Schusserkennung (experimentell)</h3><p class="dmsg">Das Handy hört den Knall des Schusses (Mikrofon) und/oder spürt den Ruck im Tisch (liegt dann direkt auf dem Tisch). Damit misst die App, wie schnell du nach der Ansage schießt. Mit „Auto-Treffer“ zählt ein erkannter Schuss gleich als Treffer.</p><p class="dmsg"><b>Nicht immer zuverlässig:</b> Laute Nachbartische, Stimmen oder ein harter Pass können auslösen, ein leiser Schuss kann fehlen. Darum: einmal pro Tisch <b>kalibrieren</b> (1 Minute, ein paar Schüsse) – dann ist sie deutlich genauer. Jedes Ergebnis lässt sich korrigieren.</p>',[{t:'Einschalten',v:true,cls:'primary',primary:true},{t:'Abbrechen',v:false,cancel:true}])){e.target.checked=false;return}}
   S.mic=e.target.checked;saveS();if(!S.mic){detStop();renderHome();return}
   if(!await detStart()){S.mic=false;saveS();e.target.checked=false}else toast('Schusserkennung aktiv ✓');renderHome()};
+$('#oMic').onchange=micChange;$('#oMicS').onchange=micChange;
+$('#btnCalS').onclick=()=>openTest();
 $('#oAuto').onchange=e=>{S.autoCount=e.target.checked;saveS();renderHome()};
 $('#oMSens').oninput=e=>{S.msens=+e.target.value;saveS()};
 $('#oSens').oninput=e=>{S.sens=+e.target.value;saveS()};
