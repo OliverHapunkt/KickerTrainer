@@ -146,11 +146,12 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#pTodo [data-conf]'); await pg.waitForTimeout(800);
   ok((await txt('#lobBody')).includes('Olli möchte das Spiel abbrechen'),'Lobby-Karte nennt den Antragsteller');
   await pg.click('#lobReqOk'); await pg.waitForTimeout(800);
-  ok((await lastState())==='cancelled','Dani stimmt zu: abgebrochen');
+  ok((await DB(()=>{const ms=__fake.DB.matches;return ms[ms.length-2].state}))==='cancelled'&&(await lastState())==='lobby','Dani stimmt zu: abgebrochen – die Lobby bleibt mit neuem Spiel');
   ok((await toasts()).includes('Spiel abgebrochen'),'Meldung „Spiel abgebrochen“');
 
   console.log('== Beendetes Spiel mit Konto löschen: beide stimmen zu ==');
   await asUser(H);
+  if(await pg.$('#pResume')){ await pg.click('#pResume'); await pg.waitForTimeout(900); await pg.click('#lobClose'); await pg.waitForTimeout(300); await dlgBtn('Lobby schließen'); await pg.waitForTimeout(900); await asUser(H) }
   await pg.click('#pcMode button:has-text("Einzel")'); await pg.waitForTimeout(150);
   await pg.fill('#pcGps input','3'); await pg.waitForTimeout(150);
   await pg.click('#pcStw button:has-text("Nur ein Satz")'); await pg.waitForTimeout(150);

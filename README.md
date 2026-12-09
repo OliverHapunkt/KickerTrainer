@@ -710,3 +710,9 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - Migration `20261210120000_lobby_plaetze.sql`; Tests: neu `99_test_lobby_plaetze.sql` (31), Browsertest `lobby-neu`; angepasst `lobby-abend`, `lobby-ablauf`, `lobby-beitritt`, `lobby-weg`, `naechstes-spiel`, `spiel-starten`, `regeln-browser`. Test-Hilfe in `fake-supabase.js` hält „Mehr“ für ältere Tests offen
 - Hilfe: Eintrag „Die Lobby“ neu, Bild `lobby.webp` ersetzt (`lobby2.webp` zeigt noch die alte Aufstellung)
 - Bekannt, unabhängig davon: `bilanz-bereich` (2 Prüfungen zu Spieltagen) schlägt schon vorher fehl
+
+## v3.60.1 (10.12.2026) – Abbruch hält die Lobby, Bank-Knopf, Gäste gekennzeichnet
+- **Fehler behoben**: Nach dem Abbruch eines laufenden Lobby-Spiels war die Lobby weg (`lobby_current` überspringt abgebrochene Spiele, `my_lobby` fand kein Spiel). Jetzt legt der Trigger sofort ein neues offenes Spiel an – gleiche Regeln, gleiche Aufstellung, außer eine Herausforderung wartet (`lobby_after_cancel`). Hängende Lobbys werden beim Einspielen repariert. Migration `20261210130000_abbruch_lobby.sql`
+- **Auf die Bank** direkt unter dem Tisch statt im Menü (Host: „Auf die Bank – ich zähle nur“)
+- **Gäste überall gleich gekennzeichnet**: kleines „Gast“ hinter dem Namen (`gTag`/`gName` in `core.js`): Tisch, Bank, Schlange, Duell, Zählkacheln, Live-Karte, Ergebnis/Spieldetail, Abend-Tabelle, Bilanz (Spiele, Gegner), Ergebnis eintragen. Gast-Kreise am Tisch gestrichelt. Offen: Tischbuch (kommt mit der Tischseite)
+- Backlog: „Gast übernehmen“ (Spiele eines Gastes an das neue Konto der echten Person übergeben)

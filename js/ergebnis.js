@@ -61,7 +61,7 @@ function ergNorm(st){
 }
 
 function ergHtml(st){
-  const nm = t => st['t' + t].map(p=>p ? esc(p.nickname) : '…').join(' &amp; ');
+  const nm = t => st['t' + t].map(p=>p ? gName(p.nickname, p.kind) : '…').join(' &amp; ');
   const row = (s, i) => {
     const stp = (side, v) => '<div class="ergstep"><button type="button" class="ergb" data-set="' + i + '" data-side="' + side + '" data-d="-1" aria-label="weniger">−</button>'
       + '<input type="number" inputmode="numeric" min="0" max="' + ERG_MAX + '" value="' + v + '" data-set="' + i + '" data-side="' + side + '" aria-label="Tore">'
@@ -71,7 +71,7 @@ function ergHtml(st){
   const slot = (t, k) => {
     const p = st['t' + t][k];
     return '<button type="button" class="ergslot' + (p ? '' : ' empty') + '" data-pick="' + t + ':' + k + '"' + (st.fixed || (t === 1 && k === 0) ? ' disabled' : '') + '>'
-      + (p ? esc(p.nickname) : 'Spieler wählen') + (st.fixed || (t === 1 && k === 0) ? '' : '<i>›</i>') + '</button>';
+      + (p ? gName(p.nickname, p.kind) : 'Spieler wählen') + (st.fixed || (t === 1 && k === 0) ? '' : '<i>›</i>') + '</button>';
   };
   let res;
   if(st.bad >= 0){

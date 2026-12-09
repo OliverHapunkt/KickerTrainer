@@ -226,7 +226,7 @@ function bzDiff(a, b){ const d = a - b; return a + ':' + b + ' <small>(' + (d > 
 
 function bzRows(items, kind){
   return items.map(e=>'<div class="mrow bzrow"' + (kind === 'opp' ? ' data-opp="' + e.id + '"' : '') + '><div>'
-    + '<b class="bznick">' + esc(e.nick || '?') + (e.kind === 'guest' ? ' <small class="tag">Gast</small>' : '') + '</b>'
+    + '<b class="bznick">' + esc(e.nick || '?') + gTag(e.kind) + '</b>'
     + '<small>' + e.n + (e.n === 1 ? ' Spiel' : ' Spiele') + ' · zuletzt ' + fmtDate(e.last) + '</small></div>'
     + '<span class="bzsl"><b>' + bzSL(e) + '</b>' + (e.n >= BZ_MIN_RATE ? '<small>' + pct(e.rate) + '</small>' : '') + '</span></div>').join('');
 }
@@ -413,7 +413,7 @@ function bzGamesTab(list){
 }
 function bzGameRow(m){
   const sets = m.sets.map(x=>m.team === 1 ? x[0] + ':' + x[1] : x[1] + ':' + x[0]).join('  ');
-  const vs = m.opps.map(p=>esc(p.nick)).join(' & '), mit = m.partner ? ' mit ' + esc(m.partner.nick) : '';
+  const vs = m.opps.map(p=>gName(p.nick, p.kind)).join(' &amp; '), mit = m.partner ? ' mit ' + gName(m.partner.nick, m.partner.kind) : '';
   return '<div class="mrow" data-mid="' + m.id + '"><div><b class="' + (m.draw ? '' : m.win ? 'up' : 'down') + '">'
     + (m.draw ? 'U' : m.win ? 'S' : 'N') + ' ' + (m.sets.length === 1 ? sets : m.sw + ':' + m.sl) + '</b><small>gegen ' + vs + (mit ? ' ·' + mit : '') + (m.sets.length > 1 ? ' · ' + sets : '') + (m.tbl ? ' · ' + esc(tblLabel(m.tbl, m.tn)) : '')
     + (m.cat === 'casual' ? ' · locker' : '') + (m.state === 'finished' ? ' · ⏳ unbestätigt' : '')
@@ -477,7 +477,7 @@ function renderBilanzOpp(el, list){
   const who = (ms.length ? ms[ms.length-1].opps.find(p=>p.id === BZ.opp) : null)
     || (BZ.raw.flatMap(m=>m.players).find(p=>p.id === BZ.opp)) || {nick:'?'};
   let h = '<button class="link" id="bzBack" style="padding-left:0">‹ Alle Gegner</button>' + bzFilters()
-    + '<div class="card"><h2>Du gegen ' + esc(who.nick) + '</h2>'
+    + '<div class="card"><h2>Du gegen ' + gName(who.nick, who.kind) + '</h2>'
     + (who.kind === 'guest' ? '' : '<button class="link plink" data-prof="' + BZ.opp + '" data-nick="' + esc(who.nick) + '" style="padding-left:0">Profil von ' + esc(who.nick) + ' ›</button>');
   if(!ms.length){
     h += '<p class="lead">Für diese Auswahl keine Spiele.</p></div>';

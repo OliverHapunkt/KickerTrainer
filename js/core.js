@@ -56,6 +56,9 @@ if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catc
 function saveS(){save(LS_SET,S)}
 
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+/* Gäste überall gleich kennzeichnen (v3.60.1): Name + kleines „Gast“ */
+function gTag(kind){ return kind === 'guest' ? ' <small class="gtag">Gast</small>' : '' }
+function gName(nick, kind){ return esc(nick) + gTag(kind) }
 function fmt(x,d=2){return x.toFixed(d).replace('.',',')}
 function pct(r){return Math.round(r*100)+' %'}
 function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2400)}

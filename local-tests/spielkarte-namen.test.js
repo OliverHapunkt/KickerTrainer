@@ -45,7 +45,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.evaluate(()=>pOpenMatch('m-dbl')); await pg.waitForTimeout(900);
   const t=await pg.textContent('#lobBody');
   ok(/Basti & Cara/.test(t)&&/Ich & Dino/.test(t),'Teams mit Namen statt „Team 1/2“');
-  ok(/Basti & Cara\s*(offen|bestätigt)/.test(t)&&/Ich & Dino\s*(offen|bestätigt)/.test(t),'Stand-Zeilen mit Namen')
+  ok(/Basti & Cara(\s*Gast)?\s*(offen|bestätigt)/.test(t)&&/Ich & Dino(\s*Gast)?\s*(offen|bestätigt)/.test(t),'Stand-Zeilen mit Namen')
   ok((await pg.$$('#lobBody .tlteam')).length===2,'Namen oben und unten an der Zeitleiste');
   ok((await pg.$$('#lobBody .tline .swp')).length===1,'Genau ein Tausch-Zeichen auf der Zeitleiste');
   ok((await pg.$$('#lobBody .swrow')).length===1&&/Positionstausch · Dino vorne, Ich hinten/.test(t),'Tauschzeile mit Namen im Torverlauf');

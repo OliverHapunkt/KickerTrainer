@@ -1072,7 +1072,14 @@
     return other.length?other:(m.host_id!==by?[m.host_id]:[]);
   }
   function endExec(m,k){
-    if(k==='cancel'){ m.state='cancelled'; m.join_code=null; m.end_req=null; m.end_req_by=null; m.end_req_at=null }
+    if(k==='cancel'){ const wasRun=m.state==='running'; m.state='cancelled'; m.join_code=null; m.end_req=null; m.end_req_by=null; m.end_req_at=null;
+      // v3.60.1: Abbruch in der Lobby → neues offenes Spiel mit gleicher Aufstellung (wie lobby_after_cancel)
+      const lob=m.lobby_id&&DB.lobbies.find(l=>l.id===m.lobby_id);
+      if(wasRun&&lob&&lob.state==='open'&&!DB.matches.some(x=>x.lobby_id===lob.id&&['lobby','running'].includes(x.state))){
+        const n=Object.assign({}, m, {id:uid(), state:'lobby', join_code:null, host_id:lob.host_id, created_at:new Date().toISOString(), finished_at:null, started_at:null, rev:1, rated:false, prev_match_id:m.id, played_ms:0, run_since:null});
+        DB.matches.push(n);
+        DB.match_players.filter(x=>x.match_id===m.id&&lobPresent(lob.id,x.player_id)).forEach(x=>DB.match_players.push(Object.assign({}, x, {match_id:n.id, is_host:x.player_id===n.host_id})));
+      } }
     else{ const id=m.id; const was=m.state;
       DB.matches=DB.matches.filter(x=>x.id!==id);
       for(const t of ['match_players','match_sets','goals','match_confirmations','rating_history']) DB[t]=DB[t].filter(x=>x.match_id!==id);

@@ -984,3 +984,9 @@ a.big.hlink:not(.primary){color:inherit}
 .lpdevt{font-size:11px;color:var(--mute)}
 .lpset small{display:block;font-size:12px;font-weight:400;color:var(--mute);margin-top:2px}
 .lpbl small{display:block;text-transform:none;letter-spacing:0;margin-top:2px}
+/* Gast-Kennzeichen (v3.60.1): überall gleich */
+.gtag{display:inline-block;font-size:11px;font-weight:600;line-height:1;padding:2px 6px;margin-left:4px;border-radius:999px;border:1px solid var(--line);color:var(--mute);background:transparent;vertical-align:2px;letter-spacing:0;text-transform:none}
+.lpseat .gtag,.lpchip .gtag{margin:0}
+.lpseat.guest .lpav,.lpchip.guest .lpav{background:var(--panel2)!important;color:var(--text)!important;border:2px dashed var(--mute)}
+.lpseat.t1.guest .lpav{border-color:var(--acc)}.lpseat.t2.guest .lpav{border-color:#f0845c}
+.lpbenchbtn{display:block;margin:10px auto 0;font-size:15px}

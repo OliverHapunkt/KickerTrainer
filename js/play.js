@@ -591,7 +591,7 @@ function renderMatch(){
 
   const lg = pLastGoal();
   const tile = p => '<button class="ptile' + (lg && lg.scorer && lg.scorer === p.player_id ? ' lastg' : '') + '" data-pid="' + p.player_id + '" data-team="' + p.team + '">'
-    + '<b>' + esc(p.nickname) + '</b>' + (pSlotOf(p) ? '<small>' + pSlotOf(p) + '</small>' : '')
+    + '<b>' + gName(p.nickname, p.kind) + '</b>' + (pSlotOf(p) ? '<small>' + pSlotOf(p) + '</small>' : '')
     + (p.device && p.player_id !== P.host ? '<small class="pdev">📱 ' + pDevText(p.device) + '</small>' : '') + '</button>';
   const teamCol = t => {
     if(P.detail === 'simple')
@@ -1237,9 +1237,9 @@ function pDuration(){
 }
 /* Namen eines Teams („Anna & Ben“), Rückfall „Team 1“ */
 function pTeamLbl(t){
-  const pl = ((L && L.players) || []).filter(p=>p.team === t), ps = pl.map(p=>p.nickname).filter(Boolean);
+  const pl = ((L && L.players) || []).filter(p=>p.team === t && p.nickname);
   const tn = pl.length === 2 ? tmName(pl[0].player_id, pl[1].player_id) : null;
-  return tn ? esc(tn) : ps.length ? esc(ps.join(' & ')) : 'Team ' + t;
+  return tn ? esc(tn) : pl.length ? pl.map(p=>gName(p.nickname, p.kind)).join(' &amp; ') : 'Team ' + t;
 }
 /* Positionstausch im Spiel, abgeleitet aus den Torschützen: Trifft A aus „Sturm“, steht der Mitspieler hinten (und umgekehrt).
    Ändert sich diese Aufstellung von einem Tor des Teams zum nächsten, wurde dazwischen getauscht. Ohne Tor kein Hinweis. */
@@ -1489,7 +1489,6 @@ function renderLobby(){
       if(lpHere(lob) > need * 2 || lob.games.length) mh += '<button class="big" id="lobSuggest">↻ Aufstellung vorschlagen</button>';
       mh += '<button class="big" id="lobLock">' + (lob.locked ? '🔓 Plätze freigeben' : '🔒 Plätze sperren – nur ich verteile') + '</button>';
     }
-    if(L.state === 'lobby' && pMyTeam() && !duel) mh += host ? '<button class="big" id="lobSitOut">Ich setze aus und zähle nur</button>' : '<button class="big" id="lobLeave">Auf die Bank</button>';
     if(lhost && lob.members.some(m=>m.present && m.kind === 'account' && m.player_id !== PL.me.id))
       mh += '<button class="big" id="lobHostTo">Host übergeben</button>';
     if(!lhost && meAcc && !cl) mh += '<button class="big" id="lobClaim">Host übernehmen</button>';
@@ -1723,7 +1722,7 @@ function pEveningStats(lob){
     const w1 = g.sets.filter(s=>s.w === 1).length, w2 = g.sets.filter(s=>s.w === 2).length;
     const g1 = g.sets.reduce((a,s)=>a + s.s1, 0), g2 = g.sets.reduce((a,s)=>a + s.s2, 0);
     for(const p of g.players){
-      const r = st[p.id] || (st[p.id] = {id:p.id, n:name(p.id), g:0, w:0, d:0, l:0, f:0, a:0, run:0, best:0});
+      const r = st[p.id] || (st[p.id] = {id:p.id, n:name(p.id), k:((lob.members.find(m=>m.player_id === p.id) || {}).kind), g:0, w:0, d:0, l:0, f:0, a:0, run:0, best:0});
       const mine = p.team === 1 ? w1 : w2, oth = p.team === 1 ? w2 : w1;
       r.g++; r.f += p.team === 1 ? g1 : g2; r.a += p.team === 1 ? g2 : g1;
       if(mine > oth){ r.w++; r.run++; r.best = Math.max(r.best, r.run) } else { mine === oth ? r.d++ : r.l++; r.run = 0 }
@@ -1738,7 +1737,7 @@ function pEveningCard(){
   let h = '<div class="card"><h2>Abend · ' + lob.games.length + ' Spiel' + (lob.games.length === 1 ? '' : 'e') + '</h2>';
   if(top && top.w) h += '<p class="lead">👑 ' + esc(top.n) + ' führt mit ' + top.w + ' Sieg' + (top.w === 1 ? '' : 'en') + '</p>';
   h += '<div class="evtab"><div class="evh"><span>Spieler</span><span>S-U-N</span><span>Tore</span></div>';
-  for(const r of rows) h += '<div class="evr"><span>' + esc(r.n) + '</span><span>' + r.w + '-' + r.d + '-' + r.l + '</span><span>'
+  for(const r of rows) h += '<div class="evr"><span>' + gName(r.n, r.k) + '</span><span>' + r.w + '-' + r.d + '-' + r.l + '</span><span>'
     + r.f + ':' + r.a + '</span></div>';
   h += '</div>';
   if(streak && streak.best >= 2) h += '<p class="hint">Längste Siegesserie: ' + esc(streak.n) + ' (' + streak.best + ' in Folge)</p>';
@@ -2126,7 +2125,7 @@ async function pSetDevice(d){
   }catch(e){ toast(errText(e, 'Nicht geändert')) }
 }
 function miTeamHtml(t, n, label, me){
-  const names = L ? L.players.filter(p=>p.team === t).map(p=>esc(p.nickname)).join(' · ') : '';
+  const names = L ? L.players.filter(p=>p.team === t).map(p=>gName(p.nickname, p.kind)).join(' · ') : '';
   return '<div class="miteam' + (me ? ' me' : '') + '"><span>' + label + '</span><b>' + n + '</b><small>' + names + '</small></div>';
 }
 
@@ -2520,9 +2519,9 @@ function lpSeat(p, t, sp, edit){
     return '<button type="button" class="lpseat free' + (lock ? ' lock' : '') + '" data-st="' + t + '"' + (sp ? ' data-sp="' + sp + '"' : '') + (edit ? '' : ' disabled')
       + '><span class="lpav">' + (lock ? '🔒' : '＋') + '</span><span class="lpnm">' + (edit && !lock ? 'Hier spielen' : 'frei') + '</span><span class="lppos">' + lbl + '</span></button>';
   }
-  return '<button type="button" class="lpseat t' + t + (me ? ' me' : '') + '" data-st="' + t + '"' + (sp ? ' data-sp="' + sp + '"' : '') + ' data-pid="' + p.player_id + '">'
+  return '<button type="button" class="lpseat t' + t + (me ? ' me' : '') + (p.kind === 'guest' ? ' guest' : '') + '" data-st="' + t + '"' + (sp ? ' data-sp="' + sp + '"' : '') + ' data-pid="' + p.player_id + '">'
     + '<span class="lpav">' + esc(lpIni(p.nickname)) + (p.device && !p.is_host ? '<i class="lpdev">📱</i>' : '') + '</span>'
-    + '<span class="lpnm">' + esc(p.nickname) + (p.is_host ? ' <small>Host</small>' : '') + '</span><span class="lppos">' + lbl + '</span>'
+    + '<span class="lpnm">' + esc(p.nickname) + (p.is_host ? ' <small>Host</small>' : '') + '</span>' + (p.kind === 'guest' ? '<span class="gtag">Gast</span>' : '') + '<span class="lppos">' + lbl + '</span>'
     + (p.device && !p.is_host ? '<span class="lpdevt">📱 ' + pDevText(p.device) + '</span>' : '') + '</button>';
 }
 function lpTeam(t, edit){
@@ -2552,8 +2551,8 @@ function lpPitch(duel){
   if(bench.length){
     const qd = new Set(qOf(lob).flatMap(e=>e.players.map(p=>p.id)));
     h += '<div class="lpbench"><div class="lpbl">Bank · ' + bench.length + '<small>Nächstes Spiel: ' + esc(pRotText(lob)) + '</small></div><div class="lpchips">'
-      + bench.map(m=>'<button type="button" class="lpchip' + (PL.me && m.player_id === PL.me.id ? ' me' : '') + '" data-pid="' + m.player_id + '">'
-        + '<span class="lpav">' + esc(lpIni(m.nickname)) + (qd.has(m.player_id) ? '<i class="lpdev">⚔</i>' : '') + '</span><span>' + esc(m.nickname) + '</span></button>').join('')
+      + bench.map(m=>'<button type="button" class="lpchip' + (PL.me && m.player_id === PL.me.id ? ' me' : '') + (m.kind === 'guest' ? ' guest' : '') + '" data-pid="' + m.player_id + '">'
+        + '<span class="lpav">' + esc(lpIni(m.nickname)) + (qd.has(m.player_id) ? '<i class="lpdev">⚔</i>' : '') + '</span><span>' + esc(m.nickname) + '</span>' + (m.kind === 'guest' ? '<span class="gtag">Gast</span>' : '') + '</button>').join('')
       + '</div></div>';
   }
   if(L.state === 'lobby' && !duel){
@@ -2565,6 +2564,9 @@ function lpPitch(duel){
       : '<button class="big lpgo" id="lobStart" disabled>' + (full ? 'Sturm und Abwehr klären' : 'Warte auf Spieler · ' + n + ' von ' + need * 2) + '</button>';
     else h += '<p class="hint center">' + (full && posOk ? 'Alle da – der Host startet.' : 'Warte auf Spieler · ' + n + ' von ' + need * 2) + '</p>';
     if(host && lob.host_plays === false) h += '<p class="hint center">Du setzt aus und zählst nur.</p>';
+    // Selbst auf die Bank: für alle sichtbar, nicht im Menü versteckt (Oliver 10.12.)
+    if(mine) h += host ? '<button class="link lpbenchbtn" id="lobSitOut">Auf die Bank – ich zähle nur</button>'
+                       : '<button class="link lpbenchbtn" id="lobLeave">Auf die Bank setzen</button>';
   }
   return h + '</div>';
 }
@@ -2600,7 +2602,7 @@ async function lpPersonSheet(pid){
     if(m.kind === 'account') b.push({t:'Sperren', v:'ban', cls:'danger'});
   }
   b.push({t:'Abbrechen', v:null, cancel:true});
-  const v = await dlg('<h3 class="dtitle">' + esc(nick) + (m.kind === 'guest' ? ' <small class="tag">Gast</small>' : '') + '</h3>', b);
+  const v = await dlg('<h3 class="dtitle">' + esc(nick) + gTag(m.kind) + '</h3>', b);
   if(!v) return;
   if(v === 'prof') return lpProfile(pid);
   try{
@@ -2635,7 +2637,7 @@ async function lpFreeSheet(t, sp){
   let pick = null;
   const v = await dlg('<h3 class="dtitle">Team ' + t + lbl + '</h3>'
     + (bench.length ? '<div class="picklist">' + bench.map(m=>'<button class="pickrow" data-pid="' + m.player_id + '">' + esc(m.nickname)
-        + (m.kind === 'guest' ? '<small>Gast</small>' : '') + '</button>').join('') + '</div>' : '<p class="dmsg">Niemand auf der Bank.</p>'),
+        + gTag(m.kind) + '</button>').join('') + '</div>' : '<p class="dmsg">Niemand auf der Bank.</p>'),
     [{t: meIn ? 'Ich wechsle hierher' : 'Ich spiele hier', v:'me', cls:'primary'}, {t:'Gast einsetzen', v:'guest'}, {t:'Abbrechen', v:null, cancel:true}],
     o=>o.addEventListener('click', ev=>{ const b = ev.target.closest('[data-pid]'); if(!b) return; pick = b.dataset.pid; o.querySelector('.dbtns [data-i="2"]').click() }));
   try{
@@ -2697,7 +2699,7 @@ function pQueueCard(){
   const row = (e, i) => {
     let r = '<div class="hfrow' + (e.id === lob.q_entry ? ' on' : '') + (e.out ? ' out' : '') + '"><span class="hfn">' + (i + 1) + '</span><span class="hfps">';
     r += e.players.map(p=>'<span class="hfp' + (PL.me && p.id === PL.me.id ? ' me' : '') + '">' + esc(p.nickname)
-      + (p.kind === 'guest' ? ' <small>Gast</small>' : '')
+      + gTag(p.kind)
       + (lh && !(PL.me && p.id === PL.me.id) ? '<button class="hfx" data-qout="' + p.id + '" aria-label="' + esc(p.nickname) + ' aus der Schlange nehmen">✕</button>' : '') + '</span>').join('<i>+</i>');
     if(!qFull(e)){
       r += '<i>+</i>' + (can ? '<button class="hffree" data-qjoin="' + e.id + '">＋ Platz frei</button>'
@@ -2721,7 +2723,7 @@ function pDuelCard(){
   if(!e) return '';
   const ids = e.players.map(p=>p.id);
   const ct = (L.players.find(p=>ids.includes(p.player_id)) || {}).team || 2, st = ct === 1 ? 2 : 1;
-  const nm = t => L.players.filter(p=>p.team === t).map(p=>esc(p.nickname)).join(' + ') || '…';
+  const nm = t => L.players.filter(p=>p.team === t).map(p=>gName(p.nickname, p.kind)).join(' + ') || '…';
   const key = lob.q_entry + (lob.q_yield ? '+y' : ''), fresh = DUELSEEN !== key; DUELSEEN = key;
   const left = Math.max(0, lob.q_left || 0); QCD.until = Date.now() + left * 1000;
   const need = L.mode === 'single' ? 1 : 2, pos = L.detail === 'full' && L.mode === 'double';

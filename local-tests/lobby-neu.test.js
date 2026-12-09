@@ -123,6 +123,22 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#lobCode'); await pg.waitForTimeout(300);
   ok((await pg.textContent('.dlg')).includes(c),'Code-Pille zeigt den Code');
   await pg.click('.dlg .dbtns button:has-text("Schließen")'); await pg.waitForTimeout(200);
+  // Gast gekennzeichnet; Bank-Knopf sichtbar ohne Menü
+  ok(!!(await pg.$('#lobSitOut'))&&await pg.isVisible('#lobSitOut'),'Host sieht „Auf die Bank“ direkt am Tisch');
+  // Abbruch eines laufenden Spiels: Lobby bleibt (Fehler 09.12.)
+  await pg.click('#lobStart'); await pg.waitForTimeout(1200);
+  const runId=await mid();
+  ok(await DB(()=>__fake.DB.matches.slice(-1)[0].state)==='running','Spiel läuft');
+  ok(/ok/.test(await asOther(H,'host_end',{p_match:runId,p_kind:'cancel'})),'Host bricht ab');
+  await asUser(H); await pg.waitForTimeout(400);
+  ok(!!(await pg.$('#pResume')),'Nach dem Abbruch: „Zur Lobby“ ist da');
+  await pg.click('#pResume'); await pg.waitForTimeout(1000);
+  ok(await vis('lobby')&&(await pg.$$('#lobBody .lpseat[data-pid]')).length===4,'Lobby offen, gleiche vier am Tisch');
+  // Gast-Kennzeichen
+  await DB(()=>{ const D=__fake.DB, m=D.matches.filter(x=>x.state==='lobby').pop(), g={id:'gx',nickname:'Test2',kind:'guest',owner_id:D.players.find(p=>p.nickname==='Olli').id};
+    D.players.push(g); D.lobby_members.push({lobby_id:m.lobby_id,player_id:'gx',left_at:null,banned:false,joined_at:Date.now()}); __fake.persist() });
+  await pg.evaluate(()=>pLobbyPoll(0)); await pg.waitForTimeout(800);
+  ok(/Test2\s*Gast/.test(await pg.textContent('#lobBody .lpchip.guest')),'Gast auf der Bank: „Gast“ am Namen');
   if(process.env.SHOT){ await pg.setViewportSize({width:390,height:844}); await pg.waitForTimeout(300); await pg.screenshot({path:'/tmp/hs/lpneu_host.png',fullPage:true}) }
   ok(!errs.length, 'Keine Fehler in der Konsole'+(errs.length?': '+errs.slice(0,3).join(' / '):''));
   await br.close(); srv.close();

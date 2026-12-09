@@ -129,6 +129,13 @@ select gtst('C setzt sich doch', '00000000-0000-4000-8000-0000000000f3', $$selec
 select gnum('… und ist aus der Schlange', 'super', $$select count(*) from lobby_queue where lobby_id = lob()$$, 0);
 select gtst('Spiel startet', '00000000-0000-4000-8000-0000000000f0', $$select public.start_match(cur())$$, 'ok');
 select gmsg('Im laufenden Spiel kein Platzwechsel', '00000000-0000-4000-8000-0000000000f3', $$select public.lobby_take_seat(run(), 1::smallint)$$, 'läuft');
+-- Abbruch: Lobby bleibt, neues Spiel mit gleicher Aufstellung (Fehler 09.12.)
+insert into tv select 'before', lineup(run());
+update matches set state = 'cancelled' where id = run();
+select gtst('Nach Abbruch: offenes Spiel da', 'super', $$select cur()::text$$, 'ok');
+select gtxt('… gleiche Aufstellung', 'super', $$select (lineup(cur()) = (select v from tv where k = 'before'))::text$$, 'true');
+select gtxt('my_lobby findet die Lobby', '00000000-0000-4000-8000-0000000000f0', $$select ((public.my_lobby()->>'match') = cur()::text)::text$$, 'true');
+select gtst('Weiter: Spiel startet', '00000000-0000-4000-8000-0000000000f0', $$select public.start_match(cur())$$, 'ok');
 -- Profil: Form und Rang
 select finish(run(), 1);
 update matches set state = 'confirmed' where id = (select id from matches where lobby_id = lob() order by created_at desc limit 1);
