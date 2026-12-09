@@ -77,7 +77,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   const m1=await DB(()=>{const m=__fake.DB.matches.slice(-1)[0];return {mode:m.mode,gps:m.goals_per_set,stw:m.sets_to_win,cat:m.category,wb:m.win_by,cap:m.goal_cap}});
   ok(m1.mode==='single'&&m1.gps===5&&m1.stw===1&&m1.cat==='casual'&&m1.wb===2&&m1.cap===8,'Lobby mit Standard: '+JSON.stringify(m1));
   ok(/\d{6}/.test(await code()),'Code zum Einladen da');
-  ok(await pg.$('#lobBody [data-guest]'),'Freie Plätze mit Gästen besetzbar');
+  ok(await pg.$('#lobBody .lpseat.free'),'Freie Plätze als Platz am Tisch sichtbar');
   // Einstellungen in der Lobby ändern → werden gemerkt
   await pg.click('#lobSet'); await pg.waitForTimeout(300); await pg.click('.dlg [data-s="rules"]'); await pg.waitForTimeout(400);
   await pg.click('.dlg [data-f="mode"] .chip:has-text("Doppel")'); await pg.waitForTimeout(150);

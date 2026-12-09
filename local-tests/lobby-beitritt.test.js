@@ -58,7 +58,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(await vis('lobby'),'Lobby-Bildschirm offen');
   const code=(await txt('.codecard .code')).trim();
   ok(/^\d{6}$/.test(code),'Sechsstelliger Code wird angezeigt: '+code);
-  ok((await txt('#lobBody')).includes('Noch frei'),'Freie Plätze sind ausgewiesen');
+  ok((await pg.$$('#lobBody .lpseat.free')).length>=1,'Freie Plätze sind ausgewiesen');
   ok(await pg.isDisabled('#lobStart'),'Start gesperrt, solange Plätze frei sind');
   ok(await pg.isVisible('#lobClose'),'Host kann die Lobby schließen');
 
@@ -78,7 +78,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.evaluate(c=>{for(const d of String(c))document.querySelector('.kp [data-k=\"'+d+'\"]').click()},code); await pg.waitForTimeout(250); await pg.waitForTimeout(800);
   ok(await vis('lobby'),'Mit richtigem Code in der Lobby');
   const jb=await txt('#lobBody');
-  ok(jb.includes('Du bist dabei'),'Mitspieler sieht „Du bist dabei“');
+  ok(!!(await pg.$('#lobBody .lpseat.me')),'Mitspieler sieht sich am Tisch');
   ok(!jb.includes('Code zum Beitreten'),'Mitspieler sieht den Code NICHT');
   ok(jb.includes('Olli')&&jb.includes('Basti'),'Beide stehen in der Aufstellung');
   ok(!(await pg.$('#lobStart')),'Mitspieler kann nicht starten');
@@ -98,14 +98,15 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
 
   console.log('== Host ordnet zu und füllt mit Gästen auf ==');
   // Basti landete in Team 2 – Team wechseln und wieder zurück
-  const t2before=await pg.$$eval('#lobBody .blockh',e=>e.map(x=>x.textContent));
-  ok(t2before.filter(x=>x.startsWith('Team')).join()==='Team 1,Team 2','Beide Teams werden gezeigt');
-  await pg.click('#lobBody [data-team] >> nth=1'); await pg.waitForTimeout(600);
-  ok((await pg.$$eval('#lobBody .lrow b',b=>b.map(x=>x.textContent))).length===4,'Vier Zeilen (zwei besetzt, zwei frei)');
-  await pg.click('#lobBody [data-team] >> nth=1'); await pg.waitForTimeout(600);
+  const t2before=await pg.$$eval('#lobBody .lpth b',e=>e.map(x=>x.textContent));
+  ok(t2before.join()==='Team 1,Team 2','Beide Teams werden gezeigt');
+  const bp=await pg.evaluate(()=>__fake.DB.players.find(p=>p.nickname==='Basti').id);
+  await pg.click('#lobBody .lpseat[data-pid="'+bp+'"]'); await pg.waitForTimeout(300); await pg.click('.dlg .dbtns button:has-text("Ins Team")'); await pg.waitForTimeout(600);
+  ok((await pg.$$('#lobBody .lpseat')).length===4,'Vier Plätze (zwei besetzt, zwei frei)');
+  await pg.click('#lobBody .lpseat[data-pid="'+bp+'"]'); await pg.waitForTimeout(300); await pg.click('.dlg .dbtns button:has-text("Ins Team")'); await pg.waitForTimeout(600);
 
   for(const name of ['Jan','Mara']){
-    await pg.click('#lobBody [data-guest] >> nth=0'); await pg.waitForTimeout(350);
+    await pg.click('#lobBody .lpseat.free >> nth=0'); await pg.waitForTimeout(300); await pg.click('.dlg .dbtns button:has-text("Gast einsetzen")'); await pg.waitForTimeout(350);
     if(await pg.$('.dlg .picklist')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) }   // Neuer Gast (ohne Gäste direkt)
     await pg.fill('.dlg .dinput',name); await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(700);
   }
@@ -152,7 +153,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(await vis('lobby'),'In der zweiten Lobby');
   await pg.click('#lobLeave'); await pg.waitForTimeout(250);
   await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(700);
-  ok(await vis('lobby')&&(await txt('#lobBody')).includes('Du sitzt auf der Bank'),'Nach „Auf die Bank“ bleibt man in der Lobby');
+  ok(await vis('lobby')&&!!(await pg.$('#lobBody .lpchip.me')),'Nach „Auf die Bank“ bleibt man in der Lobby');
   ok(await pg.evaluate(()=>__fake.DB.match_players.filter(p=>p.match_id===__fake.DB.matches.slice(-1)[0].id).length===1),
      'Nur noch der Host in der Lobby');
 

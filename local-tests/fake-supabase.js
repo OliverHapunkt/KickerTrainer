@@ -312,7 +312,7 @@
       const conf=new Set(DB.matches.filter(m=>m.state==='confirmed').map(m=>m.id));
       const gl=DB.goals.filter(g=>g.scorer_id===p.id&&conf.has(g.match_id));
       const hist=(DB.rating_history||[]).filter(h=>h.player_id===p.id).sort((x,y)=>String(x.at)<String(y.at)?-1:1).map(h=>[h.kind,Math.round(h.after),h.at]);
-      return res({id:p.id,nick:p.nickname,me:p.id===me.id,vis:p.profile_vis||'mates',ratings:rs,since:null,history:hist,
+      return res({id:p.id,nick:p.nickname,me:p.id===me.id,vis:p.profile_vis||'mates',ratings:rs,rank:{},form:[],since:null,history:hist,
         goals:{off:gl.filter(g=>g.scorer_position==='off'&&!g.own_goal).length,def:gl.filter(g=>g.scorer_position==='def'&&!g.own_goal).length,own:gl.filter(g=>g.own_goal).length,games:new Set(gl.map(g=>g.match_id)).size}});
     },
     is_admin: () => res(!!(window.__fakeAdmin||localStorage.getItem('__fakeadmin'))),
@@ -675,7 +675,7 @@
       return res({id:lob.id, host:lob.host_id,
         queue: qList(lob.id).map(e=>({id:e.id, need:e.need, skips:e.skips||0, out:!!e.skip_match, players:[e.p1,e.p2].filter(Boolean).map(pl)})),
         q_entry: lob.q_entry||null, q_left: lob.q_entry ? Math.max(0, Math.round(180-(Date.now()-lob.q_since)/1000)) : null,
-        q_yield: !!(lob.q_yield && qc && lob.q_yield===qc.id), rot:lob.rot||'same', balance:lob.balance!==false, host_plays:lob.host_plays!==false, group:lob.group_id||null, table:lob.table_id||null, table_name:lob.table_id?(((DB.kicker_tables||[]).find(t=>t.id===lob.table_id)||{}).name||null):null, group_name:lob.group_id?((DB.groups.find(g=>g.id===lob.group_id)||{}).name||null):null,
+        q_yield: !!(lob.q_yield && qc && lob.q_yield===qc.id), rot:lob.rot||'same', balance:lob.balance!==false, host_plays:lob.host_plays!==false, locked:!!lob.seats_locked, group:lob.group_id||null, table:lob.table_id||null, table_name:lob.table_id?(((DB.kicker_tables||[]).find(t=>t.id===lob.table_id)||{}).name||null):null, group_name:lob.group_id?((DB.groups.find(g=>g.id===lob.group_id)||{}).name||null):null,
         claim: lob.claim_by ? {by:lob.claim_by, nickname:(DB.players.find(p=>p.id===lob.claim_by)||{}).nickname, left:Math.max(0,Math.round(60-(Date.now()-lob.claim_at)/1000))} : null, open:lob.state==='open', code:lob.state==='open'?lob.code:null, current:cur?cur.id:null,
         members: DB.lobby_members.filter(x=>x.lobby_id===lob.id&&!x.banned).map(x=>{ const p=DB.players.find(y=>y.id===x.player_id)||{};
           return {player_id:x.player_id, nickname:p.nickname, kind:p.kind, present:!x.left_at} }),
@@ -735,6 +735,38 @@
       [1,2].forEach(t=>ids.filter((_,i)=>tms[i]===t).forEach((pid,k)=>DB.match_players.push({match_id:m.id,player_id:pid,team:t,
         position:(m.mode==='double'&&m.detail==='full')?(k===0?'off':'def'):null,is_host:pid===m.host_id})));
       persist(); return res(ids.length);
+    },
+    lobby_take_seat: a => {
+      const me=DB.players.find(p=>p.user_id===UID()), m=DB.matches.find(x=>x.id===a.p_match);
+      if(!m||m.state!=='lobby'||!m.lobby_id) return res(null,{message:'Das Spiel läuft schon',code:'P0001'});
+      const lob=DB.lobbies.find(l=>l.id===m.lobby_id);
+      if(!lobPresent(lob.id,me.id)) return res(null,{message:'Du bist nicht in der Lobby',code:'P0001'});
+      if(lob.seats_locked&&lob.host_id!==me.id) return res(null,{message:'Der Host verteilt die Plätze',code:'42501'});
+      if(lob.q_entry) return res(null,{message:'Gerade ist eine Herausforderung gesetzt – fordere heraus, dann bist du dran',code:'P0001'});
+      const need=m.mode==='single'?1:2, t=+a.p_team, oth=DB.match_players.filter(x=>x.match_id===m.id&&x.team===t&&x.player_id!==me.id);
+      if(oth.length>=need) return res(null,{message:'Der Platz ist schon belegt',code:'P0001'});
+      let pos=null;
+      if(m.mode==='double'&&m.detail==='full'){ pos=a.p_pos||(oth.some(x=>x.position==='off')?'def':'off'); if(oth.some(x=>x.position===pos)) return res(null,{message:'Der Platz ist schon belegt',code:'P0001'}) }
+      const mine=DB.match_players.find(x=>x.match_id===m.id&&x.player_id===me.id);
+      if(mine){ mine.team=t; mine.position=pos } else DB.match_players.push({match_id:m.id,player_id:me.id,team:t,position:pos,is_host:me.id===m.host_id});
+      if(me.id===lob.host_id) lob.host_plays=true;
+      DB.lobby_queue.forEach(e=>{ if(e.lobby_id===lob.id){ if(e.p1===me.id) e.p1=null; if(e.p2===me.id) e.p2=null; if(!e.p1&&e.p2){e.p1=e.p2;e.p2=null} } });
+      DB.lobby_queue=DB.lobby_queue.filter(e=>e.p1);
+      persist(); return res(null);
+    },
+    lobby_swap_pos: a => {
+      const me=DB.players.find(p=>p.user_id===UID()), m=DB.matches.find(x=>x.id===a.p_match), who=a.p_player||me.id;
+      if(!m||m.state!=='lobby') return res(null,{message:'Das Spiel läuft schon',code:'P0001'});
+      if(!(m.mode==='double'&&m.detail==='full')) return res(null,{message:'In diesem Spiel gibt es kein Sturm und Abwehr',code:'P0001'});
+      const w=DB.match_players.find(x=>x.match_id===m.id&&x.player_id===who); if(!w) return res(null,{message:'Nicht im Spiel',code:'P0001'});
+      if(m.host_id!==me.id&&!DB.match_players.some(x=>x.match_id===m.id&&x.player_id===me.id&&x.team===w.team)) return res(null,{message:'Tauschen kann nur das Team selbst oder der Host',code:'42501'});
+      DB.match_players.filter(x=>x.match_id===m.id&&x.team===w.team).forEach(x=>{ x.position=x.position==='off'?'def':'off' });
+      persist(); return res(null);
+    },
+    lobby_set_lock: a => {
+      const me=DB.players.find(p=>p.user_id===UID()), lob=DB.lobbies.find(l=>l.id===a.p_lobby);
+      if(!lob||lob.host_id!==me.id) return res(null,{message:'Das entscheidet der Host',code:'42501'});
+      lob.seats_locked=!!a.p_locked; persist(); return res(null);
     },
     lobby_seat: a => {
       const me = DB.players.find(p=>p.user_id===UID()), m = DB.matches.find(x=>x.id===a.p_match);
@@ -1075,4 +1107,11 @@
       if(window.__fake.offline) return Promise.resolve(res(null,{message:'Failed to fetch'}));
       return Promise.resolve(RPC[name]?RPC[name](args||{}):res(null,{message:'rpc '+name+' fehlt'})) }
   }}};
+})();
+// Nur für Tests: „Mehr“ in der Lobby (v3.60) offen halten, damit ältere Tests die Knöpfe direkt finden.
+// Ein Test, der das Zuklappen prüft, setzt localStorage.__ktMoreClosed = '1'.
+(function(){
+  const open = () => { if(localStorage.getItem('__ktMoreClosed')) return; document.querySelectorAll('details.lpmore:not([open])').forEach(d=>d.open = true) };
+  const start = () => { new MutationObserver(open).observe(document.documentElement, {childList:true, subtree:true}); open() };
+  if(document.documentElement) start(); else document.addEventListener('DOMContentLoaded', start);
 })();

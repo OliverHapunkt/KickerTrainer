@@ -63,7 +63,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
 
   const dlgBtn=t=>pg.click('.dlg .dbtns button:has-text("'+t+'")');
   const lob=()=>txt('#lobBody');
-  const code=async()=>(await txt('#lobBody .code')).trim();
+  const code=async()=>(await pg.$('#lobBody .code') ? await txt('#lobBody .code') : await txt('#lobCode b')).trim();
 
   console.log('== Host öffnet die Lobby ==');
   await asUser(H); await setNick('Olli');
@@ -79,9 +79,9 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
 
   console.log('== Spieler kommen ==');
   await asUser(B); await setNick('Basti'); await join(c1);
-  ok(await vis('lobby')&&(await lob()).includes('Du bist dabei'),'Basti spielt (freier Platz)');
+  ok(await vis('lobby')&&!!(await pg.$('#lobBody .lpseat.me')),'Basti spielt (freier Platz)');
   await asUser(C); await setNick('Cleo'); await join(c1);
-  ok((await lob()).includes('Du sitzt auf der Bank'),'Cleo sitzt auf der Bank');
+  ok(!!(await pg.$('#lobBody .lpchip.me')),'Cleo sitzt auf der Bank');
   ok((await toasts()).includes('Bank'),'Hinweis Bank');
   ok((await lob()).includes('Ich bin weg'),'Cleo kann gehen');
   await asUser(E); await setNick('Troll'); await join(c1);
@@ -89,7 +89,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   console.log('== Host: sperren, neuer Code ==');
   await asUser(H); await pg.click('#pResume'); await pg.waitForTimeout(900);
   ok((await lob()).includes('Cleo')&&(await lob()).includes('Troll'),'Host sieht die Bank');
-  await pg.click('#lobBody [data-ban="'+await pid('Troll')+'"]'); await pg.waitForTimeout(300); await dlgBtn('Sperren'); await pg.waitForTimeout(700);
+  await pg.click('#lobBody .lpchip[data-pid="'+await pid('Troll')+'"]'); await pg.waitForTimeout(300); await dlgBtn('Sperren'); await pg.waitForTimeout(300); await dlgBtn('Sperren'); await pg.waitForTimeout(700);
   ok(!(await lob()).includes('Troll'),'Troll ist weg');
   await pg.click('#lobNewCode'); await pg.waitForTimeout(300); await dlgBtn('Neuer Code'); await pg.waitForTimeout(700);
   const c2=await code(); ok(c2!==c1,'Neuer Code '+c2);
@@ -113,15 +113,15 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok((await code())===c2,'Code bleibt gleich');
 
   console.log('== Wechsel: Basti raus, Cleo rein ==');
-  await pg.click('#lobBody [data-rm="'+await pid('Basti')+'"]'); await pg.waitForTimeout(700);
+  await pg.click('#lobBody .lpseat[data-pid="'+await pid('Basti')+'"]'); await pg.waitForTimeout(300); await dlgBtn('Auf die Bank'); await pg.waitForTimeout(700);
   ok((await lob()).includes('Bank'),'Basti auf der Bank');
-  await pg.click('#lobBody [data-seat="'+await pid('Cleo')+'"]'); await pg.waitForTimeout(700);
+  await pg.click('#lobBody .lpchip[data-pid="'+await pid('Cleo')+'"]'); await pg.waitForTimeout(300); await dlgBtn('In Team'); await pg.waitForTimeout(700);
   ok(!(await pg.evaluate(()=>document.querySelector('#lobStart').disabled)),'Cleo eingesetzt, startklar');
   await asUser(C); await pg.click('#pResume'); await pg.waitForTimeout(900);
-  ok((await lob()).includes('Du bist dabei'),'Cleo sieht: Du bist dabei');
+  ok(!!(await pg.$('#lobBody .lpseat.me')),'Cleo sieht sich am Tisch');
   ok((await lob()).includes('Abend · 1 Spiel'),'Cleo sieht die Abend-Tabelle');
   await asUser(B); await pg.click('#pResume'); await pg.waitForTimeout(900);
-  ok((await lob()).includes('Du sitzt auf der Bank'),'Basti sitzt auf der Bank');
+  ok(!!(await pg.$('#lobBody .lpchip.me')),'Basti sitzt auf der Bank');
   await pg.click('#lobGone'); await pg.waitForTimeout(300); await dlgBtn('Ich bin weg'); await pg.waitForTimeout(700);
   ok(await vis('play'),'Basti ist gegangen');
   ok(!(await pg.$('#pResume')),'Basti hat keine offene Lobby mehr');

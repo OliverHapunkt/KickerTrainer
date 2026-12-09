@@ -933,3 +933,54 @@ a.big.hlink:not(.primary){color:inherit}
 #qBanner small{color:var(--acc);font-size:13px;white-space:nowrap}
 @keyframes qSw{0%,100%{transform:rotate(0)}30%{transform:rotate(-25deg)}60%{transform:rotate(20deg)}}
 @media (prefers-reduced-motion:reduce){.hfduel.hfanim .hfl,.hfduel.hfanim .hfr,.hfduel.hfanim .hfvs>i,.hfduel.hfanim::after,#qBanner .qsw{animation:none}}
+/* Lobby neu (v3.60): Kopfzeile, Tisch-Grafik, Bank */
+.lphead{margin:-2px 0 12px}
+.lprow{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.lpkind{flex:1;min-width:0;font-size:17px;font-weight:700;color:var(--text);background:none;border:0;padding:0;text-align:left;min-height:0}
+.lpkind small{display:block;font-size:12px;font-weight:400;color:var(--mute)}
+.lpkind.tb small{color:var(--acc)}
+.lpcode{flex:none;display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:999px;padding:6px 12px;min-height:36px;font-size:15px;letter-spacing:.06em}
+.lpcode .ic{width:18px;height:18px}
+.lppitch{padding:12px}
+.lpteam{border-radius:14px;padding:8px 10px 10px}
+.lpt1{background:rgba(31,184,166,.12);border:1px solid rgba(31,184,166,.35)}
+.lpt2{background:rgba(240,132,92,.12);border:1px solid rgba(240,132,92,.35)}
+.lpth{display:flex;align-items:baseline;gap:8px;font-size:13px;margin-bottom:6px}
+.lpt1 .lpth b{color:var(--acc)}.lpt2 .lpth b{color:#f0845c}
+.lpth small{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lpseats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lpseats.one{grid-template-columns:1fr}
+.lpseat{display:flex;flex-direction:column;align-items:center;gap:4px;background:transparent;border:0;border-radius:12px;padding:8px 4px;min-height:0;color:var(--text);-webkit-touch-callout:none;user-select:none}
+.lpseat:active{background:rgba(255,255,255,.06)}
+.lpav{position:relative;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:17px;background:var(--panel2)}
+.lpseat.t1 .lpav{background:var(--acc);color:#06201c}
+.lpseat.t2 .lpav{background:#f0845c;color:#2a1006}
+.lpseat.me .lpav{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--text)}
+.lpseat.free .lpav{background:transparent;border:2px dashed var(--mute);color:var(--mute);font-size:22px;font-weight:400}
+.lpseat.free:not(.lock) .lpnm{color:var(--acc)}
+.lpseat.free:disabled{opacity:.6}
+.lpnm{font-size:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lpnm small{color:var(--mute);font-size:11px}
+.lppos{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;min-height:13px}
+.lpdev{position:absolute;right:-4px;bottom:-4px;font-size:14px;font-style:normal}
+.lpvs{text-align:center;font-size:12px;color:var(--mute);margin:6px 0;letter-spacing:.1em;text-transform:uppercase}
+.lptip{margin:10px 0 0}
+.lpbench{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.lpbl{font-size:12px;color:var(--mute);margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em}
+.lpchips{display:flex;flex-wrap:wrap;gap:6px 12px}
+.lpchip{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;padding:2px;min-height:0;color:var(--text);font-size:13px;max-width:64px}
+.lpchip span:last-child{max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lpchip .lpav{width:40px;height:40px;font-size:14px}
+.lpchip.me .lpav{box-shadow:0 0 0 2px var(--text)}
+.lpgo{margin-top:12px}
+.lpmore{margin:4px 0 12px}
+.lpmore summary{list-style:none;text-align:center;color:var(--mute);padding:12px;cursor:pointer;font-size:15px}
+.lpmore summary::-webkit-details-marker{display:none}
+.lpmore summary::after{content:' ▾'}.lpmore[open] summary::after{content:' ▴'}
+.pform{display:flex;align-items:center;gap:6px;justify-content:center;margin:8px 0 4px}
+.pform small{color:var(--mute);font-size:11px;margin-left:4px}
+.pf{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;font-size:12px;font-weight:700}
+.pf.S{background:#1f9d55;color:#fff}.pf.N{background:#c0392b;color:#fff}.pf.U{background:var(--panel2);color:var(--text)}
+.lpdevt{font-size:11px;color:var(--mute)}
+.lpset small{display:block;font-size:12px;font-weight:400;color:var(--mute);margin-top:2px}
+.lpbl small{display:block;text-transform:none;letter-spacing:0;margin-top:2px}

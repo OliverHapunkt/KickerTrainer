@@ -626,6 +626,9 @@ function bzProfileHtml(p){
   h += '<div class="bigpct" style="font-size:32px">' + bzSL({w, d, l:n - w - d}) + '</div>'
     + '<p class="center hint" style="margin-top:2px">' + n + (n === 1 ? ' gewertetes Spiel' : ' gewertete Spiele')
     + (p.since ? ' · seit ' + fmtDate(Date.parse(p.since)) : '') + (n >= BZ_MIN_RATE ? ' · ' + pct(w / n) + ' Siege' : '') + '</p>';
+  const F = p.form || [];
+  if(F.length) h += '<div class="pform" aria-label="Letzte Spiele">' + F.map(r=>'<span class="pf ' + r + '">' + r + '</span>').join('') + '<small>letzte Spiele, neuestes links</small></div>';
+  for(const [k,t] of kinds) if(p.rank && p.rank[k]) h += kv('Rangliste ' + t, '<b>' + p.rank[k].pos + '.</b> <small>von ' + p.rank[k].of + '</small>');
   for(const [k,t] of kinds){
     h += kv('Elo ' + t, '<b>' + R[k].rating + '</b> <small>' + R[k].games + (R[k].games === 1 ? ' Spiel' : ' Spiele')
       + (R[k].games < 10 ? ' · vorläufig' : '') + '</small>');

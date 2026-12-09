@@ -55,7 +55,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok((await pg.textContent('#lobBody')).includes('Bonzini'),'Aufstellung zeigt den neuen Tisch');
 
   console.log('== Spiel, Speicher-Hinweis, danach zurück zur Lobby ==');
-  await pg.click('#lobBody [data-guest="2"]'); await pg.waitForTimeout(300);
+  await pg.click('#lobBody .lpt2 .lpseat.free >> nth=0'); await pg.waitForTimeout(300); await pg.click('.dlg .dbtns button:has-text("Gast einsetzen")'); await pg.waitForTimeout(300);
   if(await pg.$('.dlg .picklist')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) }
   await pg.fill('.dlg .dinput','Mia'); await pg.click('.dlg .dbtns [data-i="0"]');
   await pg.waitForTimeout(600);

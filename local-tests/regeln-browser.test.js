@@ -167,7 +167,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(700);
   ok((await txt('#lobBody')).includes('Einzel'),'Auf Einzel umgestellt');
   ok(await pg.evaluate(()=>__fake.DB.matches.slice(-1)[0].mode==='single'),'Server: Einzel');
-  ok((await pg.$$('#lobBody .lrow.empty')).length===1,'Nur noch ein freier Platz');
+  ok((await pg.$$('#lobBody .lpseat.free')).length===1,'Nur noch ein freier Platz');
   await asUser(BB);
   await pg.click('#pJoinBtn'); await pg.waitForTimeout(250);
   await pg.evaluate(c=>{for(const d of String(c))document.querySelector('.kp [data-k="'+d+'"]').click()},code); await pg.waitForTimeout(900);

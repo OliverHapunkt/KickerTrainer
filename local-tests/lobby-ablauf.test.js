@@ -94,12 +94,12 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   // Host setzt sich von der Bank selbst wieder ein → spielt wieder mit
   const me=await pid('Olli');
   const ps=L1.ps; const victim=await pid(ps.find(p=>p.t===1).n);
-  await pg.click('#lobBody [data-rm="'+victim+'"]'); await pg.waitForTimeout(700);
-  await pg.click('#lobBody [data-seat="'+me+'"]'); await pg.waitForTimeout(800);
+  await pg.click('#lobBody .lpseat[data-pid="'+victim+'"]'); await pg.waitForTimeout(300); await dlgBtn('Auf die Bank'); await pg.waitForTimeout(700);
+  await pg.click('#lobBody .lpseat.free >> nth=0'); await pg.waitForTimeout(300); await dlgBtn('Ich spiele hier'); await pg.waitForTimeout(800);
   ok(await DB(()=>__fake.DB.lobbies.slice(-1)[0].host_plays===true),'Selbst eingesetzt: spielt wieder mit');
-  ok(await pg.$('#lobBody [data-rm="'+me+'"]'),'Host hat ✕ bei sich selbst');
-  await pg.click('#lobBody [data-rm="'+me+'"]'); await pg.waitForTimeout(800);
-  ok(await DB(()=>__fake.DB.lobbies.slice(-1)[0].host_plays===false),'✕ bei sich: setzt aus');
+  ok(await pg.$('#lobSitOut'),'Host kann unter „Mehr“ aussetzen');
+  await pg.click('#lobSitOut'); await pg.waitForTimeout(800);
+  ok(await DB(()=>__fake.DB.lobbies.slice(-1)[0].host_plays===false),'Aussetzen: Host zählt nur');
   ok(/Du setzt aus/.test(await toasts()),'Hinweis „Du setzt aus und zählst nur“');
   await pg.click('#lobSuggest'); await pg.waitForTimeout(800);
   ok(/Neu aufgestellt/.test(await toasts())&&(await DB(()=>{const D=__fake.DB,l=D.lobbies.slice(-1)[0],m=D.matches.filter(x=>x.lobby_id===l.id&&x.state==='lobby').pop();return D.match_players.filter(x=>x.match_id===m.id).length}))===4,'Vorschlag füllt wieder vier Plätze');

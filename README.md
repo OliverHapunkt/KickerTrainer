@@ -699,3 +699,14 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - Hilfe-Seite: neuer Eintrag „Herausfordern“ mit zwei Bildern; Werbeseite nennt es in der Lobby
 - Tests: neu `99_test_herausfordern.sql` (67), Browsertest `herausfordern` (26); alle SQL- und Browsersuiten grün
 - **Ungeprüft**: echter Abend mit mehreren Handys; Countdown nach Standby (springt beim nächsten Abruf auf die richtige Zeit)
+
+## v3.60.0 (10.12.2026) – Lobby neu: der Tisch im Mittelpunkt
+- **Kopfzeile**: „📍 Tisch · Tischlobby“ oder „Freie Lobby“; Code als Pille (antippen: Code, QR, neuer Code). Großer Code nur, solange weniger als vier da sind. Chips: gewertet/locker, Modus und Regeln, Gruppe, 🔒 bei gesperrten Plätzen
+- **Tisch-Grafik** statt Aufstellungsliste: zwei farbige Team-Hälften, im Doppel **Abwehr links, Sturm rechts**; Bank als Kreise darunter, mit „Nächstes Spiel: …“; ein Hauptknopf („Los!“ / „Warte auf Spieler · 3 von 4“)
+- **Antippen**: freier Platz = selbst einsteigen (`lobby_take_seat`, Standard für alle), auf sich = Sturm/Abwehr tauschen (`lobby_swap_pos`), auf andere = Profil-Karte; Host bekommt eine Auswahl (umsetzen, Team, Bank, Gast, rausnehmen, sperren)
+- **Host sperrt** die Plätze unter „Mehr“ (`lobby_set_lock`, `lobbies.seats_locked`); Tauschen im eigenen Team geht trotzdem
+- **Mehr** (eingeklappt): Spiel-Einstellungen, Aufstellung vorschlagen, Plätze sperren, Ich setze aus, Auf die Bank, Host übergeben/übernehmen, Ich bin weg, Lobby schließen
+- **Profil-Karte**: zusätzlich Form (letzte 5 gewertete Spiele S/N/U, ohne Gegner) und Ranglistenplatz (nur mit Zustimmung zur Rangliste, ab 10 Spielen) – `player_profile` erweitert
+- Migration `20261210120000_lobby_plaetze.sql`; Tests: neu `99_test_lobby_plaetze.sql` (31), Browsertest `lobby-neu`; angepasst `lobby-abend`, `lobby-ablauf`, `lobby-beitritt`, `lobby-weg`, `naechstes-spiel`, `spiel-starten`, `regeln-browser`. Test-Hilfe in `fake-supabase.js` hält „Mehr“ für ältere Tests offen
+- Hilfe: Eintrag „Die Lobby“ neu, Bild `lobby.webp` ersetzt (`lobby2.webp` zeigt noch die alte Aufstellung)
+- Bekannt, unabhängig davon: `bilanz-bereich` (2 Prüfungen zu Spieltagen) schlägt schon vorher fehl

@@ -156,13 +156,17 @@ const T = [
   <ol class="steps"><li><b>Spiel starten</b> öffnet sofort eine Lobby. Du bist Host.</li><li>Die anderen tippen auf <b>Spiel beitreten</b> und geben den sechsstelligen Code ein oder scannen den QR-Code.</li><li>Steht ihr an einem Tisch mit KickerApp-Aufkleber, reicht es, diesen zu scannen – siehe <a href="#t=tische&i=scannen">Am Tisch scannen</a>.</li></ol>
   <p>Die App merkt sich deine zuletzt benutzten Einstellungen (Einzel/Doppel, Regeln, Wertung). Ändern kannst du alles in der Lobby.</p>
   <p><b>Ohne Netz</b> geht nur ein Spiel mit Gästen. Es wird hochgeladen, sobald wieder Verbindung besteht.</p>`},
- {id:'lobby', t:'Die Lobby', s:'Code, Aufstellung, Einstellungen', img:[[IMG+'lobby.webp','Lobby mit Kopfzeile, Code und Aufstellung'],[IMG+'lobby2.webp','Aufstellung mit Teams und Start-Knopf']], b:`
-  <p>Oben steht die <b>Kopfzeile</b>: ob das Spiel gewertet wird, für welche Gruppe und an welchem Tisch (<a href="#t=spielen&i=wertung">mehr dazu</a>). Darunter der Code zum Beitreten.</p>
-  <h3>Als Host</h3><ul class="chk"><li><b>Aufstellung</b>: Spieler mit <span class="k">→ Team 2</span> verschieben, im Doppel <span class="k">Sturm</span>/<span class="k">Abwehr</span> tauschen, mit <span class="k">✕</span> herausnehmen.</li>
-  <li><b>Gast einsetzen</b> für Mitspieler ohne Handy.</li>
-  <li>Die Zeile mit <span class="k">⚙</span> öffnet die Einstellungen: Modus, Regeln, Tischmodell, nächstes Spiel, Gruppe.</li>
-  <li><b>Spiel starten</b>, wenn alle stehen. <b>Host übergeben</b>, wenn du gehst.</li></ul>
-  <p>Der Host muss nicht selbst mitspielen – er kann auf der Bank sitzen und nur zählen. Dann bestätigen beide Teams das Ergebnis.</p>
+ {id:'lobby', t:'Die Lobby', s:'Der Tisch: Teams, Bank, selbst einsteigen', img:[[IMG+'lobby.webp','Lobby mit Kopfzeile und Tisch: zwei Teams, Abwehr links, Sturm rechts']],
+ b:`
+  <p>Oben steht, was für eine Lobby es ist: eine <b>Tischlobby</b> (per QR-Code an einem Tisch, zählt fürs Tischbuch) oder eine <b>freie Lobby</b>. Daneben der Code als kleine Pille – antippen zeigt Code und QR-Code groß. Solange weniger als vier da sind, steht der Code ohnehin groß da. Darunter: gewertet oder locker, Regeln und Gruppe (<a href="#t=spielen&i=wertung">mehr dazu</a>).</p>
+  <h3>Der Tisch</h3><ul class="chk"><li>Zwei Team-Hälften, im Doppel immer <b>Abwehr links, Sturm rechts</b>. Wer auf der Bank sitzt, steht darunter.</li>
+  <li><b>Freien Platz antippen</b> = dort mitspielen. Das darf jeder, außer der Host hat die Plätze gesperrt (🔒).</li>
+  <li><b>Auf dich tippen</b> = mit dem Partner Sturm und Abwehr tauschen.</li>
+  <li><b>Auf andere tippen</b> = ihre Profil-Karte (Elo, letzte Spiele, Ranglistenplatz). Die Lobby bleibt offen.</li></ul>
+  <h3>Als Host</h3><ul class="chk"><li>Antippen öffnet eine Auswahl: umsetzen, ins andere Team, auf die Bank, Gast einsetzen, aus der Lobby nehmen.</li>
+  <li>Unter <span class="k">Mehr</span>: Spiel-Einstellungen (Modus, Regeln, Tischmodell, nächstes Spiel), Aufstellung vorschlagen, Plätze sperren, Host übergeben, Lobby schließen.</li>
+  <li><b>Los!</b>, wenn alle sitzen.</li></ul>
+  <p>Der Host muss nicht selbst mitspielen – unter Mehr „Ich setze aus und zähle nur“. Dann bestätigen beide Teams das Ergebnis.</p>
   <p>Eine Lobby schließt nach 12 Stunden ohne Aktivität, an einem Tisch mit QR-Code schneller.</p>`},
  {id:'herausfordern', t:'Herausfordern', s:'Von der Bank in die Schlange – Sieger bleibt', img:[[IMG+'herausfordern.webp','Herausforderung: Sieger gegen Herausforderer mit Countdown und Los-Knopf'],[IMG+'schlange.webp','Schlange mit drei Teams, eines wartet auf einen Partner']], b:`
   <p>Am Kneipentisch gilt „Ich hab die Nächste“. In der App heißt das <b>Herausfordern</b>.</p>

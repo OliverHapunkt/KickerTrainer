@@ -60,17 +60,17 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   const lob=await txt('#lobBody');
   ok(lob.includes('Olli')&&lob.includes('Jan'),'Gleiche Spieler stehen drin');
   ok(lob.includes('Bonzini B90'),'Tisch übernommen');
-  ok(lob.includes('Spiel starten'),'Startklar');
+  ok(lob.includes('Los!'),'Startklar');
   const ms=await pg.evaluate(()=>window.__fake.DB.matches.map(m=>({s:m.state,p:m.prev_match_id||null,g:m.goals_per_set})));
   ok(ms.length===2&&ms[1].s==='lobby'&&ms[1].p&&ms[1].g===3,'Zweites Spiel: Lobby, verknüpft, gleiche Regeln');
   await pg.evaluate(()=>go('play')); await pg.waitForTimeout(300);
 
   console.log('== Plätze tauschen ==');
   await pg.evaluate(()=>pOpenLobby(window.__fake.DB.matches[1].id)); await pg.waitForTimeout(700);
-  await pg.click('#lobBody [data-rm]'); await pg.waitForTimeout(500);
-  ok((await txt('#lobBody')).includes('Noch frei')&&(await txt('#lobBody [data-seat]').catch(()=>'')).includes('Team'),'Spieler auf die Bank, Platz frei');
+  await pg.click('#lobBody .lpseat[data-pid]:not(.me)'); await pg.waitForTimeout(300); await pg.click('.dlg .dbtns button:has-text("Auf die Bank")'); await pg.waitForTimeout(500);
+  ok(!!(await pg.$('#lobBody .lpseat.free'))&&!!(await pg.$('#lobBody .lpchip')),'Spieler auf die Bank, Platz frei');
   ok(await pg.evaluate(()=>document.querySelector('#lobStart').disabled),'Ohne zweiten Spieler kein Start');
-  await pg.click('#lobBody [data-guest]'); await pg.waitForTimeout(300);
+  await pg.click('#lobBody .lpseat.free'); await pg.waitForTimeout(300); await pg.click('.dlg .dbtns button:has-text("Gast einsetzen")'); await pg.waitForTimeout(300);
   if(await pg.$('.dlg .picklist')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) }
   await pg.fill('.dlg .dinput','Mia'); await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(500);
   ok((await txt('#lobBody')).includes('Mia'),'Neuer Spieler (Gast Mia) sitzt drin');

@@ -1338,20 +1338,17 @@ function renderLobby(){
       : '<p class="hint">Darüber entscheidet die Gegenseite.</p>') + '</div>';
 
   const lob = L.lobby, lhost = pLobHost();
-  h = pCtxBar(lob) + h;
+  h = (lob ? lpHead(lob) : pCtxBar(lob)) + h;
   const duel = !!(L.state === 'lobby' && lob && lob.open && lob.q_entry && !det);
   if(duel) h += pDuelCard();
   if(L.state === 'lobby' && lob){
     // Am Tisch kommen die anderen über den Aufkleber; der Code ist dann nur der Ausweichweg (v3.53)
-    if(lob.code) h += '<div class="card codecard"><h2>' + (lob.table_name ? 'Mitspieler dazuholen' : 'Lobby-Code') + qrBtn(lob.code) + '</h2>'
+    if(lob.code && lpHere(lob) < 4) h += '<div class="card codecard"><h2>' + (lob.table_name ? 'Mitspieler dazuholen' : 'Lobby-Code') + qrBtn(lob.code) + '</h2>'
       + (lob.table_name ? '<p class="lead">Die anderen scannen einfach den QR-Code am Tisch „' + esc(lob.table_name) + '“ und sind dabei.</p>'
           + '<p class="hint">Klappt das nicht, geht es auch mit diesem Code unter „Spiel beitreten“:</p><div class="code">' + esc(lob.code) + '</div>'
         : '<div class="code">' + esc(lob.code) + '</div>'
           + '<p class="hint">Mitspieler tippen auf „Spiel beitreten“ und geben den Code ein – oder scannen ihn (Symbol oben rechts). Gilt den ganzen Abend.</p>')
       + (lhost ? '<button class="link lnew" id="lobNewCode">Neuen Code erzeugen</button>' : '') + '</div>';
-    if(!host && !duel) h += pMyTeam()
-      ? '<div class="card"><h2>Du bist dabei</h2><p class="lead">Der Host stellt die Teams zusammen und startet.</p></div>'
-      : '<div class="card"><h2>Du sitzt auf der Bank</h2><p class="lead">Fordere heraus, dann spielst du gegen den Sieger. Oder der Host setzt dich ein.</p></div>';
   } else if(L.state === 'lobby'){
     if(host && L.code)
       h += '<div class="card codecard"><h2>Code zum Beitreten' + qrBtn(L.code) + '</h2><div class="code">' + esc(L.code) + '</div>'
@@ -1384,6 +1381,9 @@ function renderLobby(){
 
   if(det) h += pGoalsCard() + pFactsCard();
 
+  // Lobby-Abend (v3.60): Tisch-Grafik statt Liste; Start, Bank und Mehr gehören dazu
+  if(lob){ h += lpPitch(duel) }
+  else {
   // Aufstellung, je Team. Die Art steht dabei, damit jeder vor dem Start weiß, ob es zählt.
   h += '<div class="card"><h2>Aufstellung</h2>';
   if(lob && L.state === 'lobby'){
@@ -1425,8 +1425,11 @@ function renderLobby(){
     h += '<button class="big" id="lobSuggest">↻ Aufstellung vorschlagen</button>';
   if(lob && host && L.state === 'lobby' && lob.host_plays === false) h += '<p class="hint">Du setzt aus und zählst nur.</p>';
   h += '</div>';
+  }
 
-  if(L.state === 'lobby'){
+  if(L.state === 'lobby' && lob){
+    if(lob && !det) h += pQueueCard() + pEveningCard();
+  } else if(L.state === 'lobby'){
     const full = [1,2].every(t=>L.players.filter(p=>p.team===t).length === need);
     const posOk = !pos || [1,2].every(t=>{
       const ps = L.players.filter(p=>p.team===t);
@@ -1443,7 +1446,7 @@ function renderLobby(){
     }
     if(lob && !det) h += pQueueCard() + pBenchCard() + pEveningCard();
   } else {
-    if(lob && !det) h += pBenchCard() + pEveningCard();
+    if(lob && !det) h += pEveningCard();
     if(!det && ['finished','confirmed','disputed'].includes(L.state) && (pMyTeam() || L.lobby) && !(L.lobby && !L.lobby.open)){
       if(L.next) h += '<button class="big primary" id="lobGoNext">Zum nächsten Spiel</button>'
         + '<p class="hint">Die Lobby geht weiter: Das nächste Spiel steht schon bereit.</p>';
@@ -1480,12 +1483,20 @@ function renderLobby(){
           : '<p class="hint">Der Host kann ablehnen. Sonst wechselt die Rolle in ca. ' + cl.left + ' s.</p>') + '</div>';
       if(mine) setTimeout(()=>{ if(L && L.lobby && L.lobby.claim) pLobbyPoll(0) }, (cl.left + 1) * 1000);
     }
+    let mh = '';
+    if(host && L.state === 'lobby'){
+      mh += '<button class="big lpset" id="lobSet">⚙ Spiel-Einstellungen<small>' + esc(pRotText(lob)) + (L.tbl ? ' · ' + esc(tblLabel(L.tbl, L.tn)) : '') + '</small></button>';
+      if(lpHere(lob) > need * 2 || lob.games.length) mh += '<button class="big" id="lobSuggest">↻ Aufstellung vorschlagen</button>';
+      mh += '<button class="big" id="lobLock">' + (lob.locked ? '🔓 Plätze freigeben' : '🔒 Plätze sperren – nur ich verteile') + '</button>';
+    }
+    if(L.state === 'lobby' && pMyTeam() && !duel) mh += host ? '<button class="big" id="lobSitOut">Ich setze aus und zähle nur</button>' : '<button class="big" id="lobLeave">Auf die Bank</button>';
     if(lhost && lob.members.some(m=>m.present && m.kind === 'account' && m.player_id !== PL.me.id))
-      h += '<button class="big" id="lobHostTo">Host übergeben</button>';
-    if(!lhost && meAcc && !cl) h += '<button class="big" id="lobClaim">Host übernehmen</button>';
-    if(lhost) h += '<button class="big danger" id="lobClose">Lobby schließen</button>';
+      mh += '<button class="big" id="lobHostTo">Host übergeben</button>';
+    if(!lhost && meAcc && !cl) mh += '<button class="big" id="lobClaim">Host übernehmen</button>';
     const others = lob.members.some(m=>m.present && PL.me && m.player_id !== PL.me.id);
-    if(!(L.state === 'running' && pMyTeam()) && (!lhost || others)) h += '<button class="big" id="lobGone">Ich bin weg</button>';
+    if(!(L.state === 'running' && pMyTeam()) && (!lhost || others)) mh += '<button class="big" id="lobGone">Ich bin weg</button>';
+    if(lhost) mh += '<button class="big danger" id="lobClose">Lobby schließen</button>';
+    if(mh) h += '<details class="lpmore"><summary>Mehr</summary>' + mh + '</details>';
   } else if(lob && !det) h += '<p class="hint center">Diese Lobby ist geschlossen.</p>';
   $('#lobBody').innerHTML = h;
 
@@ -1523,6 +1534,9 @@ function renderLobby(){
   on('lobReqNo', ()=>pEndAnswer(L.id, false));
   on('lobReqBack', ()=>pEndAnswer(L.id, false));
   document.querySelectorAll('#lobDev [data-dev]').forEach(b=>b.onclick = ()=>pSetDevice(b.dataset.dev || null));
+  on('lobLock', ()=>lpCall('lobby_set_lock', {p_lobby:L.lobby.id, p_locked:!L.lobby.locked}, 'Nicht geändert', L.lobby.locked ? 'Plätze sind frei' : 'Nur du verteilst die Plätze'));
+  on('lobCode', ()=>lpCodeDlg());
+  on('lobSitOut', ()=>lpCall('lobby_set_mode', {p_lobby:L.lobby.id, p_rot:null, p_balance:null, p_host_plays:false}, 'Nicht möglich', 'Du setzt aus und zählst nur'));
   qWire();
 }
 async function pEditRulesLobby(){
@@ -2470,6 +2484,194 @@ async function pLobSettings(){
   if(v === 'rot') return pLobRot();
   if(v === 'grp') return pLobGroup();
 }
+
+/* ---------- Lobby neu (v3.60): Kopfzeile, Tisch-Grafik, Plätze selbst belegen ----------
+   Sturm immer rechts, Abwehr links. Antippen: freier Platz = hinsetzen, man selbst = Sturm/Abwehr tauschen,
+   jemand anderes = Profil (Host: Auswahl). Der Host kann die Plätze sperren. */
+function lpHere(lob){ return lob.members.filter(m=>m.present).length }
+function lpIni(n){ n = String(n || '?').trim(); const w = n.split(/\s+/); return (w.length > 1 ? w[0][0] + w[1][0] : n.slice(0, 2)).toUpperCase() }
+function lpHead(lob){
+  const kind = lob.table_name
+    ? '<button type="button" class="lpkind tb" id="lobBook">📍 ' + esc(pTableLabel(lob.table_name)) + ' <small>Tischlobby ›</small></button>'
+    : '<span class="lpkind">Freie Lobby <small>an keinen Tisch gebunden</small></span>';
+  const g = lob.group_name;
+  return '<div class="lphead"><div class="lprow">' + kind
+    + (lob.code ? '<button type="button" class="lpcode" id="lobCode" aria-label="Code und QR-Code zeigen">' + QR_ICON + '<b>' + esc(lob.code) + '</b></button>' : '') + '</div>'
+    + '<div class="ctxbar"><span class="cx ' + (L.cat === 'casual' ? 'ca">Locker' : 'rk">Gewertet') + '</span>'
+    + '<span class="cx">' + (L.mode === 'single' ? 'Einzel' : 'Doppel') + ' · ' + esc(pRuleShort(L.gps, L.stw, L.rules)) + '</span>'
+    + (g ? '<span class="cx">👥 ' + esc(g) + '</span>' : '') + (lob.locked ? '<span class="cx">🔒 Host verteilt</span>' : '')
+    + tipBtn('ctx') + '</div></div>';
+}
+async function lpCodeDlg(){
+  const lob = L && L.lobby; if(!lob || !lob.code) return;
+  const v = await dlg('<h3 class="dtitle">Mitspieler dazuholen</h3>'
+    + (lob.table_name ? '<p class="dmsg">Am Tisch „' + esc(lob.table_name) + '“ reicht der QR-Code auf dem Aufkleber.</p>' : '')
+    + '<div class="code" style="text-align:center">' + esc(lob.code) + '</div>'
+    + '<p class="dmsg">Unter „Spiel beitreten“ eingeben oder den QR-Code scannen. Gilt den ganzen Abend.</p>',
+    [{t:'QR-Code zeigen', v:'qr', cls:'primary'}].concat(pLobHost() ? [{t:'Neuen Code erzeugen', v:'new'}] : []).concat([{t:'Schließen', v:null, cancel:true}]));
+  if(v === 'qr') qrShow(lob.code, 'lobby');
+  if(v === 'new') pLobNewCode();
+}
+function lpSeat(p, t, sp, edit){
+  const me = PL.me && p && p.player_id === PL.me.id;
+  const lbl = sp === 'off' ? 'Sturm' : sp === 'def' ? 'Abwehr' : '';
+  if(!p){
+    const lock = L.lobby && L.lobby.locked && !pIsHost();
+    return '<button type="button" class="lpseat free' + (lock ? ' lock' : '') + '" data-st="' + t + '"' + (sp ? ' data-sp="' + sp + '"' : '') + (edit ? '' : ' disabled')
+      + '><span class="lpav">' + (lock ? '🔒' : '＋') + '</span><span class="lpnm">' + (edit && !lock ? 'Hier spielen' : 'frei') + '</span><span class="lppos">' + lbl + '</span></button>';
+  }
+  return '<button type="button" class="lpseat t' + t + (me ? ' me' : '') + '" data-st="' + t + '"' + (sp ? ' data-sp="' + sp + '"' : '') + ' data-pid="' + p.player_id + '">'
+    + '<span class="lpav">' + esc(lpIni(p.nickname)) + (p.device && !p.is_host ? '<i class="lpdev">📱</i>' : '') + '</span>'
+    + '<span class="lpnm">' + esc(p.nickname) + (p.is_host ? ' <small>Host</small>' : '') + '</span><span class="lppos">' + lbl + '</span>'
+    + (p.device && !p.is_host ? '<span class="lpdevt">📱 ' + pDevText(p.device) + '</span>' : '') + '</button>';
+}
+function lpTeam(t, edit){
+  const need = L.mode === 'single' ? 1 : 2, pos = L.detail === 'full' && L.mode === 'double';
+  const ps = L.players.filter(p=>p.team === t);
+  const tn = ps.length === 2 ? tmName(ps[0].player_id, ps[1].player_id) : null;
+  let seats = '';
+  if(pos){
+    const off = ps.find(p=>p.position === 'off'), def = ps.find(p=>p.position === 'def');
+    const rest = ps.filter(p=>p !== off && p !== def);
+    seats = lpSeat(def || rest.shift(), t, 'def', edit) + lpSeat(off || rest.shift(), t, 'off', edit);
+  } else for(let i = 0; i < need; i++) seats += lpSeat(ps[i], t, null, edit);
+  return '<div class="lpteam lpt' + t + '"><div class="lpth"><b>Team ' + t + '</b>' + (tn ? '<small>' + esc(tn) + '</small>' : '') + '</div>'
+    + '<div class="lpseats' + (need === 1 ? ' one' : '') + '">' + seats + '</div></div>';
+}
+function lpPitch(duel){
+  const lob = L.lobby, edit = L.state === 'lobby' && !duel, host = pIsHost(), need = L.mode === 'single' ? 1 : 2;
+  const pos = L.detail === 'full' && L.mode === 'double';
+  let h = '<div class="card lppitch">' + lpTeam(1, edit) + '<div class="lpvs">gegen</div>' + lpTeam(2, edit);
+  const mine = pMyTeam();
+  if(L.state === 'lobby' && !duel){
+    h += '<p class="hint center lptip">' + (mine && pos ? 'Tippe auf dich, um Sturm und Abwehr zu tauschen.'
+      : mine ? 'Tippe auf andere, um ihr Profil zu sehen.'
+      : lob.locked && !host ? 'Der Host verteilt die Plätze.' : 'Tippe auf einen freien Platz, um mitzuspielen.') + '</p>';
+  }
+  const bench = lob.members.filter(m=>m.present && !L.players.some(p=>p.player_id === m.player_id));
+  if(bench.length){
+    const qd = new Set(qOf(lob).flatMap(e=>e.players.map(p=>p.id)));
+    h += '<div class="lpbench"><div class="lpbl">Bank · ' + bench.length + '<small>Nächstes Spiel: ' + esc(pRotText(lob)) + '</small></div><div class="lpchips">'
+      + bench.map(m=>'<button type="button" class="lpchip' + (PL.me && m.player_id === PL.me.id ? ' me' : '') + '" data-pid="' + m.player_id + '">'
+        + '<span class="lpav">' + esc(lpIni(m.nickname)) + (qd.has(m.player_id) ? '<i class="lpdev">⚔</i>' : '') + '</span><span>' + esc(m.nickname) + '</span></button>').join('')
+      + '</div></div>';
+  }
+  if(L.state === 'lobby' && !duel){
+    const full = [1,2].every(t=>L.players.filter(p=>p.team === t).length === need);
+    const posOk = !pos || [1,2].every(t=>{ const ps = L.players.filter(p=>p.team === t);
+      return ps.filter(p=>p.position === 'off').length === 1 && ps.filter(p=>p.position === 'def').length === 1 });
+    const n = L.players.length;
+    if(host) h += full && posOk ? '<button class="big primary lpgo" id="lobStart">Los!</button>'
+      : '<button class="big lpgo" id="lobStart" disabled>' + (full ? 'Sturm und Abwehr klären' : 'Warte auf Spieler · ' + n + ' von ' + need * 2) + '</button>';
+    else h += '<p class="hint center">' + (full && posOk ? 'Alle da – der Host startet.' : 'Warte auf Spieler · ' + n + ' von ' + need * 2) + '</p>';
+    if(host && lob.host_plays === false) h += '<p class="hint center">Du setzt aus und zählst nur.</p>';
+  }
+  return h + '</div>';
+}
+async function lpCall(fn, args, err, ok){
+  try{
+    const {sb} = await pSb();
+    const {error} = await sb.rpc(fn, args);
+    if(error) throw error;
+    if(ok) toast(ok);
+    await pLobbyLoad(L.id); renderLobby();
+  }catch(e){ toast(errText(e, err || 'Nicht möglich')) }
+}
+function lpProfile(pid){
+  const m = (L.lobby.members.find(x=>x.player_id === pid) || L.players.find(x=>x.player_id === pid) || {});
+  if(m.kind === 'guest') return toast((m.nickname || 'Gast') + ' ist Gast – Gäste haben kein Profil');
+  if(typeof bzProfile === 'function') bzProfile(pid, m.nickname);
+}
+async function lpPersonSheet(pid){
+  const lob = L.lobby, me = PL.me && PL.me.id, need = L.mode === 'single' ? 1 : 2;
+  const pos = L.detail === 'full' && L.mode === 'double', edit = L.state === 'lobby';
+  const m = lob.members.find(x=>x.player_id === pid) || {}, p = L.players.find(x=>x.player_id === pid);
+  const nick = m.nickname || (p && p.nickname) || '?', free = t => L.players.filter(x=>x.team === t).length < need;
+  const b = [];
+  if(m.kind !== 'guest') b.push({t:'Profil ansehen', v:'prof'});
+  if(edit && p){
+    if(pos) b.push({t:'Sturm ↔ Abwehr tauschen', v:'swap'});
+    if(free(p.team === 1 ? 2 : 1)) b.push({t:'Ins Team ' + (p.team === 1 ? 2 : 1), v:'move'});
+    b.push({t: pid === me ? 'Ich setze aus' : 'Auf die Bank', v:'bench'});
+  }
+  if(edit && !p) for(const t of [1,2]) if(free(t)) b.push({t:'In Team ' + t + ' setzen', v:'t' + t});
+  if(pid !== me && lob.host === me){
+    b.push({t:'Aus der Lobby nehmen', v:'out'});
+    if(m.kind === 'account') b.push({t:'Sperren', v:'ban', cls:'danger'});
+  }
+  b.push({t:'Abbrechen', v:null, cancel:true});
+  const v = await dlg('<h3 class="dtitle">' + esc(nick) + (m.kind === 'guest' ? ' <small class="tag">Gast</small>' : '') + '</h3>', b);
+  if(!v) return;
+  if(v === 'prof') return lpProfile(pid);
+  try{
+    const {sb} = await pSb();
+    let r;
+    if(v === 'swap') r = await sb.rpc('lobby_swap_pos', {p_match:L.id, p_player:pid});
+    else if(v === 'move') r = await sb.from('match_players').update({team: p.team === 1 ? 2 : 1, position: pos ? (L.players.some(x=>x.team !== p.team && x.position === 'off') ? 'def' : 'off') : null}).eq('match_id', L.id).eq('player_id', pid);
+    else if(v === 'bench'){
+      if(pid === me){ r = await sb.rpc('lobby_set_mode', {p_lobby:lob.id, p_rot:null, p_balance:null, p_host_plays:false}); if(!r.error) toast('Du setzt aus und zählst nur') }
+      else r = await sb.from('match_players').delete().eq('match_id', L.id).eq('player_id', pid);
+    }
+    else if(v === 't1' || v === 't2'){
+      if(pid === me && lob.host_plays === false){ const q = await sb.rpc('lobby_set_mode', {p_lobby:lob.id, p_rot:null, p_balance:null, p_host_plays:true}); if(q.error) throw q.error }
+      r = await sb.rpc('lobby_seat', {p_match:L.id, p_player:pid, p_team:+v[1]});
+    }
+    else if(v === 'out' || v === 'ban'){
+      const ban = v === 'ban';
+      if(!await ask(ban ? nick + ' fliegt raus und kommt mit diesem Code nicht wieder rein. Erzeuge danach am besten einen neuen Code.'
+                        : nick + ' ist dann nicht mehr in der Lobby. Mit dem Code kann er jederzeit wiederkommen.',
+        {title: ban ? 'Sperren?' : 'Aus der Lobby nehmen?', ok: ban ? 'Sperren' : 'Rausnehmen', danger:ban})) return;
+      r = await sb.rpc('lobby_remove', {p_lobby:lob.id, p_player:pid, p_ban:ban});
+    }
+    if(r && r.error) throw r.error;
+    await pLobbyLoad(L.id); renderLobby();
+  }catch(e){ toast(errText(e, 'Nicht möglich')) }
+}
+async function lpFreeSheet(t, sp){
+  const lob = L.lobby, me = PL.me && PL.me.id;
+  const bench = lob.members.filter(m=>m.present && !L.players.some(p=>p.player_id === m.player_id) && m.player_id !== me);
+  const meIn = L.players.some(p=>p.player_id === me);
+  const lbl = sp === 'off' ? ' · Sturm' : sp === 'def' ? ' · Abwehr' : '';
+  let pick = null;
+  const v = await dlg('<h3 class="dtitle">Team ' + t + lbl + '</h3>'
+    + (bench.length ? '<div class="picklist">' + bench.map(m=>'<button class="pickrow" data-pid="' + m.player_id + '">' + esc(m.nickname)
+        + (m.kind === 'guest' ? '<small>Gast</small>' : '') + '</button>').join('') + '</div>' : '<p class="dmsg">Niemand auf der Bank.</p>'),
+    [{t: meIn ? 'Ich wechsle hierher' : 'Ich spiele hier', v:'me', cls:'primary'}, {t:'Gast einsetzen', v:'guest'}, {t:'Abbrechen', v:null, cancel:true}],
+    o=>o.addEventListener('click', ev=>{ const b = ev.target.closest('[data-pid]'); if(!b) return; pick = b.dataset.pid; o.querySelector('.dbtns [data-i="2"]').click() }));
+  try{
+    const {sb} = await pSb();
+    let r;
+    if(pick) r = await sb.rpc('lobby_seat', {p_match:L.id, p_player:pick, p_team:t});
+    else if(v === 'me') r = await sb.rpc('lobby_take_seat', {p_match:L.id, p_team:t, p_pos:sp || null});
+    else if(v === 'guest'){
+      const g = await pLobbyPickGuest(); if(!g) return;
+      r = await sb.from('match_players').insert({match_id:L.id, player_id:g.id, team:t, position: sp || null});
+    } else return;
+    if(r.error) throw r.error;
+    if(pick && sp && L.detail === 'full'){   // gewünschte Position setzen
+      await pLobbyLoad(L.id);
+      const p = L.players.find(x=>x.player_id === pick);
+      if(p && p.position !== sp) await sb.rpc('lobby_swap_pos', {p_match:L.id, p_player:pick});
+    }
+    await pLobbyLoad(L.id); renderLobby();
+  }catch(e){ toast(errText(e, 'Nicht möglich')) }
+}
+$('#lobBody').addEventListener('click', e=>{
+  const b = e.target.closest('.lpseat,.lpchip');
+  if(!b || !L || !L.lobby || b.disabled) return;
+  e.stopPropagation();
+  const pid = b.dataset.pid || '', me = PL.me && PL.me.id, host = pIsHost(), edit = L.state === 'lobby' && !L.lobby.q_entry;
+  const pos = L.detail === 'full' && L.mode === 'double';
+  if(pid){
+    if(pid === me && edit && pos && b.classList.contains('lpseat')) return lpCall('lobby_swap_pos', {p_match:L.id}, 'Tauschen ging nicht');
+    if(host && L.state === 'lobby') return lpPersonSheet(pid);
+    return lpProfile(pid);
+  }
+  if(!edit) return;
+  if(host) return lpFreeSheet(+b.dataset.st, b.dataset.sp || null);
+  if(L.lobby.locked) return toast('Der Host verteilt die Plätze');
+  lpCall('lobby_take_seat', {p_match:L.id, p_team:+b.dataset.st, p_pos:b.dataset.sp || null}, 'Platz ging nicht');
+});
 
 /* ---------- Herausfordern: Schlange in der Lobby (v3.59) ----------
    Wer auf der Bank sitzt, fordert heraus und spielt gegen den Sieger. Die Datenbank setzt das nächste
