@@ -6,7 +6,7 @@
 const FB_KINDS = [['idee', 'Idee'], ['fehler', 'Fehler'], ['lob', 'Lob'], ['frage', 'Frage']];
 const FB = {last: 'home', busy: false};
 const FB_FOOT = true; // Beta-Phase: unten auf jeder Seite ein unauffälliger Link „Feedback zu dieser Seite“. Zum Abschalten auf false setzen.
-const FB_PAGES = {home:'Training', chal:'Challenges', stats:'Statistik', settings:'Mehr', play:'Spiel', groups:'Gruppen', rank:'Bilanz', lobby:'Lobby'};
+const FB_PAGES = {home:'Training', chal:'Challenges', stats:'Statistik', settings:'Mehr', play:'Spiel', groups:'Entdecken', rank:'Bilanz', lobby:'Lobby'};
 
 (function(){ // zuletzt geöffneten Bereich merken (ohne „Mehr“ selbst)
   const base = show;

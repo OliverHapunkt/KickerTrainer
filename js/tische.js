@@ -12,7 +12,7 @@ async function tqLoad(gid){
     const {sb} = await pSb();
     const {data, error} = await sb.rpc('tables_list', {p_group:gid || null});
     if(error) throw error;
-    TQ.rows[tqKey(gid)] = data || []; TQ.at[tqKey(gid)] = Date.now();
+    TQ.rows[tqKey(gid)] = data || []; TQ.at[tqKey(gid)] = Date.now(); TQ.at.mine = 0;   // Tischübersicht beim nächsten Zeichnen neu laden
   }catch(e){ if(!TQ.rows[tqKey(gid)]) TQ.rows[tqKey(gid)] = null }
   if(curScreen() === 'groups' && (gid ? GR.open === gid : !GR.open)) renderGroups();
 }
@@ -85,11 +85,117 @@ function tqPlayedCard(){
 }
 function tqWire(gid){
   document.querySelectorAll('[data-tq]').forEach(b=>b.onclick = ()=>{
-    const t = (TQ.rows[tqKey(gid)] || []).concat(TQ.rows.own || [], TQ.rows.played || []).find(x=>x.id === b.dataset.tq);
+    const t = (TQ.rows[tqKey(gid)] || []).concat(TQ.rows.own || [], TQ.rows.played || [], TQ.rows.mine || []).find(x=>x.id === b.dataset.tq);
     if(t) tqOpen(t, gid);
   });
   const n = $('#tqNew'); if(n) n.onclick = ()=>tqCreate(gid);
   const n2 = $('#tqNewOwn'); if(n2) n2.onclick = ()=>tqCreate(null);
+}
+
+/* ---------- Entdecken › Tische (v3.65) ----------
+   Tischübersicht unabhängig von Gruppen: „Meine Tische“ (angelegt, Gruppentische, gespielt) aus tables_mine, darüber die Suche
+   nach öffentlichen Tischen (alle mit Ort) aus tables_search – nach Text oder „In der Nähe“. Ergebnisse zeigen nie den QR-Code. */
+const TX = {q:'', geo:null, res:null, tok:0, timer:null, err:null};
+async function tqLoadMine(){
+  try{
+    const {sb} = await pSb();
+    const {data, error} = await sb.rpc('tables_mine');
+    if(error) throw error;
+    TQ.rows.mine = data || [];
+  }catch(e){ if(!TQ.rows.mine) TQ.rows.mine = null }
+  TQ.at.mine = Date.now();
+  if(curScreen() === 'groups' && !GR.open && GR.sub === 'tische') txDrawRes();
+}
+function tqMineWant(){
+  if(TQ.rows.mine === undefined || Date.now() - (TQ.at.mine || 0) > 20e3){ TQ.at.mine = Date.now(); tqLoadMine() }
+  return TQ.rows.mine;
+}
+function txState(st){ return st === 'playing' ? {cls:'play', t:'Spiel läuft'} : st === 'lobby' ? {cls:'lobby', t:'Lobby offen'} : {cls:'free', t:'frei'} }
+function txPlace(r){ const p = r.place || {}; return [p.name, p.city].filter(Boolean).join(', ') }
+function txRow(r){
+  const st = txState(r.state), sub = [txPlace(r), r.model ? tblLabel(r.model, r.model_name) : '', r.dist_km != null ? String(r.dist_km).replace('.', ',') + ' km' : ''].filter(Boolean).join(' · ');
+  return '<button class="pickrow tqrow txrow" data-txp="' + r.id + '"><span class="tqdot ' + st.cls + '"></span><b>' + esc(r.name) + '</b>'
+    + '<small>' + (r.locked ? 'gesperrt' : esc(st.t)) + '</small>' + (sub ? '<small class="tquse">' + esc(sub) + '</small>' : '') + '</button>';
+}
+function txDrawRes(){
+  const el = $('#txRes'); if(!el) return;
+  const searching = TX.q.trim().length >= 2 || TX.geo;
+  let h = '';
+  if(searching){
+    if(TX.err) h = '<div class="card"><p class="lead">' + esc(TX.err) + '</p></div>';
+    else if(TX.res === null) h = '<div class="card"><p class="hint" style="margin:0">Suche …</p></div>';
+    else h = '<div class="card"><h2>' + (TX.geo ? 'In der Nähe' : 'Gefunden') + '</h2>'
+      + (TX.res.length ? TX.res.map(txRow).join('') : '<p class="lead">Kein Tisch gefunden. Es erscheinen nur Tische, bei denen der Ersteller einen Ort eingetragen hat.</p>') + '</div>';
+  } else {
+    const rows = tqMineWant();
+    h = '<div class="card"><h2>Meine Tische</h2>';
+    if(rows === undefined) h += '<p class="hint" style="margin:0">Wird geladen …</p>';
+    else if(rows === null) h += '<p class="hint" style="margin:0">Konnte nicht geladen werden.</p>';
+    else if(!rows.length) h += '<p class="lead">Noch keiner. Scanne den QR-Code an einem Tisch, oder lege einen eigenen an. Ein Tisch bekommt einen festen QR-Code zum Aufkleben.</p>';
+    else h += rows.map(tqRow).join('');
+    h += '<button class="link plink2" id="tqNewOwn">Tisch ohne Gruppe anlegen ›</button></div>'
+      + '<p class="hint txhint">Tische mit eingetragenem Ort kann jeder hier finden. Mitspielen geht nur über den QR-Code am Tisch.</p>';
+  }
+  el.innerHTML = h;
+  if(typeof tqWire === 'function') tqWire(null);
+  el.querySelectorAll('[data-txp]').forEach(b=>b.onclick = ()=>{
+    const r = (TX.res || []).find(x=>x.id === b.dataset.txp); if(!r) return;
+    const mine = r.seen && (TQ.rows.mine || []).find(x=>x.id === r.id);
+    if(mine) tqOpen(mine, null); else tqPublic(r);
+  });
+}
+async function txSearch(){
+  const tok = ++TX.tok, q = TX.q.trim();
+  if(q.length < 2 && !TX.geo){ TX.res = null; TX.err = null; txDrawRes(); return }
+  TX.res = null; TX.err = null; txDrawRes();
+  try{
+    const {sb} = await pSb();
+    const {data, error} = await sb.rpc('tables_search', {p_q:q.length >= 2 ? q : null, p_lat:TX.geo ? TX.geo.lat : null, p_lon:TX.geo ? TX.geo.lon : null, p_limit:30});
+    if(error) throw error;
+    if(tok !== TX.tok) return;
+    TX.res = data || [];
+  }catch(e){ if(tok !== TX.tok) return; TX.err = errText(e, 'Suche nicht möglich') }
+  txDrawRes();
+}
+function renderTische(el, subHead){
+  el.innerHTML = subHead + '<div class="card txsearch"><input type="search" id="txQ" class="dinput" placeholder="Tisch, Ort oder Stadt suchen" autocomplete="off" value="' + esc(TX.q) + '">'
+    + '<div class="txbtns"><button class="link" id="txNear">' + (TX.geo ? '📍 Nähe aus' : '📍 In der Nähe') + '</button></div></div><div id="txRes"></div>';
+  $('#txQ').oninput = e=>{ TX.q = e.target.value; clearTimeout(TX.timer); TX.timer = setTimeout(txSearch, 350) };
+  $('#txNear').onclick = ()=>{
+    if(TX.geo){ TX.geo = null; $('#txNear').textContent = '📍 In der Nähe'; return txSearch() }
+    if(!navigator.geolocation){ toast('Standort wird hier nicht unterstützt'); return }
+    $('#txNear').textContent = 'Suche Standort …';
+    navigator.geolocation.getCurrentPosition(
+      pos=>{ TX.geo = {lat:pos.coords.latitude, lon:pos.coords.longitude}; $('#txNear') && ($('#txNear').textContent = '📍 Nähe aus'); txSearch() },
+      err=>{ $('#txNear') && ($('#txNear').textContent = '📍 In der Nähe'); toast(err && err.code === 1 ? 'Standort nicht erlaubt – bitte in den Browser-Einstellungen freigeben' : 'Standort nicht gefunden, bitte noch einmal') },
+      {enableHighAccuracy:false, timeout:12000, maximumAge:60000});
+  };
+  if(TX.q.trim().length >= 2 || TX.geo){ if(TX.res === null && !TX.err) txSearch(); else txDrawRes() } else txDrawRes();
+}
+/* Öffentliche Karte eines fremden Tisches: nur das, was die Suche liefert. Spielen geht nur über den QR-Code am Tisch. */
+function tqPublic(r){
+  const p = r.place || {}, st = txState(r.state);
+  const link = p.lat != null ? '<p class="tsmap" style="text-align:left"><a class="link" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=' + p.lat + '&amp;mlon=' + p.lon + '#map=18/' + p.lat + '/' + p.lon + '">Auf der Karte ansehen ›</a></p>' : '';
+  return dlg('<h3 class="dtitle">' + esc(r.name) + '</h3>'
+    + (txPlace(r) ? kv('Ort', esc(txPlace(r))) : '') + (r.model ? kv('Tischmodell', esc(tblLabel(r.model, r.model_name))) : '')
+    + kv('Status', '<span class="tqdot ' + st.cls + '"></span> ' + esc(r.locked ? 'gesperrt' : st.t))
+    + (r.dist_km != null ? kv('Entfernung', esc(String(r.dist_km).replace('.', ',')) + ' km') : '') + link
+    + '<p class="dmsg">Mitspielen: Scanne den QR-Code am Tisch. Dann landest du in der Lobby und die Spiele zählen für den Tisch.</p>',
+    [{t:'OK', v:null, cancel:true, cls:'primary'}]);
+}
+/* Gruppenseite: Orte der Gruppe, abgeleitet aus den Orten ihrer Tische */
+function tqPlacesCard(gid){
+  const rows = TQ.rows[tqKey(gid)];
+  if(!rows) return '';
+  const seen = new Set(), items = [];
+  rows.forEach(t=>{
+    const p = t.place; if(!p) return;
+    const nm = [p.name, p.city].filter(Boolean).join(', '); if(!nm || seen.has(nm)) return;
+    seen.add(nm); items.push({nm, lat:p.lat, lon:p.lon, n:rows.filter(x=>x.place && [x.place.name, x.place.city].filter(Boolean).join(', ') === nm).length});
+  });
+  if(!items.length) return '';
+  return '<div class="card"><h2>Orte</h2>' + items.map(i=>'<div class="kv"><span>📍 ' + esc(i.nm) + '</span><b>' + (i.lat != null ? '<a class="link" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=' + i.lat + '&amp;mlon=' + i.lon + '#map=18/' + i.lat + '/' + i.lon + '">Karte ›</a> ' : '')
+    + i.n + (i.n === 1 ? ' Tisch' : ' Tische') + '</b></div>').join('') + '</div>';
 }
 
 async function tqQr(t){

@@ -72,7 +72,7 @@ const MODES={
     ['home','Training','tTrain'],['chal','Challenges','tChal'],
     ['stats','Statistik','tStats'],['settings','Mehr','tSettings']]},
   play:{n:'Spielen',start:'play',tabs:[
-    ['play','Spiel','tPlay'],['groups','Gruppen','tGroups'],
+    ['play','Spiel','tPlay'],['groups','Entdecken','tExplore'],
     ['rank','Bilanz','tRank'],['settings','Mehr','tSettings']]}
 };
 const SCREENS=['home','train','chal','stats','settings','test','lab','play','groups','rank','match','lobby','mine'];

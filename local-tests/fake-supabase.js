@@ -648,6 +648,26 @@
       DB.lobbies.filter(l=>l.table_id===a.p_from).forEach(l=>l.table_id=a.p_into);
       DB.kicker_tables = (DB.kicker_tables||[]).filter(x=>x.id!==a.p_from); persist(); return res({id:a.p_into});
     },
+    tables_mine: () => {
+      const me=DB.players.find(p=>p.user_id===UID()); if(!me) return res([]);
+      const gids=DB.group_members.filter(m=>m.player_id===me.id).map(m=>m.group_id);
+      const played=new Set(DB.lobbies.filter(l=>l.table_id&&DB.lobby_members.some(x=>x.lobby_id===l.id&&x.player_id===me.id)).map(l=>l.table_id));
+      const rows=(DB.kicker_tables||[]).filter(t=>t.created_by===me.id||(t.group_id&&gids.includes(t.group_id))||played.has(t.id));
+      return res(rows.map(t=>({id:t.id,name:t.name,code:t.code,group:t.group_id||null,group_name:null,model:t.model||null,model_name:t.model_name||null,locked:!!t.locked,house:t.house||null,place:t.place||null,serial:t.serial||null,
+        manage:t.created_by===me.id,mine:t.created_by===me.id,status:{state:'free'},use:useOf(t.id)})));
+    },
+    tables_search: a => {
+      const me=DB.players.find(p=>p.user_id===UID()); if(!me) return res([]);
+      window.__fake.search=a;
+      const q=String(a.p_q||'').toLowerCase();
+      const gids=DB.group_members.filter(m=>m.player_id===me.id).map(m=>m.group_id);
+      const km=(t)=>{ if(a.p_lat==null||!t.place||t.place.lat==null) return null; const R=6371,r=x=>x*Math.PI/180;
+        const h=Math.sin(r(t.place.lat-a.p_lat)/2)**2+Math.cos(r(a.p_lat))*Math.cos(r(t.place.lat))*Math.sin(r(t.place.lon-a.p_lon)/2)**2; return Math.round(2*R*Math.asin(Math.sqrt(h))*10)/10 };
+      const rows=(DB.kicker_tables||[]).filter(t=>t.place&&(!q||[t.name,t.place.name,t.place.city,t.model_name].some(v=>v&&String(v).toLowerCase().includes(q))))
+        .map(t=>({id:t.id,name:t.name,model:t.model||null,model_name:t.model_name||null,place:t.place,state:'free',locked:!!t.locked,seen:t.created_by===me.id||(t.group_id&&gids.includes(t.group_id)),dist_km:km(t)}))
+        .sort((x,y)=>(x.dist_km==null)-(y.dist_km==null)||(x.dist_km||0)-(y.dist_km||0)||x.name.localeCompare(y.name));
+      return res(rows.slice(0,a.p_limit||30));
+    },
     table_set_place: a => {
       const t=(DB.kicker_tables||[]).find(x=>x.id===a.p_table); if(!t) return res(null,{message:'Tisch nicht gefunden'});
       const nz=v=>{v=String(v==null?'':v).trim();return v||null};

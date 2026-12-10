@@ -773,3 +773,11 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - **Auf die Bank** direkt unter dem Tisch statt im Menü (Host: „Auf die Bank – ich zähle nur“)
 - **Gäste überall gleich gekennzeichnet**: kleines „Gast“ hinter dem Namen (`gTag`/`gName` in `core.js`): Tisch, Bank, Schlange, Duell, Zählkacheln, Live-Karte, Ergebnis/Spieldetail, Abend-Tabelle, Bilanz (Spiele, Gegner), Ergebnis eintragen. Gast-Kreise am Tisch gestrichelt. Offen: Tischbuch (kommt mit der Tischseite)
 - Backlog: „Gast übernehmen“ (Spiele eines Gastes an das neue Konto der echten Person übergeben)
+
+## v3.65.0 (10.12.2026) – Entdecken
+- Tab „Gruppen“ heißt jetzt **Entdecken** mit den Ansichten **Tische | Gruppen | Teams** (Auswahl wird gemerkt).
+- Tische: „Meine Tische“ (alle, an denen du gespielt hast oder die zu deinen Gruppen gehören), Suche nach Name/Ort/Stadt, „In der Nähe“ (Standort nur auf Tipp, einmalig).
+- Öffentlich findbar sind nur Tische mit eingetragenem Ort. Die Suche liefert nie QR-Code, Spieler oder Statistik – mitspielen geht nur per QR-Code am Tisch.
+- Gruppenseite: Karte „Orte“, abgeleitet aus den Orten der Gruppentische.
+- DB: `tables_mine()`, `tables_search(q, lat, lon, limit)` (Migration `20261210190000_entdecken.sql`, Test `99_test_entdecken.sql`).
+- Noch offen: Kartenansicht (MapLibre), Gruppensuche mit Opt-in.

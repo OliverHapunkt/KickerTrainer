@@ -20,7 +20,7 @@ const QR_K = {
   lobby:{p:'join', re:/^\d{6}$/, url:/[?&]join=(\d{6})(?!\d)/, what:'Lobby-Code', title:'Zum Beitreten scannen',
          how:'In der KickerApp: Spiel › „Einem Spiel beitreten“ › <b>Code scannen</b>.'},
   group:{p:'group', re:/^[A-Za-z0-9]{8}$/, url:/[?&]group=([A-Za-z0-9]{8})(?![A-Za-z0-9])/, what:'Gruppen-Code', title:'Gruppe – zum Beitreten scannen',
-         how:'In der KickerApp: Gruppen › „Mit Code beitreten“ › <b>Code scannen</b>.'},
+         how:'In der KickerApp: Entdecken › Gruppen › „Mit Code beitreten“ › <b>Code scannen</b>.'},
   table:{p:'t', re:/^[A-Za-z0-9]{8}$/, url:/[?&]t=([A-Za-z0-9]{8})(?![A-Za-z0-9])/, what:'Tisch-Code', title:'Tisch – zum Spielen scannen',
          how:'In der KickerApp: Spiel › „Spiel beitreten“ › <b>Code scannen</b>. Läuft am Tisch schon eine Lobby, bist du dabei, sonst eröffnest du sie.'}
 };

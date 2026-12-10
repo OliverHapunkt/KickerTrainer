@@ -224,13 +224,13 @@ const T = [
 {id:'tische', ic:'📍', c:'#e0a030', t:'Tische & QR-Code', s:'Fester QR am Tisch, Tischbuch, Zuschauen, Kneipe', lead:'Ein <b>Tisch</b> ist der echte Kickertisch mit einem festen QR-Aufkleber. Wer ihn scannt, landet in der Lobby an diesem Tisch – oder eröffnet sie. Nicht zu verwechseln mit dem <b>Tischmodell</b> (Leonhart, Bonzini …).', items:[
  {id:'was', t:'Was ist ein Tisch?', s:'Der Ort mit QR-Code – nicht das Modell', img:[[IMG+'tische.webp','Tischliste einer Gruppe mit Status']], b:`
   <table class="tbl"><tr><th>Begriff</th><th>Was es ist</th><th>Wo</th></tr>
-  <tr><td><b>Tisch</b></td><td>Der Tisch vor Ort, z. B. „Rössle Tisch 1“, mit festem QR-Code</td><td>Gruppen › Tische</td></tr>
+  <tr><td><b>Tisch</b></td><td>Der Tisch vor Ort, z. B. „Rössle Tisch 1“, mit festem QR-Code</td><td>Entdecken › Tische</td></tr>
   <tr><td><b>Tischmodell</b></td><td>Der Hersteller, z. B. Leonhart Tournament</td><td>Mehr › Training, Lobby-Einstellungen</td></tr></table>
   <p>Ein Tisch gehört zu höchstens einer Gruppe. Deren Mitglieder sehen in der Tischliste, ob er <b>frei</b> ist, ob eine <b>Lobby offen</b> ist oder ein <b>Spiel läuft</b> – mit Namen und Stand.</p>
   <p>Mitspielen geht nur über den QR-Code am Tisch. Aus der Liste heraus kann man nur ansehen.</p>`},
  {id:'anlegen', t:'Tisch anlegen', s:'Erst schauen, ob schon ein Aufkleber klebt', img:[[IMG+'anlegen.webp','Dialog „Tisch anlegen“ mit Hinweis']], b:`
   <div class="box warn">Klebt am Tisch schon ein QR-Code der KickerApp? Dann <b>scannen statt neu anlegen</b> – sonst gibt es den Tisch doppelt.</div>
-  <ol class="steps"><li>Gruppen › deine Gruppe › <b>Tisch anlegen</b>. Oder ohne Gruppe: Gruppen › <b>Tisch ohne Gruppe anlegen</b>.</li><li>Namen eingeben, z. B. „Rössle Tisch 1“. Er steht auf dem Aufkleber.</li><li>Tischmodell wählen.</li><li>QR-Code drucken und aufkleben – siehe <a href="#t=tische&i=drucken">QR-Code drucken</a>.</li></ol>
+  <ol class="steps"><li>Entdecken › Gruppen › deine Gruppe › <b>Tisch anlegen</b>. Oder ohne Gruppe: Entdecken › Tische › <b>Tisch ohne Gruppe anlegen</b>.</li><li>Namen eingeben, z. B. „Rössle Tisch 1“. Er steht auf dem Aufkleber.</li><li>Tischmodell wählen.</li><li>QR-Code drucken und aufkleben – siehe <a href="#t=tische&i=drucken">QR-Code drucken</a>.</li></ol>
   <p>Anlegen braucht ein Konto. Jedes Gruppenmitglied darf, höchstens 20 Tische pro Konto.</p>`},
  {id:'drucken', t:'QR-Code drucken', s:'Bierdeckel zum Aufkleben oder A4-Aushang', img:[[IMG+'deckel.webp','Bierdeckel mit QR-Code','paper'],[IMG+'tischdlg.webp','Tisch-Dialog mit QR-Code']], b:`
   <p>Tisch antippen › <b>QR-Code drucken</b>. Zwei Formate:</p>
@@ -285,13 +285,13 @@ const T = [
   <ul class="chk"><li><b>Rangliste</b> der Mitglieder (Einzel, Doppel, Paarungen) – die gleiche Elo wie app-weit, nur gefiltert.</li><li><b>Gäste der Gruppe</b>: Jeder Host kann sie einsetzen, ihre Ergebnisse laufen über Wochen zusammen.</li><li><b>Tische</b> mit Status für alle Mitglieder.</li><li>Spiele, die einer Gruppe zugeordnet sind, sehen alle Mitglieder.</li></ul>
   <p>Wer beitritt, ist für die anderen Mitglieder mit Nickname, Wertung und Bilanz sichtbar.</p>`},
  {id:'anlegen', t:'Gruppe anlegen und beitreten', s:'Ein Code mit 8 Zeichen – oder QR', img:[[IMG+'gruppen.webp','Gruppen-Übersicht']], b:`
-  <ol class="steps"><li>Gruppen › <b>Gruppe anlegen</b>, Namen eingeben. Du bist Gründer.</li><li>Den <b>Einladungscode</b> teilen: <b>Code kopieren</b> oder das QR-Symbol daneben antippen und scannen lassen.</li><li>Die anderen tippen auf <b>Mit Code beitreten</b>.</li></ol>
+  <ol class="steps"><li>Entdecken › Gruppen › <b>Gruppe anlegen</b>, Namen eingeben. Du bist Gründer.</li><li>Den <b>Einladungscode</b> teilen: <b>Code kopieren</b> oder das QR-Symbol daneben antippen und scannen lassen.</li><li>Die anderen tippen auf <b>Mit Code beitreten</b>.</li></ol>
   <p>Der Code gilt dauerhaft. Wer ihn kennt, kann beitreten.</p>`},
  {id:'gaeste', t:'Gäste', s:'Mitspieler ohne eigenes Konto', b:`
   <p>Ein Gast ist ein Mitspieler ohne Konto, den du selbst anlegst – in der Gruppe unter <b>Gast der Gruppe</b> oder direkt in der Lobby mit <b>Gast einsetzen</b>.</p>
   <ul class="chk"><li>Ein Gast der Gruppe gehört der Gruppe, nicht dem Host. Jeder Host der Gruppe kann ihn wieder einsetzen.</li><li>Spiele gegen <b>nur Gäste</b> stehen in der Bilanz, zählen aber nicht für die Elo – dort hat niemand gegengeprüft.</li><li>Alle Mitglieder sehen den Namen eines Gruppen-Gastes.</li></ul>`},
  {id:'teams', t:'Teams (feste Paarungen)', s:'Wer oft zusammen Doppel spielt, wird ein Team', b:`
-  <p>Gruppen › <b>Teams</b>. Jede Doppel-Paarung aus zwei Konten ist automatisch ein Team, mit eigener Team-Elo.</p>
+  <p>Entdecken › <b>Teams</b>. Jede Doppel-Paarung aus zwei Konten ist automatisch ein Team, mit eigener Team-Elo.</p>
   <table class="tbl"><tr><th>Stufe</th><th>Gemeinsame Doppel</th></tr><tr><td>Team</td><td>6</td></tr><tr><td>Eingespielt</td><td>25</td></tr><tr><td>Veteranen</td><td>50</td></tr><tr><td>Legenden</td><td>100</td></tr></table>
   <p>Ab 6 Spielen darf jeder der beiden einen <b>Teamnamen</b> setzen (bis 24 Zeichen). Er erscheint in Lobby, Spielkarte und Rangliste.</p>`},
  {id:'verwalten', t:'Gruppe verwalten und löschen', s:'Gründer, Stellvertreter, Mitglieder', b:`

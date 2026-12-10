@@ -4,6 +4,7 @@
    im Gruppen-Bereich. Gäste gehören der Gruppe und stehen allen Mitgliedern zur Auswahl.
    Der Server prüft alles (join_group, group_view, group_leaderboard); hier ist nur Oberfläche. */
 const GR = {list:null, open:null, detail:null, lb:null, kind:'double', busy:false, sub:'groups'};
+try{ const s0 = localStorage.getItem('kt_gsub'); if(s0 === 'tische' || s0 === 'groups' || s0 === 'teams') GR.sub = s0 }catch(e){}
 
 function grCodeShow(c){ return c ? c.slice(0,4) + ' ' + c.slice(4) : '' }
 
@@ -56,8 +57,10 @@ function renderGroups(){
   }
   if(GR.open) return renderGroupDetail(el);
   const subHead = '<div class="filters"><div class="chips sc" id="grSub"></div></div>';
-  const subChips = ()=>chips($('#grSub'), [{v:'groups',t:'Gruppen'},{v:'teams',t:'Teams'}], v=>GR.sub===v,
-    v=>{ GR.sub = v; if(v === 'teams') TM.list = null }, ()=>{ renderGroups(); window.scrollTo(0,0) });
+  if(typeof qrPending === 'function' && qrPending('group')) GR.sub = 'groups';   // Gruppen-Link: gleich zur Gruppenansicht
+  const subChips = ()=>chips($('#grSub'), [{v:'tische',t:'Tische'},{v:'groups',t:'Gruppen'},{v:'teams',t:'Teams'}], v=>GR.sub===v,
+    v=>{ GR.sub = v; try{ localStorage.setItem('kt_gsub', v) }catch(e){} if(v === 'teams') TM.list = null }, ()=>{ renderGroups(); window.scrollTo(0,0) });
+  if(GR.sub === 'tische' && typeof renderTische === 'function'){ renderTische(el, subHead); subChips(); return }
   if(GR.sub === 'teams'){ renderTeams(el, subHead); subChips(); return }
   if(GR.list === null && GR.err){
     el.innerHTML = '<div class="card"><p class="lead">' + esc(GR.err) + '</p><button class="big" id="grRetry">Nochmal versuchen</button></div>';
@@ -76,12 +79,9 @@ function renderGroups(){
   } else {
     h += '<div class="card"><h2>Gruppen</h2><p class="lead">Eine Gruppe ist ein Verein oder Stammtisch: gemeinsame Gästeliste und eine eigene Rangliste.</p></div>';
   }
-  if(typeof tqCard === 'function') h += tqCard(null) + tqCard('played');
   h += '<div class="card"><button class="big primary" id="grNew">Gruppe anlegen</button>'
-     + '<button class="big" id="grJoin" style="margin-top:8px">Mit Code beitreten</button>'
-     + '<button class="link plink2" id="tqNewOwn">Tisch ohne Gruppe anlegen ›</button></div>';
+     + '<button class="big" id="grJoin" style="margin-top:8px">Mit Code beitreten</button></div>';
   el.innerHTML = h; subChips();
-  if(typeof tqWire === 'function') tqWire(null);
   el.onclick = e=>{ const b = e.target.closest('[data-gid]'); if(b) grOpen(b.dataset.gid) };
   $('#grNew').onclick = grCreate;
   $('#grJoin').onclick = ()=>grJoin();
@@ -143,6 +143,7 @@ function renderGroupDetail(el){
      + '<p class="lead grchead">Einladungscode' + qrBtn(d.code, 'group').replace('data-qrk', 'data-qrl="' + esc(grCodeShow(d.code)) + '" data-qrk') + '</p><p class="grcode" id="grCode">' + esc(grCodeShow(d.code)) + '</p>'
      + '<button class="big" id="grCopy">Code kopieren</button>'
      + '<p class="hint">Wer den Code kennt, kann beitreten und sieht dann Nickname, Wertung und Bilanz der Mitglieder.</p></div>';
+  if(typeof tqPlacesCard === 'function') h += tqPlacesCard(d.id);
   if(typeof tqCard === 'function') h += tqCard(d.id);
   h += '<div class="filters"><div class="chips sc" id="grKind"></div></div>';
   const lb = GR.lb && GR.lb.id === d.id && GR.lb.kind === GR.kind ? GR.lb : null;

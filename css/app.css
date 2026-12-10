@@ -1093,3 +1093,10 @@ a.big.hlink:not(.primary){color:inherit}
 .tpgeot{display:block;font-size:15px;margin-bottom:6px}
 .tpgeob{display:flex;gap:18px}
 .tsmap{margin:2px 0 6px;text-align:right}
+
+/* Entdecken (v3.65) */
+.txsearch{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.txsearch .dinput{flex:1;min-width:0;margin:0}
+.txbtns{display:flex;gap:12px;justify-content:flex-end}
+.txhint{margin:8px 4px 0}
+.txrow small.tquse{display:block}

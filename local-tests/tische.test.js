@@ -29,7 +29,13 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
     D.group_members.push({group_id:g,player_id:a,role:'owner'},{group_id:g,player_id:b,role:'member'}); __fake.persist()},[ME,B,G]);
   await pg.reload({waitUntil:'networkidle'}); await pg.waitForTimeout(800);
   await pg.evaluate(()=>go('groups')); await pg.waitForTimeout(800);
-  ok(await pg.isVisible('#tqNewOwn'),'Übersicht: Link „Tisch ohne Gruppe anlegen“');
+  ok(await pg.evaluate(()=>GR.sub)==='groups'&&await pg.isVisible('[data-gid]'),'Entdecken startet in der Ansicht „Gruppen“');
+  ok((await pg.$$eval('#grSub .chip',a=>a.map(x=>x.textContent))).join()==='Tische,Gruppen,Teams','Ansichten: Tische, Gruppen, Teams');
+  ok(!(await pg.$('#tqNewOwn')),'Gruppenansicht zeigt keine Tischliste mehr');
+  await pg.click('#grSub .chip:has-text("Tische")'); await pg.waitForTimeout(600);
+  ok(await pg.isVisible('#tqNewOwn')&&await pg.isVisible('#txQ'),'Tische: Suchfeld und Link „Tisch ohne Gruppe anlegen“');
+  ok(await pg.evaluate(()=>localStorage.getItem('kt_gsub'))==='tische','Gewählte Ansicht wird gemerkt');
+  await pg.click('#grSub .chip:has-text("Gruppen")'); await pg.waitForTimeout(500);
   await pg.click('[data-gid]'); await pg.waitForTimeout(800);
   ok(/Noch kein Tisch/.test(await pg.textContent('#groupsBody')),'Gruppe: Karte „Tische“ leer');
   await pg.click('#tqNew'); await pg.waitForTimeout(200);
@@ -93,7 +99,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(await pg.evaluate(()=>__fake.DB.lobbies.filter(l=>l.table_id && l.state==='open').length)===1,'Weiterhin genau eine Lobby am Tisch');
   // Status in der Gruppe
   await pg.evaluate(()=>{ L=null; go('groups') }); await pg.waitForTimeout(500);
-  await pg.evaluate(()=>{ GR.open=null; TQ.rows={}; renderGroups() }); await pg.waitForTimeout(500);
+  await pg.evaluate(()=>{ GR.sub='groups'; GR.open=null; TQ.rows={}; renderGroups() }); await pg.waitForTimeout(500);
   await pg.click('[data-gid]'); await pg.waitForTimeout(900);
   ok(/Lobby offen/.test(await pg.textContent('.tqrow')) && /Basti/.test(await pg.textContent('.tqrow')),'Gruppe sieht „Lobby offen“ mit Spielern');
   // Tischbuch: ein beendetes Spiel am Tisch
@@ -134,8 +140,8 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.evaluate(c=>{ __fake.DB.players.push({id:c,user_id:c,nickname:'Cara',kind:'account'}); __fake.persist(); localStorage.setItem('__fakeuid', c) }, C);
   await pg.goto('http://127.0.0.1:8155/?t='+code,{waitUntil:'networkidle'}); await pg.waitForTimeout(1500);
   await pg.evaluate(()=>{ L=null; go('groups') }); await pg.waitForTimeout(400);
-  await pg.evaluate(()=>{ GR.open=null; TQ.rows={}; TQ.at={}; renderGroups() }); await pg.waitForTimeout(900);
-  ok(/Hier hast du gespielt/.test(await pg.textContent('#groupsBody')) && /Keller/.test(await pg.textContent('#groupsBody')),'Mitspielerin ohne Gruppe: Karte „Hier hast du gespielt“');
+  await pg.evaluate(()=>{ GR.sub='tische'; GR.open=null; TQ.rows={}; TQ.at={}; renderGroups() }); await pg.waitForTimeout(900);
+  ok(/Meine Tische/.test(await pg.textContent('#groupsBody')) && /Keller/.test(await pg.textContent('#groupsBody')),'Mitspielerin ohne Gruppe: „Meine Tische“ zeigt den Tisch, an dem sie gespielt hat');
   await pg.click('.tqrow'); await pg.waitForTimeout(600);
   await pg.click('.tsview [data-ts="tab"][data-v="table"]'); await pg.waitForTimeout(200);
   const dc=await pg.textContent('.tsview');
@@ -145,7 +151,8 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.evaluate(a=>localStorage.setItem('__fakeuid', a), ME);
   await pg.reload({waitUntil:'networkidle'}); await pg.waitForTimeout(800);
   await pg.evaluate(()=>{ L=null; go('groups') }); await pg.waitForTimeout(400);
-  await pg.evaluate(()=>{ GR.open=null; TQ.rows={}; renderGroups() }); await pg.waitForTimeout(700);
+  await pg.evaluate(()=>{ GR.sub='groups'; GR.open=null; TQ.rows={}; renderGroups() }); await pg.waitForTimeout(700);
+  await pg.evaluate(()=>{ GR.sub='tische'; renderGroups() }); await pg.waitForTimeout(500);
   await pg.click('#tqNewOwn'); await pg.waitForTimeout(250);
   ok(/schon ein QR-Code der KickerApp/.test(await pg.textContent('.dlg')),'Anlegen: Hinweis „erst scannen, sonst doppelt“');
   await pg.fill('.dlg .dinput','Keller 2'); await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(250);
