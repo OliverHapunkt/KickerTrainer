@@ -30,7 +30,19 @@ async function open(br,{admin=false,login=true}={}){
   // 1) normales Konto: Eintrag da, Dialog, Senden
   let {pg,errs}=await open(br);
   ok(await pg.isVisible('#smFeedback'),'Eintrag „Feedback“ unter Mehr');
-  ok(!(await pg.isVisible('#smBetrieb')),'Normales Konto: kein „Betrieb“');
+  ok(!(await pg.$('#fbFab')),'Kein schwebender Knopf');
+  await pg.evaluate(()=>go('play')); await pg.waitForTimeout(700);
+  ok(await pg.isVisible('#play .fbfoot button'),'Link unten auf der Spiel-Seite');
+  await pg.evaluate(()=>go('rank')); await pg.waitForTimeout(700);
+  ok(await pg.isVisible('#rank .fbfoot button'),'Link unten auf der Bilanz-Seite');
+  await pg.click('#rank .fbfoot button'); await pg.waitForTimeout(300);
+  ok(/Betrifft:\s*Bilanz/.test(await pg.textContent('.dsheet')),'Dialog nennt die Seite (Bilanz)');
+  await pg.fill('.fbtext','Bilanz: Filter fehlt mir'); await pg.click('.dbtns .primary'); await pg.waitForTimeout(500);
+  const f0=await pg.evaluate(()=>__fake.DB.feedback||[]);
+  ok(f0.length===1&&f0[0].ctx.tab==='Bilanz','Seite „Bilanz“ mitgeschickt: '+JSON.stringify(f0[0]&&f0[0].ctx.tab));
+  await pg.evaluate(()=>{__fake.DB.feedback=[];__fake.persist()});
+  await pg.evaluate(()=>go('settings')); await pg.waitForTimeout(500);
+  ok(await pg.isVisible('#settings .fbfoot button'),'Link auch unter Mehr');
   await pg.click('#smFeedback'); await pg.waitForTimeout(300);
   ok(await pg.isVisible('.fbtext'),'Dialog mit Textfeld');
   ok((await pg.$$('.fbkinds button')).length===4,'Vier Arten');

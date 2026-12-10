@@ -1080,3 +1080,9 @@ a.big.hlink:not(.primary){color:inherit}
 #bbFb .fbctx{display:block;color:var(--mute);font-size:12px}
 #bbFb .fbact{display:flex;gap:16px;margin-top:6px}
 #bbFb .fbact .link.danger{color:#ff6b6b;margin-left:auto}
+
+/* Feedback-Link unten auf jeder Seite (v3.63) */
+.fbfoot{text-align:center;padding:18px 0 6px}
+.fbfoot .link{display:inline-block;margin:0 auto;padding:6px 8px;font-size:13px;color:var(--mute);text-decoration:underline;text-underline-offset:3px;opacity:.85}
+.fbpage{margin:8px 0 0;font-size:14px;color:var(--mute)}
+.fbpage b{color:var(--text)}

@@ -713,6 +713,7 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 
 ## v3.63.0 (10.12.2026) – Feedback
 
+- **Feedback-Link unten auf jeder Seite** („Etwas aufgefallen? Feedback zu dieser Seite“; Spiel, Gruppen, Bilanz, Lobby, Training, Challenges, Statistik, Mehr): öffnet den Dialog mit „Betrifft: <Seite>“, die Seite geht mit. Für die Beta-Phase gedacht, abschaltbar über `FB_FOOT` in `js/feedback.js`.
 - **Mehr › Feedback**: Idee, Fehler, Lob oder Frage an den Betreiber schicken (nur mit Konto). Mitgeschickt werden Nickname, Version, zuletzt geöffneter Bereich, Sprache, Bildschirmgröße, App oder Browser. Zu kurzer Text und Serverfehler lassen den Dialog mit dem Text offen.
 - **Betrieb (nur Admin)**: neue Karte „Rückmeldungen“ ganz oben, mit Status (neu, gelesen, erledigt), Löschen und „Erledigte zeigen“. Das Menü zeigt die Zahl neuer Rückmeldungen.
 - Datenbank (`20261210170000_feedback.sql`): Tabelle `feedback` für die App gesperrt; `send_feedback` (höchstens 5 pro Stunde, 20 pro Tag, nur bekannte Kontextfelder), `admin_feedback`, `admin_feedback_set`, `admin_feedback_delete` (Admin-Prüfung in der Datenbank); Konto löschen löscht das Feedback mit.
