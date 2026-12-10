@@ -793,3 +793,10 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - DB: `lobby_can`, `lobby_note`, `can_edit_lineup`, Spalten `lobbies.note_*`, RLS `match_players` für alle in der Lobby (Migration `20261210200000_ohne_host.sql`, Test `99_test_ohne_host.sql`).
 - Leitplanken (10.12., nach Risikoprüfung): „Lobby schließen“ nur für den Letzten (sonst „Ich bin weg“); „Ich zähle“ im laufenden Spiel mit Rückfrage und 2 Minuten Ruhe; bestätigtes Spiel korrigieren nur per Antrag (`request_end` 'reopen', Gegenseite stimmt zu); Korrigieren und Löschen nur bis 2 h nach Spielende, danach endgültig.
 - Härtung: `match_players` direkt nur Team/Position änderbar, eintragen nur Gäste oder Anwesende (`lineup_player_ok`).
+
+## v3.67.0 (10.12.2026) – Spieltag
+- **Tisch-Lobby = ein Spieltag:** Sie lebt von 6:00 bis 6:00 (Berlin, `spieltag()`), schließt weder per Knopf noch nach Leerlauf noch wenn der Letzte geht. Der erste Scan nach 6:00 öffnet eine frische Lobby (neuer Code, leere Schlange, Hausregeln). Ein Spiel, das über 6:00 hinaus läuft, wird zu Ende gespielt.
+- **„Abend“ wird „Heute“:** Die Tabelle rechnet über alle Spiele der Lobby, also des ganzen Spieltags (Tischbuch unverändert).
+- **Geister:** Beim nächsten Scan fliegen alle raus, die seit 45 Minuten nichts getan haben (`lobby_idle_sweep`; nicht bei laufendem Spiel). Ist der Zähler gegangen, zählt der Neue.
+- **Tisch-Status:** Ist niemand da und läuft nichts, steht der Tisch auf „frei“, obwohl die Lobby offen ist.
+- Lobbys ohne Tisch wie bisher (Letzter geht → zu, 12 h Verfall). Migration `20261210210000_spieltag.sql`, Test `99_test_spieltag.sql`.

@@ -1534,7 +1534,8 @@ function renderLobby(){
     const others = lob.members.some(m=>m.present && PL.me && m.player_id !== PL.me.id);
     if(!(L.state === 'running' && pMyTeam()) && (!lhost || others)) mh += '<button class="big" id="lobGone">Ich bin weg</button>';
     // Leitplanke 10.12.: niemand beendet den Abend für alle – Schließen nur, wer als Letzter da ist
-    if(meAcc && !others) mh += '<button class="big danger" id="lobClose">Lobby schließen</button>';
+    // Am Tisch (v3.67) gibt es kein Schließen: die Lobby läuft bis 6:00 und beginnt dann frisch
+    if(meAcc && !others && !lob.table) mh += '<button class="big danger" id="lobClose">Lobby schließen</button>';
     if(mh) h += '<details class="lpmore"><summary>Mehr</summary>' + mh + '</details>';
   } else if(lob && !det) h += '<p class="hint center">Diese Lobby ist geschlossen.</p>';
   $('#lobBody').innerHTML = h;
@@ -1782,7 +1783,7 @@ function pEveningCard(){
   const lob = L.lobby; if(!lob.games.length) return '';
   const rows = pEveningStats(lob), top = rows[0];
   const streak = rows.slice().sort((a,b)=>b.best - a.best)[0];
-  let h = '<div class="card"><h2>Abend · ' + lob.games.length + ' Spiel' + (lob.games.length === 1 ? '' : 'e') + '</h2>';
+  let h = '<div class="card"><h2>' + (lob.table ? 'Heute' : 'Abend') + ' · ' + lob.games.length + ' Spiel' + (lob.games.length === 1 ? '' : 'e') + '</h2>';
   if(top && top.w) h += '<p class="lead">👑 ' + esc(top.n) + ' führt mit ' + top.w + ' Sieg' + (top.w === 1 ? '' : 'en') + '</p>';
   h += '<div class="evtab"><div class="evh"><span>Spieler</span><span>S-U-N</span><span>Tore</span></div>';
   for(const r of rows) h += '<div class="evr"><span>' + gName(r.n, r.k) + '</span><span>' + r.w + '-' + r.d + '-' + r.l + '</span><span>'

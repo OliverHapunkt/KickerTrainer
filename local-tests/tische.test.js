@@ -91,6 +91,9 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('.tsview [data-ts="back"]'); await pg.waitForTimeout(200);
   ok(await pg.isVisible('#lobby'),'… Zurück: Lobby ist noch da');
   await pg.screenshot({path:'/tmp/qrt/z0_lobby.png'});
+  // v3.67: am Tisch gibt es kein „Lobby schließen“ (Spieltag), auch nicht für den Einzigen
+  await pg.evaluate(()=>{ const d=document.querySelector('.lpmore'); if(d) d.open=true });
+  ok(!(await pg.$('#lobClose')),'Tisch-Lobby: kein „Lobby schließen“, auch nicht allein');
   // Oli scannt im Beitritts-Dialog nicht (Kamera) – direkt pTableEnter → tritt bei
   await pg.evaluate(a=>localStorage.setItem('__fakeuid', a), ME);
   await pg.goto('http://127.0.0.1:8155/?t='+code.toLowerCase(),{waitUntil:'networkidle'}); await pg.waitForTimeout(1500);

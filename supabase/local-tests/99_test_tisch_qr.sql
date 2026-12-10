@@ -109,19 +109,18 @@ select gtst('Zweite offene Lobby am selben Tisch unmöglich', 'super', $$insert 
 update public.matches set state = 'running', started_at = now(), join_code = null where lobby_id = (select id from public.lobbies where table_id = (select id from public.kicker_tables where name='Keller') and state='open') and state = 'lobby';
 select gtxt('Gruppe sieht „Spiel läuft“', :b, $$select (public.tables_list('99990000-0000-4000-8000-000000000001'))->0->'status'->>'state'$$, 'playing');
 select gtxt('… mit Teams', :b, $$select ((public.tables_list('99990000-0000-4000-8000-000000000001'))->0->'status'->'team1')::text$$, '["Cara"]');
--- 4 h ohne Aktivität: Lobby tot, nächster Scan legt neu an
-update public.lobbies set last_at = now() - interval '4 hours', created_at = now() - interval '4 hours' where table_id = (select id from public.kicker_tables where name='Keller') and state='open';
-update public.matches set started_at = now() - interval '4 hours', created_at = now() - interval '4 hours' where lobby_id = (select id from public.lobbies where table_id = (select id from public.kicker_tables where name='Keller') and state='open');
-select gtxt('Nach 3 h ohne Aktivität: Tisch frei', :b, $$select (public.tables_list('99990000-0000-4000-8000-000000000001'))->0->'status'->>'state'$$, 'free');
+-- Spieltag vorbei (Lobby von gestern): Lobby tot, nächster Scan legt neu an (v3.67)
+update public.lobbies set last_at = now() - interval '30 hours', created_at = now() - interval '30 hours' where table_id = (select id from public.kicker_tables where name='Keller') and state='open';
+update public.matches set state = 'cancelled', finished_at = null, started_at = now() - interval '30 hours', created_at = now() - interval '30 hours' where lobby_id = (select id from public.lobbies where table_id = (select id from public.kicker_tables where name='Keller') and state='open');
+select gtxt('Neuer Spieltag: Tisch frei', :b, $$select (public.tables_list('99990000-0000-4000-8000-000000000001'))->0->'status'->>'state'$$, 'free');
 select gtxt('… Scan legt neue Lobby an', :b, $$select (public.table_enter(tcode(), 'single', 'simple', 5::smallint, 1::smallint, 'ranked', null))->>'created'$$, 'true');
 select gnum('… alte Lobby geschlossen, genau eine offen', 'super', $$select count(*) from public.lobbies where table_id = tid() and state = 'open'$$, 1);
 select gnum('… neuer Host ist der Scanner', 'super', $$select count(*) from public.lobbies where id = tlob() and host_id = 'b0000000-0000-4000-8000-0000000000bb'$$, 1);
 select gnum('… Gruppe gesetzt (Scanner ist Mitglied)', 'super', $$select count(*) from public.lobbies where id = tlob() and group_id = '99990000-0000-4000-8000-000000000001'$$, 1);
--- 30 min ohne Spiel
+-- Ohne Spiel und ohne Aktivität bleibt die Lobby offen (v3.67): kein Verfall mehr nach 30 min
 insert into t8 select 'lc', to_jsonb(code) from public.lobbies where table_id = (select id from public.kicker_tables where name='Keller') and state='open';
 update public.lobbies set last_at = now() - interval '31 minutes' where table_id = (select id from public.kicker_tables where name='Keller') and state='open';
-select gtxt('Ohne Spiel nach 30 min: Tisch frei', :a, $$select (public.tables_list('99990000-0000-4000-8000-000000000001'))->0->'status'->>'state'$$, 'free');
-select gmsg('… Beitritt per Lobby-Code geht nicht mehr', :c, $$select public.join_lobby(t8.j #>> '{}') from t8 where k = 'lc'$$, 'Kein offenes Spiel');
+select gtxt('Ohne Spiel nach 31 min: Lobby lebt noch', 'super', $$select public.lobby_live(tlob())::text$$, 'true');
 -- normale Lobby bleibt bei 12 h
 insert into public.lobbies (id, host_id, last_at) values ('77770000-0000-4000-8000-000000000001','a0000000-0000-4000-8000-0000000000aa', now() - interval '2 hours');
 select gtxt('Normale Lobby: nach 2 h noch offen', 'super', $$select public.lobby_live('77770000-0000-4000-8000-000000000001')::text$$, 'true');

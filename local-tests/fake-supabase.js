@@ -192,8 +192,8 @@
     if(lob.host_id===who){
       const nx = DB.lobby_members.filter(x=>x.lobby_id===lob.id&&!x.left_at&&!x.banned&&x.player_id!==who)
         .map(x=>DB.players.find(p=>p.id===x.player_id)).filter(p=>p&&p.kind==='account')[0];
-      if(nx) lobTransfer(lob, nx.id); else lobShut(lob);
-    } else if(!DB.lobby_members.some(x=>x.lobby_id===lob.id&&!x.left_at&&!x.banned)) lobShut(lob);
+      if(nx) lobTransfer(lob, nx.id); else if(!lob.table_id) lobShut(lob);
+    } else if(!lob.table_id && !DB.lobby_members.some(x=>x.lobby_id===lob.id&&!x.left_at&&!x.banned)) lobShut(lob);
     return null;
   }
   function lobLeaveOthers(me, keep){
@@ -693,6 +693,7 @@
       const lob = DB.lobbies.find(l=>l.table_id===t.id && l.state==='open');
       if(lob){
         lobLeaveOthers(me.id, lob.id); lobJoin(lob.id, me.id);
+        if(!DB.lobby_members.some(x=>x.lobby_id===lob.id&&x.player_id===lob.host_id&&!x.left_at&&!x.banned)) lobTransfer(lob, me.id);
         const cur = lobCurrent(lob.id); const seated = cur ? lobPut(cur, me.id, null) : false;
         persist(); return res({lobby:lob.id, match:cur?cur.id:null, seated, created:false, table:{id:t.id, name:t.name}});
       }
@@ -908,6 +909,7 @@
     lobby_close: a => {
       const me = DB.players.find(p=>p.user_id===UID()), lob = DB.lobbies.find(l=>l.id===a.p_lobby);
       if(!lob || !lobCan(lob.id, me)) return res(null,{message:'Nur wer in der Lobby ist, schließt sie',code:'42501'});
+      if(lob.table_id) return res(null,{message:'Die Lobby eines Tisches läuft den ganzen Spieltag (bis 6:00). Tippe „Ich bin weg“',code:'P0001'});
       if(DB.lobby_members.some(x=>x.lobby_id===lob.id&&!x.left_at&&!x.banned&&x.player_id!==me.id)) return res(null,{message:'Solange noch andere da sind, bleibt die Lobby offen. Tippe „Ich bin weg“ – mit dem Letzten schließt sie',code:'P0001'});
       lobShut(lob); persist(); return res(null);
     },
