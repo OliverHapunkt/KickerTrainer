@@ -24,7 +24,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(d.every(x=>x>0.15&&x<1),'Längen plausibel: '+d.map(x=>x&&x.toFixed(2)).join(' '));
   const r=await pg.evaluate(()=>{ const t0=performance.now(); ignoreUntil=0; const res=sayClips(['matchball','3']); return {res, ms:ignoreUntil-t0} });
   ok(r.res===true,'sayClips spielt');
-  ok(r.ms>800 && r.ms<1400,'Mikro nur so lange ausgeblendet wie die Aufnahme ('+Math.round(r.ms)+' ms)');
+  ok(r.ms<=0,'Mikro bleibt an: kein Ausblenden während der Ansage');
   ok(await pg.evaluate(()=>sayClips(['gibtsnicht']))===false,'Fehlende Aufnahme → false (Rückfall Sprachausgabe)');
   // Zielansage im Training: keine Sprachausgabe
   await pg.evaluate(()=>{ window.__spoken.length=0; S.voiceOut=true; R={active:true,cfg:{timing:'free',window:2},D:{kind:'shot'},target:4,stage:'shot',phase:'ready'};

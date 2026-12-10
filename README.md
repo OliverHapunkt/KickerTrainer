@@ -810,7 +810,7 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 
 ## v3.69.0 (10.12.2026) – Ansagen als Tonaufnahmen, Mikro bleibt an
 - **Problem:** Die iOS-Sprachausgabe (`speechSynthesis`) schaltet das Mikrofon stumm (WebKit-Bug 218815); danach kam es teils nicht zurück.
-- **Lösung:** Ansagen im Training („Eins“–„Fünf“, „Wall“, „Lane“, „Matchball“) sind fertige Aufnahmen (`audio/*.mp3`, erzeugt mit espeak-ng + MBROLA de6/us2) und laufen über Web Audio wie die Pieptöne – das Mikro bleibt an. Ausgeblendet wird nur die echte Länge der Aufnahme. Fehlt eine Aufnahme, bleibt die Sprachausgabe als Rückfall. Die Zusammenfassung am Ende bleibt Sprachausgabe (dann wird nicht mehr geschossen).
+- **Lösung:** Ansagen im Training („Eins“–„Fünf“, „Wall“, „Lane“, „Matchball“) sind fertige Aufnahmen (`audio/*.mp3`, erzeugt mit espeak-ng + MBROLA de6/us2) und laufen über Web Audio wie die Pieptöne – das Mikro bleibt an. Das Mikro wird während der Ansage nicht ausgeblendet (Pieptöne weiterhin kurz). Fehlt eine Aufnahme, bleibt die Sprachausgabe als Rückfall. Die Zusammenfassung am Ende bleibt Sprachausgabe (dann wird nicht mehr geschossen).
 - Ersatz-Ende der Sprachausgabe ohne `onend` aus der Textlänge geschätzt statt pauschal 2,5 s.
 - „Matchball“ kommt in der Aufbauzeit, nicht mehr vor der Zielansage.
 - Aufnahmen werden vom Service Worker für offline vorgehalten.

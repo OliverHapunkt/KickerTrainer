@@ -17,7 +17,7 @@ function sayClips(keys){
   if(!actx||!keys.length||keys.some(k=>!clipBuf[k]))return false;
   let t=actx.currentTime+.02,total=0;
   keys.forEach(k=>{const src=actx.createBufferSource(),g=actx.createGain();src.buffer=clipBuf[k];g.gain.value=1;src.connect(g).connect(actx.destination);src.start(t);t+=clipBuf[k].duration+.05;total+=clipBuf[k].duration+.05});
-  quietFor(total*1000+150);
+  // Kein Ausblenden (Entscheidung Oliver 10.12.): Das Mikro hört durchgehend zu. Zählt eine Ansage als Schuss, hier wieder quietFor(total*1000+150).
   return true;
 }
 function quietFor(ms){ignoreUntil=Math.max(ignoreUntil,performance.now()+ms)}
