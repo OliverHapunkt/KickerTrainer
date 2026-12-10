@@ -156,3 +156,9 @@ select gtst('Mitspielerin Cara sieht die Seite', :c, $$select public.table_stats
 select gmsg('Fremder ohne Scan sieht sie nicht', :e, $$select public.table_stats(tid())$$, 'nicht gefunden');
 select gmsg('Ohne Anmeldung nicht', null, $$select public.table_stats(tid())$$, 'permission');
 select gtxt('Letzte Spiele mit Satzständen', :b, $$select (public.table_stats(tid())->'last'->0->'sets')::text$$, '[[5, 4]]');
+-- v3.61.1: Einzel-Tore getrennt
+insert into public.goals (match_id, set_no, seq, team, scorer_id, scorer_position, own_goal, t)
+  select '55550000-0000-4000-8000-000000000003', 1, i, 1, 'a0000000-0000-4000-8000-0000000000aa', null, false, now() - interval '10 days' from generate_series(1,2) i;
+update public.matches set detail = 'full' where id = '55550000-0000-4000-8000-000000000003';
+select gtxt('Oli: 3 Sturm, 0 Abwehr, 2 Einzel = 5', :b, $$select (s->>'off') || (s->>'def') || (s->>'single') || (s->>'n') from (select public.table_stats(tid())->'scorers'->0 s) q$$, '3025');
+select gtxt('Gesamt: Einzel-Tore extra gezählt', :b, $$select public.table_stats(tid())->'goals'->>'single'$$, '2');

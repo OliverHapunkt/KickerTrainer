@@ -146,6 +146,15 @@ function tsNames(a){ return (a || []).map(x=>esc(x.n) + (x.g ? gTag('guest') : '
 function tsScore(x){ const ss = x.sets || [];
   if(ss.length === 1) return '<b>' + ss[0][0] + ':' + ss[0][1] + '</b>';
   return '<b>' + x.w1 + ':' + x.w2 + '</b>' + (ss.length ? '<small class="tssets">' + ss.map(q=>q[0] + ':' + q[1]).join(' · ') + '</small>' : '') }
+/* Tore eines Schützen aufgeteilt: Sturm und Abwehr im Doppel, Einzel extra – zusammen ergibt es die Zahl rechts */
+function tsGoalParts(x){
+  const p = [];
+  if(x.off) p.push(x.off + ' Sturm');
+  if(x.def) p.push(x.def + ' Abwehr');
+  if(x.nopos) p.push(x.nopos + ' Doppel o. Position');
+  if(x.single) p.push(x.single + ' Einzel');
+  return p.join(' · ') || '–';
+}
 function tsPlay(n){ return n === 1 ? '1 Spiel' : n + ' Spiele' }
 function tsDraw(){
   if(!TS.el) return;
@@ -208,9 +217,9 @@ function tsStatsHtml(){
     h += '<div class="card"><h2>Tore</h2><div class="tsnums"><div><b>' + go.total + '</b><small>Tore</small></div><div><b>' + (go.total / go.games).toFixed(1).replace('.', ',') + '</b><small>je Spiel</small></div>'
       + '<div><b>' + go.own + '</b><small>Eigentore</small></div></div>';
     if(tot) h += '<div class="tssplit" aria-label="Sturm ' + go.off + ', Abwehr ' + go.def + '"><i style="width:' + Math.round(go.def / tot * 100) + '%"></i></div>'
-      + '<div class="tssplitl"><span>Abwehr ' + Math.round(go.def / tot * 100) + ' %</span><span>Sturm ' + Math.round(go.off / tot * 100) + ' %</span></div>';
+      + '<div class="tssplitl"><span>Abwehr ' + Math.round(go.def / tot * 100) + ' %</span><small>im Doppel</small><span>Sturm ' + Math.round(go.off / tot * 100) + ' %</span></div>';
     if(d.scorers.length) h += '<div class="blockh">Torschützenkönig</div>' + d.scorers.map((x,i)=>'<div class="mrow"><div><b>' + (i ? (i + 1) + '. ' : '⚽ ') + esc(x.nick) + '</b><small>'
-      + x.off + ' Sturm · ' + x.def + ' Abwehr</small></div><span><b>' + x.n + '</b></span></div>').join('');
+      + tsGoalParts(x) + '</small></div><span><b>' + x.n + '</b></span></div>').join('');
     h += '<p class="hint">Nur aus ' + tsPlay(go.games) + ' mit Torschützen.</p></div>';
   }
   // Rekorde und Duo

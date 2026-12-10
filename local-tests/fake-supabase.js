@@ -589,7 +589,7 @@
         const r=rk[p.id]=rk[p.id]||{id:p.id,nick:p.nickname,games:0,wins:0,losses:0}; r.games++; if(g.w1!==g.w2){ if((g.w1>g.w2)===(x.team===1)) r.wins++; else r.losses++ } }));
       const rank=Object.values(rk).sort((u,v)=>v.wins-u.wins||v.wins/v.games-u.wins/u.games||u.games-v.games||u.nick.localeCompare(v.nick));
       const gl=DB.goals.filter(g=>gs.some(x=>x.id===g.match_id)), sc={};
-      gl.filter(g=>!g.own_goal&&pl(g.scorer_id).kind==='account').forEach(g=>{ const n=pl(g.scorer_id).nickname; sc[n]=sc[n]||{nick:n,n:0,off:0,def:0}; sc[n].n++; sc[n][g.scorer_position==='def'?'def':'off']++ });
+      gl.filter(g=>!g.own_goal&&pl(g.scorer_id).kind==='account').forEach(g=>{ const n=pl(g.scorer_id).nickname, md=(DB.matches.find(m=>m.id===g.match_id)||{}).mode; sc[n]=sc[n]||{nick:n,n:0,off:0,def:0,single:0,nopos:0}; sc[n].n++; sc[n][md==='single'?'single':g.scorer_position==='def'?'def':g.scorer_position==='off'?'off':'nopos']++ });
       const zs=[]; gs.forEach(g=>g.ss.forEach(s=>{ if(s.winner_team&&(s.score1===0||s.score2===0)&&s.score1+s.score2>0) zs.push({at:g.at,set:s.set_no,s1:s.score1,s2:s.score2,loser:s.score1===0?1:2,t1:g.t1,t2:g.t2}) }));
       const wd=[0,0,0,0,0,0,0], hr=Array(24).fill(0), wk=Array(8).fill(0);
       gs.forEach(g=>{ const d=new Date(g.at); wd[(d.getDay()+6)%7]++; hr[d.getHours()]++; const w=Math.floor((Date.now()-d)/6048e5); if(w<8) wk[7-w]++ });

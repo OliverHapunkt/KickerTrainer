@@ -711,6 +711,11 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - Hilfe: Eintrag „Die Lobby“ neu, Bild `lobby.webp` ersetzt (`lobby2.webp` zeigt noch die alte Aufstellung)
 - Bekannt, unabhängig davon: `bilanz-bereich` (2 Prüfungen zu Spieltagen) schlägt schon vorher fehl
 
+## v3.61.1 (10.12.2026) – Torschützen: Sturm, Abwehr und Einzel getrennt
+- Unter jedem Namen steht jetzt die Aufteilung, die zusammen die Zahl rechts ergibt: „26 Sturm · 3 Abwehr · 13 Einzel“. Einzel-Tore haben keine Position und fehlten bisher unter dem Namen.
+- Sturm/Abwehr-Balken ist als „im Doppel“ gekennzeichnet und zählt nur Doppel-Tore.
+- Migration `20261210150000_tischseite_tore.sql` (`table_stats` mit `single`/`nopos` je Schütze, `goals.single`). SQL-Test 37 PASS.
+
 ## v3.61.0 (10.12.2026) – Tischseite statt Tischbuch
 - **Eigene Seite je Tisch** (legt sich über Gruppen bzw. Lobby, „‹ Zurück“ führt zurück) mit zwei Reitern:
   - **Statistik** (Standard): Tischkönig (meiste Siege, ab 3 Spielen), Eckzahlen (Spiele, Spieler, diese Woche ± Vorwoche, Ø Spielzeit), Rangliste am Tisch, **Elo am Tisch** (am meisten gewonnen/verloren, Ø Elo Einzel/Doppel), Tore (Torschützenkönig, Anteil Sturm/Abwehr, Eigentore), Rekorde (Siegesserie, längstes Spiel, bestes Duo), **Krabbeln** (Sätze zu null), Spiele je Woche/Wochentag/Uhrzeit, letzte Spiele mit Satzstand
