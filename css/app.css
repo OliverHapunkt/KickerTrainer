@@ -1059,3 +1059,24 @@ a.big.hlink:not(.primary){color:inherit}
 .tqrow{width:100%;margin:0 0 8px;color:var(--text);font:inherit;font-size:17px;cursor:pointer}
 .tqrow small{margin-left:0}
 .tqrow b{font-weight:600}
+
+/* Feedback (v3.63) */
+.fbkinds{display:flex;gap:6px;margin:12px 0 0}
+.fbkinds button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit;font-size:16px}
+.fbkinds button.on{background:var(--acc);border-color:var(--acc);color:#071513;font-weight:700}
+.fbtext{min-height:140px;padding:12px 14px;resize:vertical;line-height:1.4;font-size:17px}
+.fbhint{margin:10px 0 0;font-size:13px}
+#bbFb .fbitem{padding:12px 0;border-top:1px solid var(--line)}
+#bbFb .fbitem:first-of-type{border-top:0}
+#bbFb .fbitem.st-gelesen{opacity:.8}
+#bbFb .fbitem.st-erledigt{opacity:.55}
+#bbFb .fbhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#bbFb .fbhead small{color:var(--mute);margin-left:auto}
+#bbFb .fbkind{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--panel2);border:1px solid var(--line)}
+#bbFb .fbkind.k-fehler{color:#ff8a80;border-color:#ff8a8066}
+#bbFb .fbkind.k-idee{color:var(--acc);border-color:var(--acc)}
+#bbFb .fbkind.k-lob{color:#e0a030;border-color:#e0a03066}
+#bbFb .fbbody{margin:8px 0 4px;font-size:16px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+#bbFb .fbctx{display:block;color:var(--mute);font-size:12px}
+#bbFb .fbact{display:flex;gap:16px;margin-top:6px}
+#bbFb .fbact .link.danger{color:#ff6b6b;margin-left:auto}

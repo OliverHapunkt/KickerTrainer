@@ -3,19 +3,20 @@
    Nur für den Betreiber: Mehr › Betrieb zeigt Zahlen zur Nutzung (Registrierungen, Spiele, Lobbys, Training, Bindung).
    Der Eintrag erscheint nur, wenn der Server das Konto als Admin kennt (is_admin). Die Zahlen liefert admin_stats();
    die Prüfung läuft in der Datenbank. Nur Zahlen, bei neuen Konten Nickname, Datum und Kontoart – keine einzelnen Spiele. */
-const BB = {uid:null, admin:false, data:null, err:null, loading:false};
+const BB = {uid:null, admin:false, data:null, err:null, loading:false, fb:null, fbAll:false};
 SET_TITLE.betrieb = 'Betrieb';
 
 async function bbCheck(){
   const uid = CL && CL.user ? CL.user.id : null;
   if(uid === BB.uid) return;
-  BB.uid = uid; BB.admin = false; BB.data = null; BB.err = null;
+  BB.uid = uid; BB.admin = false; BB.data = null; BB.err = null; BB.fb = null;
   if(!uid){ bbSync(); return }
   try{
     const {sb} = await pSb();
     const {data, error} = await sb.rpc('is_admin');
     if(!error && data === true && BB.uid === uid) BB.admin = true;
   }catch(e){ /* kein Admin oder offline: Eintrag bleibt verborgen */ }
+  if(BB.admin) bbFbLoad(true);
   bbSync(); if(BB.admin && SETV === 'betrieb') bbRender();
 }
 
@@ -25,10 +26,11 @@ function bbSync(){
   if(!row){
     row = document.createElement('button'); row.type = 'button'; row.id = 'smBetrieb'; row.className = 'card setrow hidden';
     row.dataset.go = 'betrieb';
-    row.innerHTML = '<span><b>Betrieb</b><small>Registrierungen, Spiele, Nutzung</small></span><i>›</i>';
+    row.innerHTML = '<span><b>Betrieb</b><small id="smBetriebSub">Rückmeldungen, Registrierungen, Spiele, Nutzung</small></span><i>›</i>';
     menu.appendChild(row);
   }
   row.classList.toggle('hidden', !BB.admin);
+  const sub = $('#smBetriebSub'); if(sub) sub.textContent = BB.fb && BB.fb.neu ? BB.fb.neu + ' neue Rückmeldung' + (BB.fb.neu === 1 ? '' : 'en') + ' · Registrierungen, Spiele' : 'Rückmeldungen, Registrierungen, Spiele, Nutzung';
   let card = $('#betrieb');
   if(!card){
     card = document.createElement('div'); card.id = 'betrieb'; card.dataset.grp = 'betrieb';
@@ -55,11 +57,49 @@ async function bbLoad(){
   if(BB.loading) return; BB.loading = true; BB.err = null; bbRender();
   try{
     const {sb} = await pSb();
-    const {data, error} = await sb.rpc('admin_stats');
-    if(error) throw error;
-    BB.data = data;
+    const [r, f] = await Promise.all([sb.rpc('admin_stats'), sb.rpc('admin_feedback')]);
+    if(r.error) throw r.error;
+    BB.data = r.data;
+    if(!f.error) BB.fb = f.data;
   }catch(e){ BB.err = errText(e) }
-  BB.loading = false; bbRender();
+  BB.loading = false; bbRender(); bbSync();
+}
+
+/* Rückmeldungen: Liste laden (quiet = nur Zähler fürs Menü) */
+async function bbFbLoad(quiet){
+  try{
+    const {sb} = await pSb();
+    const {data, error} = await sb.rpc('admin_feedback');
+    if(!error){ BB.fb = data; bbSync(); if(!quiet) bbRender() }
+  }catch(e){ /* offline: Liste bleibt, wie sie war */ }
+}
+const FB_LABEL = {idee:'Idee', fehler:'Fehler', lob:'Lob', frage:'Frage'};
+function bbFbHtml(){
+  const f = BB.fb; if(!f) return '';
+  const items = f.items || [], open = items.filter(x => x.status !== 'erledigt'), done = items.length - open.length;
+  const shown = BB.fbAll ? items : open;
+  return '<div class="card" id="bbFb"><h2>Rückmeldungen</h2>'
+    + '<p class="hint" style="margin:0 0 8px">' + f.neu + ' neu · ' + f.gesamt + ' gesamt</p>'
+    + (shown.length ? shown.map(x => '<div class="fbitem st-' + esc(x.status) + '" data-id="' + esc(x.id) + '">'
+        + '<div class="fbhead"><span class="fbkind k-' + esc(x.kind) + '">' + esc(FB_LABEL[x.kind] || x.kind) + '</span><b>' + esc(x.nick) + '</b><small>' + esc(bbDate(x.created_at)) + '</small></div>'
+        + '<p class="fbbody">' + esc(x.body).replace(/\n/g, '<br>') + '</p>'
+        + '<small class="fbctx">' + esc([x.ctx && x.ctx.v ? 'v' + x.ctx.v : '', x.ctx && x.ctx.tab, x.ctx && x.ctx.pwa === 'true' ? 'App' : 'Browser', x.ctx && x.ctx.screen].filter(Boolean).join(' · ')) + '</small>'
+        + '<div class="fbact">'
+        + (x.status === 'neu' ? '<button class="link" data-fbs="gelesen">Gelesen</button>' : '')
+        + (x.status !== 'erledigt' ? '<button class="link" data-fbs="erledigt">Erledigt</button>' : '<button class="link" data-fbs="neu">Wieder öffnen</button>')
+        + '<button class="link danger" data-fbdel="1">Löschen</button></div></div>').join('')
+      : '<p class="hint" style="margin:0">' + (items.length ? 'Alles erledigt.' : 'Noch keine Rückmeldungen.') + '</p>')
+    + (done ? '<button class="link" id="bbFbAll">' + (BB.fbAll ? 'Erledigte ausblenden' : 'Erledigte zeigen (' + done + ')') + '</button>' : '')
+    + '</div>';
+}
+async function bbFbAct(id, st, del){
+  try{
+    const {sb} = await pSb();
+    if(del){ if(!await ask('Diese Rückmeldung endgültig löschen?', {ok: 'Löschen', danger: true})) return;
+      const {error} = await sb.rpc('admin_feedback_delete', {p_id: id}); if(error) throw error }
+    else { const {error} = await sb.rpc('admin_feedback_set', {p_id: id, p_status: st}); if(error) throw error }
+    await bbFbLoad();
+  }catch(e){ toast(errText(e, 'Nicht geklappt')) }
 }
 
 function bbRender(){
@@ -71,7 +111,7 @@ function bbRender(){
     return;
   }
   const k = d.konten, a = d.aktiv, s = d.spiele, l = d.lobbys, g = d.gruppen, t = d.training, b = d.bindung, z = d.zustimmung;
-  el.innerHTML = ''
+  el.innerHTML = bbFbHtml()
     + '<div class="card"><h2>Registrierungen</h2>'
     + bbKv('Konten gesamt', k.gesamt) + bbKv('neu in 7 Tagen', k.tage7) + bbKv('neu in 30 Tagen', k.tage30)
     + bbKv('Anmeldung per Code / E-Mail', k.code + ' / ' + k.email) + bbKv('Gäste angelegt', k.gaeste)
@@ -106,6 +146,12 @@ function bbRender(){
     + '</div>'
     + '<div class="card"><button class="big" id="bbReload">Neu laden</button><p class="hint" style="margin:6px 0 0">Stand ' + esc(bbDate(d.stand)) + ' · nur du siehst diese Seite</p></div>';
   $('#bbReload').onclick = () => { BB.data = null; bbLoad() };
+  el.onclick = e => {
+    const it = e.target.closest('.fbitem'); if(!it) return;
+    const s = e.target.closest('[data-fbs]'), d = e.target.closest('[data-fbdel]');
+    if(s) bbFbAct(it.dataset.id, s.dataset.fbs); else if(d) bbFbAct(it.dataset.id, null, true);
+  };
+  const all = $('#bbFbAll'); if(all) all.onclick = () => { BB.fbAll = !BB.fbAll; bbRender() };
 }
 
 /* Mehr-Menü: Eintrag je Anmeldung prüfen, Seite beim Öffnen frisch laden */

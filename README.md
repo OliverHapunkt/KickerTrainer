@@ -711,6 +711,13 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - Hilfe: Eintrag „Die Lobby“ neu, Bild `lobby.webp` ersetzt (`lobby2.webp` zeigt noch die alte Aufstellung)
 - Bekannt, unabhängig davon: `bilanz-bereich` (2 Prüfungen zu Spieltagen) schlägt schon vorher fehl
 
+## v3.63.0 (10.12.2026) – Feedback
+
+- **Mehr › Feedback**: Idee, Fehler, Lob oder Frage an den Betreiber schicken (nur mit Konto). Mitgeschickt werden Nickname, Version, zuletzt geöffneter Bereich, Sprache, Bildschirmgröße, App oder Browser. Zu kurzer Text und Serverfehler lassen den Dialog mit dem Text offen.
+- **Betrieb (nur Admin)**: neue Karte „Rückmeldungen“ ganz oben, mit Status (neu, gelesen, erledigt), Löschen und „Erledigte zeigen“. Das Menü zeigt die Zahl neuer Rückmeldungen.
+- Datenbank (`20261210170000_feedback.sql`): Tabelle `feedback` für die App gesperrt; `send_feedback` (höchstens 5 pro Stunde, 20 pro Tag, nur bekannte Kontextfelder), `admin_feedback`, `admin_feedback_set`, `admin_feedback_delete` (Admin-Prüfung in der Datenbank); Konto löschen löscht das Feedback mit.
+- Datenschutz (Abschnitte 4, 11) und Hilfe (Konto & Daten › Feedback senden) ergänzt. Tests: `99_test_feedback.sql` (25 PASS), `feedback.test.js`.
+
 ## v3.62.0 (10.12.2026) – Tischliste mit Nutzung
 - Jeder Tisch in der Gruppe und unter „Hier hast du gespielt“ zeigt unter dem Status **Spiele gesamt** und **zuletzt gespielt** („heute“, „gestern“, „vor 3 Tagen“, Datum), rechts **Mini-Balken je Wochentag** (Mo–So, stärkster Tag hervorgehoben). Ohne Spiele: „noch kein Spiel“.
 - Zeilen der Tischliste jetzt volle Breite, Status linksbündig.

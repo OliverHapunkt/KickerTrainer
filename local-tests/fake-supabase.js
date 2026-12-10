@@ -320,6 +320,23 @@
         goals:{off:gl.filter(g=>g.scorer_position==='off'&&!g.own_goal).length,def:gl.filter(g=>g.scorer_position==='def'&&!g.own_goal).length,own:gl.filter(g=>g.own_goal).length,games:new Set(gl.map(g=>g.match_id)).size}});
     },
     is_admin: () => res(!!(window.__fakeAdmin||localStorage.getItem('__fakeadmin'))),
+    send_feedback: a => {
+      const me=DB.players.find(p=>p.user_id===UID()); if(!UID()) return res(null,{message:'Bitte zuerst anmelden'});
+      const b=String(a.p_body||'').trim();
+      if(b.length<5) return res(null,{message:'Bitte schreib etwas mehr'});
+      DB.feedback=DB.feedback||[];
+      if(window.__fbFail) return res(null,{message:'Zu viele Rückmeldungen, bitte später noch einmal'});
+      const id='fb-'+(DB.feedback.length+1);
+      DB.feedback.push({id,nick:(me||{}).nickname||'Ich',kind:a.p_kind,body:b,ctx:a.p_ctx||{},status:'neu',created_at:new Date().toISOString()});
+      persist(); return res(id);
+    },
+    admin_feedback: () => {
+      if(!(window.__fakeAdmin||localStorage.getItem('__fakeadmin'))) return res(null,{message:'Kein Zugriff',code:'42501'});
+      const L=(DB.feedback||[]).slice().sort((x,y)=>String(y.created_at).localeCompare(String(x.created_at)));
+      return res({neu:L.filter(x=>x.status==='neu').length,gesamt:L.length,items:L});
+    },
+    admin_feedback_set: a => { const f=(DB.feedback||[]).find(x=>x.id===a.p_id); if(f) f.status=a.p_status; persist(); return res(null) },
+    admin_feedback_delete: a => { DB.feedback=(DB.feedback||[]).filter(x=>x.id!==a.p_id); persist(); return res(null) },
     admin_stats: () => {
       if(!(window.__fakeAdmin||localStorage.getItem('__fakeadmin'))) return res(null,{message:'Kein Zugriff',code:'42501'});
       const z=n=>Array.from({length:30},(_,i)=>['2026-11-'+String((i%30)+1).padStart(2,'0'),i===29?n:0]);
