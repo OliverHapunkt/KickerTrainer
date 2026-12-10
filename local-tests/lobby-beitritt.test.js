@@ -132,7 +132,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   for(let i=0;i<3;i++){ await pg.click('#mArea .ptile >> nth=0'); await pg.waitForTimeout(300) }
   await pg.waitForTimeout(600);
   ok(await vis('msummary'),'Auswertung erscheint');
-  await (await pg.$('#msumDone') ? pg.click('#msumDone') : pg.click('#msumNext').then(()=>pg.waitForTimeout(1000)).then(async()=>{ if(await pg.$('#lobClose')) await pg.click('#lobClose') })); await pg.waitForTimeout(250); if(await pg.$('.dlg .dtitle:has-text("Lobby schließen")')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) } await pg.waitForTimeout(600);
+  await (await pg.$('#msumDone') ? pg.click('#msumDone') : pg.click('#msumNext').then(()=>pg.waitForTimeout(1000)).then(async()=>{ { await pg.evaluate(()=>{ __fake.othersLeave(); if(typeof L!=='undefined'&&L&&typeof pLobbyLoad==='function') return pLobbyLoad(L.id).then(()=>renderLobby()).catch(()=>{}) }); await pg.waitForTimeout(400); if(await pg.$('#lobClose')) await pg.click('#lobClose') } })); await pg.waitForTimeout(250); if(await pg.$('.dlg .dtitle:has-text("Lobby schließen")')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) } await pg.waitForTimeout(600);
 
   console.log('== Mitspieler sieht das Ergebnis ==');
   await asUser(GUEST2);
@@ -160,7 +160,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   console.log('== Lobby schließen ==');
   await asUser(HOST);
   await pg.click('#pResume'); await pg.waitForTimeout(800);
-  await pg.click('#lobClose'); await pg.waitForTimeout(250);
+  await pg.evaluate(()=>{ __fake.othersLeave(); if(typeof L!=='undefined'&&L&&typeof pLobbyLoad==='function') return pLobbyLoad(L.id).then(()=>renderLobby()).catch(()=>{}) }); await pg.waitForTimeout(400); await pg.click('#lobClose'); await pg.waitForTimeout(250);
   await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(700);
   ok(await vis('play'),'Nach dem Schließen zurück');
   ok(await pg.evaluate(()=>__fake.DB.matches.slice(-1)[0].state==='cancelled'),'Offenes Spiel ist abgebrochen');

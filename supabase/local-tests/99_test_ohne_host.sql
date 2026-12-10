@@ -138,6 +138,8 @@ select gtxt('A: Ich zähle', u('f1'), $$select public.lobby_claim(lob())$$, 'hos
 select gtxt('Lobby: A zählt', 'super', $$select host()$$, 'Ali');
 select gtxt('Laufendes Spiel: A zählt', 'super', $$select nick(host_id) from matches where id = m1()$$, 'Ali');
 select gtst('A zählt jetzt beide Teams', u('f1'), $$select public.record_goal(m1(), 2::smallint)$$, 'ok');
+select gmsg('B übernimmt nicht sofort zurück (2 Minuten Ruhe)', u('f2'), $$select public.lobby_claim(lob())$$, 'wieder möglich');
+update lobbies set count_at = now() - interval '3 minutes' where id = lob();
 select gmsg('F (draußen) übernimmt nicht', u('f6'), $$select public.lobby_claim(lob())$$, 'Lobby nicht gefunden');
 select gtxt('Antwort auf alten Antrag: nichts mehr', u('f0'), $$select public.lobby_claim_answer(lob(), true)$$, 'none');
 select gtst('H gibt das Zählen an B', u('f0'), $$select public.lobby_set_host(lob(), pid('f2'))$$, 'ok');
@@ -149,7 +151,10 @@ select gtxt('Wartet auf Team 1', 'super', $$select public.settle_match(m1())$$, 
 select gtst('A bestätigt', u('f1'), $$select public.confirm_match(m1(), 'ok')$$, 'ok');
 select gtxt('… bestätigt', 'super', $$select state from matches where id = m1()$$, 'confirmed');
 select gtst('H (nicht im Spiel) korrigiert nicht', u('f0'), $$select public.reopen_match(m1())$$, 'err');
-select gtst('A (Mitspieler) korrigiert', u('f1'), $$select public.reopen_match(m1())$$, 'ok');
+select gmsg('Bestätigt: A korrigiert nicht direkt', u('f1'), $$select public.reopen_match(m1())$$, 'beantrage');
+select gtxt('A beantragt die Korrektur', u('f1'), $$select public.request_end(m1(), 'reopen')$$, 'requested');
+select gtst('A kann nicht selbst zustimmen', u('f1'), $$select public.answer_end(m1(), true)$$, 'err');
+select gtxt('B stimmt zu', u('f2'), $$select public.answer_end(m1(), true)$$, 'done');
 select gtxt('… A zählt dieses Spiel, neue Fassung', 'super', $$select nick(host_id) || ' rev ' || rev from matches where id = m1()$$, 'Ali rev 2');
 select gtxt('… is_host folgt', 'super', $$select string_agg(nick(player_id), '' order by nick(player_id)) from match_players where match_id = m1() and is_host$$, 'Ali');
 select gtst('A beendet wieder', 'super', $$update matches set state = 'finished', finished_at = now() where id = m1()$$, 'ok');
@@ -162,9 +167,32 @@ select gtxt('A (zählt) will löschen: Antrag', u('f1'), $$select public.host_en
 select gtxt('B stimmt zu', u('f2'), $$select public.answer_end(m1(), true)$$, 'done');
 select gnum('… weg', 'super', $$select count(*) from matches where id = m1()$$, 0);
 
+-- 2 Stunden: danach ist alles endgültig; unbestätigt korrigiert jeder Mitspieler direkt
+insert into tv values ('m2', 'cccc0000-0000-4000-8000-000000000002');
+create function m2() returns uuid language sql as $$ select v::uuid from tv where k = 'm2' $$;
+insert into matches (id, host_id, mode, detail, goals_per_set, sets_to_win, state, started_at, category, join_code)
+  values (m2(), pid('f0'), 'single', 'simple', 5, 1, 'running', now(), 'ranked', null);
+insert into match_players (match_id, player_id, team, is_host) values (m2(), pid('f0'), 1, true), (m2(), pid('f2'), 2, false);
+select finish(m2(), 1);
+select gtxt('Unbestätigt: B korrigiert direkt', u('f2'), $$select (public.reopen_match(m2())).state$$, 'running');
+select gtxt('… B zählt jetzt', 'super', $$select nick(host_id) from matches where id = m2()$$, 'Bob');
+select finish(m2(), 1);
+update matches set finished_at = now() - interval '121 minutes' where id = m2();
+select gmsg('Nach 2 h: Korrigieren geht nicht mehr', u('f2'), $$select public.reopen_match(m2())$$, '2 Stunden');
+select gmsg('Nach 2 h: Löschen beantragen geht nicht mehr', u('f0'), $$select public.request_end(m2(), 'delete')$$, 'endgültig');
+update matches set state = 'confirmed' where id = m2();
+select gmsg('Nach 2 h: Korrektur beantragen geht nicht mehr', u('f0'), $$select public.request_end(m2(), 'reopen')$$, 'endgültig');
+update matches set finished_at = now() - interval '110 minutes', end_req = 'delete', end_req_by = pid('f0'), end_req_at = now() where id = m2();
+update matches set finished_at = now() - interval '125 minutes' where id = m2();
+select gmsg('Alter Antrag: Zustimmen nach 2 h löscht nicht', u('f2'), $$select public.answer_end(m2(), true)$$, 'endgültig');
+select gnum('… Spiel bleibt', 'super', $$select count(*) from matches where id = m2()$$, 1);
+
 -- Herausnehmen ohne Sperre, Gast hinzufügen, Lobby schließen
 select gtst('B nimmt A heraus', u('f2'), $$select public.lobby_remove(lob(), pid('f1'), true)$$, 'ok');
 select gnum('… nicht gesperrt', 'super', $$select count(*) from lobby_members where lobby_id = lob() and banned$$, 0);
 select gtst('A kommt wieder', u('f1'), $$select public.join_lobby((select v from tv where k = 'code'))$$, 'ok');
-select gtst('A schließt die Lobby', u('f1'), $$select public.lobby_close(lob())$$, 'ok');
+select gmsg('A schließt nicht für alle', u('f1'), $$select public.lobby_close(lob())$$, 'Ich bin weg');
+select gtst('H geht', u('f0'), $$select public.lobby_remove(lob())$$, 'ok');
+select gtst('B geht', u('f2'), $$select public.lobby_remove(lob())$$, 'ok');
+select gtst('A ist allein und schließt', u('f1'), $$select public.lobby_close(lob())$$, 'ok');
 select gtxt('… geschlossen', 'super', $$select state from lobbies where id = lob()$$, 'closed');

@@ -72,7 +72,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(await vis('lobby'),'Zurück in der Lobby');
 
   console.log('== Lobby schließen: Streifen weg ==');
-  await pg.click('#lobClose'); await pg.waitForTimeout(300); await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(900);
+  await pg.evaluate(()=>{ __fake.othersLeave(); if(typeof L!=='undefined'&&L&&typeof pLobbyLoad==='function') return pLobbyLoad(L.id).then(()=>renderLobby()).catch(()=>{}) }); await pg.waitForTimeout(400); await pg.click('#lobClose'); await pg.waitForTimeout(300); await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(900);
   await pg.click('#tabbar [data-tab="rank"]'); await pg.waitForTimeout(400);
   ok(!(await shown('#lobBar')),'Nach dem Schließen kein „Zurück zur Lobby“');
   ok(errs.length===0,'Keine JS-Fehler '+errs.join(' | '));

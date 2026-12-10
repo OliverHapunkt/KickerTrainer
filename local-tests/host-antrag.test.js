@@ -105,6 +105,11 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.evaluate(()=>pHostPoll(0)); await pg.waitForTimeout(1200);
   ok((await lobHost())==='Basti','Basti zählt sofort');
   ok(await vis('lobby')&&(await toasts()).includes('Basti zählt jetzt'),'Olli landet in der Lobby mit Hinweis');
+  await pg.evaluate(()=>{const d=document.querySelector('.lpmore'); if(d) d.open=true}); await pg.waitForTimeout(150);
+  await pg.click('#lobClaim'); await pg.waitForTimeout(300);
+  ok((await txt('.dlg .dtitle')).includes('Zählen übernehmen?'),'Im laufenden Spiel: Rückfrage vor „Ich zähle“');
+  await dlgBtn('Ich zähle'); await pg.waitForTimeout(800);
+  ok((await toasts()).includes('wieder möglich')&&(await lobHost())==='Basti','2 Minuten Ruhe: Olli übernimmt nicht sofort zurück');
   await asUser(B); await pg.click('#pResume'); await pg.waitForTimeout(1200);
   ok(await vis('match'),'Basti zählt jetzt weiter');
   ok((await txt('#mScore')).replace(/\s/g,'').includes('1:0')||(await txt('#mScore')).replace(/\s/g,'').includes('0:1'),'Stand ist übernommen (1 Tor)');

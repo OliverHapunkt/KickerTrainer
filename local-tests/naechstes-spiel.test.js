@@ -83,7 +83,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(await pg.evaluate(()=>window.__fake.DB.matches.length)===3,'Drittes Spiel angelegt');
   ok((await txt('#lobBody')).includes('Mia'),'Mia ist weiter dabei');
   ok(await pg.evaluate(()=>__fake.DB.lobbies.length)===1,'Alles in einer Lobby');
-  await pg.click('#lobClose'); await pg.waitForTimeout(400);
+  await pg.evaluate(()=>{ __fake.othersLeave(); if(typeof L!=='undefined'&&L&&typeof pLobbyLoad==='function') return pLobbyLoad(L.id).then(()=>renderLobby()).catch(()=>{}) }); await pg.waitForTimeout(400); await pg.click('#lobClose'); await pg.waitForTimeout(400);
   await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(600);
   await pg.evaluate(()=>pOpenLobby(window.__fake.DB.matches[1].id)); await pg.waitForTimeout(700);
   ok(!(await txt('#lobBody')).includes('Zurück zur Lobby')&&(await txt('#lobBody')).includes('geschlossen'),'Geschlossene Lobby: kein weiteres Spiel');

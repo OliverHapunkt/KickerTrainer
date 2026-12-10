@@ -129,10 +129,10 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
 
   console.log('== Ohne Host: Dani zählt und schließt ==');
   await asUser(D); await pg.click('#pResume'); await pg.waitForTimeout(900);
-  ok(!!(await pg.$('#lobStart'))&&!!(await pg.$('#lobClose'))&&!!(await pg.$('#lobCode')),'Dani kann starten, schließen, Code zeigen');
+  ok(!!(await pg.$('#lobStart'))&&!(await pg.$('#lobClose'))&&!!(await pg.$('#lobCode')),'Dani kann starten und den Code zeigen – schließen nicht, solange andere da sind');
   await pg.evaluate(()=>document.querySelector('#lobClaim').click()); await pg.waitForTimeout(800);
   ok(await DB(()=>{const l=__fake.DB.lobbies[0];return __fake.DB.players.find(p=>p.id===l.host_id).nickname})==='Dani','„Ich zähle“: Dani zählt');
-  await pg.click('#lobClose'); await pg.waitForTimeout(300);
+  await pg.evaluate(()=>{ __fake.othersLeave(); if(typeof L!=='undefined'&&L&&typeof pLobbyLoad==='function') return pLobbyLoad(L.id).then(()=>renderLobby()).catch(()=>{}) }); await pg.waitForTimeout(400); await pg.click('#lobClose'); await pg.waitForTimeout(300);
   ok((await txt('.dlg')).includes('Abend-Statistik bleiben'),'Warnung vor dem Schließen');
   await dlgBtn('Lobby schließen'); await pg.waitForTimeout(800);
   ok(await vis('play'),'Lobby geschlossen');

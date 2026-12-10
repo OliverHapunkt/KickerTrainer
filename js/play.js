@@ -1386,9 +1386,9 @@ function renderLobby(){
   $('#lobTitle').textContent = L.state === 'lobby' ? 'Lobby' : L.state === 'running' ? 'Spiel läuft' : 'Spiel';
   let h = '';
   const rq = pReq(L);
-  if(rq) h += '<div class="card todo"><h2>' + (rq.kind === 'cancel' ? 'Abbruch' : 'Löschen') + ' beantragt</h2>'
-    + '<p class="lead">' + (rq.mine ? 'Du möchtest' : esc(rq.who) + ' möchte') + ' das Spiel ' + rq.text + '.'
-    + (rq.kind === 'delete' ? ' Gelöscht ist es für alle weg, auch aus Bilanz und Wertung.' : ' Abgebrochen wird es nicht gewertet.') + '</p>'
+  if(rq) h += '<div class="card todo"><h2>' + (REQ_T[rq.kind] || REQ_T.cancel).h + ' beantragt</h2>'
+    + '<p class="lead">' + (rq.mine ? 'Du möchtest' : esc(rq.who) + ' möchte') + ' das Spiel ' + rq.text + '. '
+    + (REQ_T[rq.kind] || REQ_T.cancel).i + '</p>'
     + (rq.can ? '<div class="two"><button class="big primary" id="lobReqOk">Zustimmen</button><button class="big" id="lobReqNo">Ablehnen</button></div>'
       : rq.mine ? '<p class="hint">Wartet auf die Zustimmung der Gegenseite.</p><button class="big" id="lobReqBack">Anfrage zurückziehen</button>'
       : '<p class="hint">Darüber entscheidet die Gegenseite.</p>') + '</div>';
@@ -1506,7 +1506,7 @@ function renderLobby(){
     if((pIsHost() || pMyTeam()) && ['finished','confirmed','disputed'].includes(L.state)){
       const left = pFixLeft();
       if(left > 0){
-        h += '<button class="big" id="lobFix">Ergebnis korrigieren</button>'
+        h += (L.state === 'confirmed' && pApprovers(L).length ? '<button class="big" id="lobFixReq">Korrektur beantragen</button>' : '<button class="big" id="lobFix">Ergebnis korrigieren</button>')
           + '<p class="hint">Noch ' + left + ' Minute' + (left===1?'':'n') + ' lang möglich. '
           + 'Danach ist das Ergebnis endgültig.</p>';
       } else {
@@ -1533,7 +1533,8 @@ function renderLobby(){
     else if(meAcc) mh += '<p class="hint">📱 Dieses Handy zählt beide Teams. Jeder kann mit „Ich zähle“ übernehmen.</p>';
     const others = lob.members.some(m=>m.present && PL.me && m.player_id !== PL.me.id);
     if(!(L.state === 'running' && pMyTeam()) && (!lhost || others)) mh += '<button class="big" id="lobGone">Ich bin weg</button>';
-    if(lhost) mh += '<button class="big danger" id="lobClose">Lobby schließen</button>';
+    // Leitplanke 10.12.: niemand beendet den Abend für alle – Schließen nur, wer als Letzter da ist
+    if(meAcc && !others) mh += '<button class="big danger" id="lobClose">Lobby schließen</button>';
     if(mh) h += '<details class="lpmore"><summary>Mehr</summary>' + mh + '</details>';
   } else if(lob && !det) h += '<p class="hint center">Diese Lobby ist geschlossen.</p>';
   $('#lobBody').innerHTML = h;
@@ -1553,6 +1554,7 @@ function renderLobby(){
   on('lobOk', ()=>pConfirm('ok'));
   on('lobNo', ()=>pConfirm('reject'));
   on('lobFix', pReopen);
+  on('lobFixReq', ()=>pEndRequest(L.id, 'reopen', L));
   on('lobNext', ()=>pNext(L.id));
   on('lobGoNext', ()=>{ const n = L.next; pLobbyStop(); L = null; pOpenLobby(n) });
   on('lobRules', pEditRulesLobby);
@@ -1809,6 +1811,8 @@ function pHostChanged(lob){
 /* „Ich zähle“ (v3.66): sofort, ohne Antrag. Läuft gerade ein Spiel, geht es direkt ins Zählen. */
 async function pLobClaim(lobbyId){
   const id = typeof lobbyId === 'string' ? lobbyId : L.lobby.id;
+  if(L && L.state === 'running' && !await ask((L.lobby ? pLobCounter(L.lobby) : 'Das andere Handy') + ' zählt dann nicht mehr, dein Handy zählt beide Teams weiter. Danach kann 2 Minuten lang niemand übernehmen.',
+    {title:'Zählen übernehmen?', ok:'Ich zähle'})) return;
   try{ const {sb} = await pSb(); const r = await sb.rpc('lobby_claim', {p_lobby:id}); if(r.error) throw r.error;
     toast('Du zählst jetzt für beide Teams') }
   catch(e){ return toast(errText(e, 'Nicht möglich')) }
@@ -1977,7 +1981,7 @@ async function pLoadTodo(){
     el.innerHTML = '<div class="card todo"><h2>Warten auf dich</h2>'
       + (offen.length ? '<p class="lead">Diese Spiele zählen erst, wenn du das Ergebnis bestätigst.</p>' : '')
       + anf.map(m=>'<div class="mrow" data-conf="' + m.id + '"><div><b>' + (m.mode==='single'?'Einzel':'Doppel') + '</b><small>'
-          + (m.end_req === 'cancel' ? 'Abbruch' : 'Löschen') + ' beantragt – zustimmen oder ablehnen</small></div>'
+          + (REQ_T[m.end_req] || REQ_T.cancel).h + ' beantragt – zustimmen oder ablehnen</small></div>'
           + '<span>' + fmtDate(Date.parse(m.end_req_at), true) + '</span></div>').join('')
       + offen.map(m=>'<div class="mrow" data-conf="' + m.id + '"><div><b>'
           + (m.mode==='single'?'Einzel':'Doppel') + '</b><small>' + pStateText(m.state) + '</small></div>'
@@ -2328,16 +2332,20 @@ function pGone(err){
 function pGoneExit(){
   miStop(); pLobbyStop(); L = null; toast('Das Spiel wurde gelöscht'); go('play');
 }
+/* Anträge an die Gegenseite (v3.66): Abbruch, Löschen, Korrektur eines bestätigten Spiels */
+const REQ_T = {cancel:{h:'Abbruch', v:'abbrechen', i:'Abgebrochen wird es nicht gewertet.'},
+  delete:{h:'Löschen', v:'löschen', i:'Gelöscht ist es für alle weg, auch aus Bilanz und Wertung.'},
+  reopen:{h:'Korrektur', v:'korrigieren', i:'Es läuft dann wieder, wer beantragt hat, korrigiert, danach bestätigt ihr neu. Geht nur bis 2 Stunden nach Spielende.'}};
 function pReq(o){
   if(!o || !o.req || !o.req.kind || !o.players) return null;
-  const fits = o.req.kind === 'cancel' ? ['lobby','running'].includes(o.state) : ['finished','confirmed','disputed'].includes(o.state);
+  const fits = o.req.kind === 'cancel' ? ['lobby','running'].includes(o.state) : o.req.kind === 'reopen' ? o.state === 'confirmed' : ['finished','confirmed','disputed'].includes(o.state);
   if(!fits) return null;
   const me = PL.me && PL.me.id, by = o.players.find(p=>p.player_id === o.req.by);
   const byT = by ? by.team : null;
   const other = o.players.filter(p=>p.team !== byT && p.kind === 'account' && !p.deleted_at);
   const can = !!me && me !== o.req.by && (other.length ? other.some(p=>p.player_id === me) : o.host === me);
   return {kind:o.req.kind, mine:me === o.req.by, can, who:by ? by.nickname : 'Jemand',
-          text:o.req.kind === 'cancel' ? 'abbrechen' : 'löschen'};
+          text:(REQ_T[o.req.kind] || REQ_T.cancel).v};
 }
 // Wer müsste zustimmen, wenn ich beantrage? (nur für den Text; entscheidet der Server)
 function pApprovers(o){
@@ -2349,11 +2357,12 @@ function pApprovers(o){
   return h && o.host !== PL.me.id ? [h.nickname] : [];
 }
 async function pEndRequest(id, kind, ctx){
-  const who = pApprovers(ctx), del = kind === 'delete';
-  const body = (del ? 'Das Spiel ist danach für alle endgültig weg, auch aus Bilanz und Wertung.' : 'Das Spiel wird nicht gewertet.')
+  const who = pApprovers(ctx), del = kind === 'delete', fix = kind === 'reopen';
+  const body = (fix ? 'Das Spiel ist bestätigt. Damit du es korrigieren kannst, muss die Gegenseite zustimmen. Danach läuft es wieder, und ihr bestätigt neu.'
+      : del ? 'Das Spiel ist danach für alle endgültig weg, auch aus Bilanz und Wertung.' : 'Das Spiel wird nicht gewertet.')
     + (who.length ? ' ' + who.join(' oder ') + ' muss zustimmen.' : '');
-  if(!await ask(body, {title:(del ? 'Spiel löschen' : 'Spiel abbrechen') + (who.length ? ' beantragen?' : '?'),
-    ok:who.length ? 'Beantragen' : (del ? 'Löschen' : 'Spiel abbrechen'), danger:true})) return;
+  if(!await ask(body, {title:(fix ? 'Korrektur' : del ? 'Spiel löschen' : 'Spiel abbrechen') + (who.length ? ' beantragen?' : '?'),
+    ok:who.length ? 'Beantragen' : (fix ? 'Korrigieren' : del ? 'Löschen' : 'Spiel abbrechen'), danger:!fix})) return;
   try{
     const {sb} = await pSb();
     const {data, error} = await sb.rpc('request_end', {p_match:id, p_kind:kind});
@@ -2366,13 +2375,19 @@ async function pEndAnswer(id, ok){
     const {sb} = await pSb();
     const {data, error} = await sb.rpc('answer_end', {p_match:id, p_ok:ok});
     if(error) throw error;
-    const kind = (L && L.id === id && L.req.kind) || (P && P.id === id && P.req && P.req.kind) || 'cancel';
+    const kind = (L && L.id === id && L.req.kind) || (P && P.id === id && P.req && P.req.kind) || '';
     pEndAfter(id, data, kind);
   }catch(e){ toast(errText(e)) }
 }
 async function pEndAfter(id, res, kind){
+  if(res === 'done' && kind === 'reopen'){
+    // Korrektur freigegeben: Wer beantragt hat, zählt jetzt – pOpenLobby schickt ihn direkt ins Zählen
+    toast('Korrektur freigegeben – das Spiel läuft wieder');
+    miStop(); pLobbyStop(); L = null; if(P && P.id === id) pClose();
+    return pOpenLobby(id);
+  }
   if(res === 'done'){
-    toast(kind === 'delete' ? 'Spiel gelöscht' : 'Spiel abgebrochen');
+    toast(kind === 'delete' ? 'Spiel gelöscht' : kind === 'cancel' ? 'Spiel abgebrochen' : 'Erledigt');
     miStop(); pLobbyStop(); L = null;
     if(P && P.id === id) return pClose();
     return go('play');
@@ -2398,7 +2413,7 @@ async function pReqPrompt(o, force){
   if(!force && pReqSeen === key) return;
   pReqSeen = key;
   const v = await dlg('<h3 class="dtitle">' + esc(r.who) + ' möchte das Spiel ' + r.text + '</h3>'
-    + '<p class="dmsg">' + (r.kind === 'cancel' ? 'Abgebrochen wird es nicht gewertet.' : 'Gelöscht ist es für alle endgültig weg.') + '</p>',
+    + '<p class="dmsg">' + (REQ_T[r.kind] || REQ_T.cancel).i + '</p>',
     [{t:'Zustimmen', v:'ok', cls:'primary'}, {t:'Ablehnen', v:'no'}, {t:'Später', v:null, cancel:true}]);
   if(v === 'ok') await pEndAnswer(o.id, true);
   else if(v === 'no') await pEndAnswer(o.id, false);

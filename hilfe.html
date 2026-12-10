@@ -166,10 +166,10 @@ const T = [
   <li>Gäste (ohne eigenes Handy) stehen überall mit einem kleinen <span class="k">Gast</span> hinter dem Namen.</li>
   <li><b>Auf andere tippen</b> = ihre Profil-Karte (Elo, letzte Spiele, Ranglistenplatz). Die Lobby bleibt offen.</li></ul>
   <h3>Alle gleich – kein Host</h3><ul class="chk"><li>Jeder mit Konto in der Lobby darf umsetzen, ins andere Team schieben, auf die Bank setzen, Gäste einsetzen, andere aus der Lobby nehmen und starten.</li>
-  <li>Unter <span class="k">Mehr</span>: Spiel-Einstellungen (Modus, Regeln, Tischmodell, nächstes Spiel), Aufstellung vorschlagen, <b>Ich zähle</b>, Lobby schließen.</li>
+  <li>Unter <span class="k">Mehr</span>: Spiel-Einstellungen (Modus, Regeln, Tischmodell, nächstes Spiel), Aufstellung vorschlagen, <b>Ich zähle</b>, Ich bin weg. <b>Lobby schließen</b> gibt es nur für den Letzten – niemand beendet den Abend für alle.</li>
   <li>Ändert jemand Regeln oder Ablauf, sehen alle anderen oben einen Hinweis, z. B. „Basti hat geändert: 3 Gewinnsätze“. Kein Popup, kein Abstimmen – am Tisch redet man miteinander.</li>
   <li><b>Los!</b>, wenn alle sitzen.</li></ul>
-  <h3>Wer zählt?</h3><p>Ein Handy zählt für beide Teams, am Anfang das von dem, der die Lobby eröffnet hat. Neben dem Namen steht dann <span class="k">zählt</span>. Mit <b>Mehr › Ich zähle</b> übernimmt jeder sofort, auch mitten im Spiel – ohne Antrag, ohne Übergeben. Wer zählt, muss nicht mitspielen. Sitzt er nicht am Tisch, bestätigen beide Teams das Ergebnis.</p>
+  <h3>Wer zählt?</h3><p>Ein Handy zählt für beide Teams, am Anfang das von dem, der die Lobby eröffnet hat. Neben dem Namen steht dann <span class="k">zählt</span>. Mit <b>Mehr › Ich zähle</b> übernimmt jeder sofort, ohne Antrag und ohne Übergeben. Mitten im Spiel kommt vorher eine Rückfrage, danach kann 2 Minuten lang niemand übernehmen. Wer zählt, muss nicht mitspielen. Sitzt er nicht am Tisch, bestätigen beide Teams das Ergebnis.</p>
   <p>Wird ein Spiel abgebrochen, bleibt die Lobby offen: Das nächste Spiel steht mit derselben Aufstellung bereit.</p>
   <p>Eine Lobby schließt nach 12 Stunden ohne Aktivität, an einem Tisch mit QR-Code schneller.</p>`},
  {id:'herausfordern', t:'Herausfordern', s:'Von der Bank in die Schlange – Sieger bleibt', img:[[IMG+'herausfordern.webp','Herausforderung: Sieger gegen Herausforderer mit Countdown und Los-Knopf'],[IMG+'schlange.webp','Schlange mit drei Teams, eines wartet auf einen Partner']], b:`
@@ -201,7 +201,7 @@ const T = [
   <p>Wer auf der Bank sitzt, sieht das laufende Spiel ebenfalls live.</p>`},
  {id:'bestaetigen', t:'Ergebnis bestätigen und korrigieren', s:'Die Gegenseite bestätigt – erst dann zählt es', img:[[P+'detail.webp','Spielkarte mit Ergebnis und Torverlauf']], b:`
   <ol class="steps"><li>Nach dem Spiel sieht jeder die Spielkarte mit Ergebnis und Torverlauf.</li><li>Die Gegenseite tippt <b>Bestätigen</b>. Das Team dessen, der gezählt hat, gilt als bestätigt, ebenso ein Team nur aus Gästen.</li><li>Erst bestätigte, gewertete Spiele fließen in die Elo.</li></ol>
-  <ul class="chk"><li>Korrigieren kann jeder Mitspieler <b>bis 2 Stunden nach Spielende</b>. Danach muss die Gegenseite die neue Fassung noch einmal bestätigen, die Elo wird neu gerechnet.</li>
+  <ul class="chk"><li>Noch nicht bestätigt: Korrigieren kann jeder Mitspieler direkt. Schon bestätigt: <b>Korrektur beantragen</b>, die Gegenseite stimmt zu. Danach bestätigt sie die neue Fassung, die Elo wird neu gerechnet.</li><li><b>2 Stunden nach Spielende ist alles endgültig</b>: kein Korrigieren und kein Löschen mehr.</li>
   <li>Widerspricht jemand, ist das Spiel <b>strittig</b> und zählt nicht.</li>
   <li><b>Abbrechen</b> oder <b>Löschen</b> geht nur mit Zustimmung der Gegenseite.</li></ul>`},
  {id:'naechstes', t:'Das nächste Spiel', s:'Rotation, Bank, faire Paarungen, Abendtabelle', img:[[IMG+'lobby2.webp','Aufstellung mit Einstellungszeile']], b:`
@@ -362,7 +362,7 @@ const T = [
  {id:'loeschen', t:'Daten und Konto löschen', s:'Was bleibt, was verschwindet', b:`
   <ul class="chk"><li><b>Mehr › Profil › Konto &amp; Sicherung › Konto löschen</b> entfernt das Konto und deine Trainingsdaten im Konto. Die Daten auf diesem Gerät bleiben.</li><li><b>Mehr › Daten &amp; Sicherung › Alles löschen</b> löscht die Trainingsdaten, ohne das Konto aufzugeben.</li></ul>
   <p><b>Spiele bleiben bestehen</b>, weil sie allen Beteiligten gehören – sonst wäre deren Bilanz nachträglich falsch. Dein Name wird darin durch „Gelöschter Spieler“ ersetzt.</p>
-  <p>Ein einzelnes beendetes Spiel löscht man per Antrag: Jemand aus dem anderen Team stimmt zu. Spielt dort niemand mit Konto, ist es sofort weg.</p>
+  <p>Ein einzelnes beendetes Spiel löscht man per Antrag: Jemand aus dem anderen Team stimmt zu. Spielt dort niemand mit Konto, ist es sofort weg. Das geht nur bis 2 Stunden nach Spielende.</p>
   <p>Details: <a href="datenschutz.html">Datenschutzerklärung</a>.</p>`},
  {id:'sichtbar', t:'Wer sieht was?', s:'Kurz und ehrlich', b:`
   <table class="tbl"><tr><th>Wer</th><th>sieht</th></tr>

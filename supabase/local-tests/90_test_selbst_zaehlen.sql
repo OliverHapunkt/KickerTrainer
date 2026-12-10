@@ -135,8 +135,8 @@ select gtst('Chris: Team-Handy', :'C', $$select set_device((select id from t3 wh
 select gmsg('Unbekannte Zählweise', :'C', $$select set_device((select id from t3 where name='Spiel'),'alle')$$, 'Unbekannte');
 select gmsg('Wer nicht mitspielt, kann nichts wählen', :'E',
   $$select set_device((select id from t3 where name='Spiel'),'own')$$, 'spielst in diesem Spiel nicht mit');
-select gtst('Direktes Ändern der Tabelle durch Mitspieler wirkungslos', :'B',
-  $$update match_players set device = 'team' where player_id = (select id from t3 where name='Dani')$$, 'ok');
+select gtst('Direktes Ändern der Zählweise ist gesperrt (nur set_device)', :'B',
+  $$update match_players set device = 'team' where player_id = (select id from t3 where name='Dani')$$, 'err');
 select gtxt('… Dani bleibt bei „own“', 'super',
   $$select device from match_players where player_id=(select id from t3 where name='Dani')$$, 'own');
 select gtst('Start', :'H', $$select start_match((select id from t3 where name='Spiel'))$$, 'ok');

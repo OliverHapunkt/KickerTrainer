@@ -10,7 +10,10 @@
 -- * Plätze sperren und „Host spielt mit“ gibt es nicht mehr.
 
 alter table public.lobbies add column if not exists note_by uuid references public.players(id) on delete set null,
-  add column if not exists note_text text, add column if not exists note_at timestamptz;
+  add column if not exists note_text text, add column if not exists note_at timestamptz,
+  add column if not exists count_at timestamptz;
+alter table public.matches drop constraint matches_end_req_check;
+alter table public.matches add constraint matches_end_req_check check (end_req is null or end_req in ('cancel', 'delete', 'reopen'));
 update public.lobbies set seats_locked = false, host_plays = true, claim_by = null, claim_at = null
  where seats_locked or not host_plays or claim_by is not null;
 
@@ -140,6 +143,11 @@ begin
   select * into l from public.lobbies where id = p_lobby for update;
   if l.id is null or not public.lobby_can(p_lobby) then
     raise exception 'Nur wer in der Lobby ist, schließt sie' using errcode = '42501';
+  end if;
+  -- Leitplanke 10.12.: niemand beendet den Abend für alle. Die Lobby schließt, wenn der Letzte geht oder sie verfällt.
+  if exists (select 1 from public.lobby_members where lobby_id = p_lobby and left_at is null and not banned
+              and player_id <> public.my_player_id()) then
+    raise exception 'Solange noch andere da sind, bleibt die Lobby offen. Tippe „Ich bin weg“ – mit dem Letzten schließt sie' using errcode = 'P0001';
   end if;
   perform public.lobby_shut(p_lobby);
 end;
@@ -448,8 +456,16 @@ begin
                   where lm.lobby_id = p_lobby and lm.player_id = me and lm.left_at is null and p.kind = 'account') then
     raise exception 'Zählen kann nur, wer mit Konto in der Lobby ist' using errcode = 'P0001';
   end if;
-  -- v3.66: kein Antrag mehr – „Ich zähle“ übernimmt sofort
+  -- v3.66: kein Antrag mehr – „Ich zähle“ übernimmt sofort. Im laufenden Spiel danach 2 Minuten Ruhe (kein Hin und Her).
+  if l.count_at is not null and l.count_at > now() - interval '2 minutes'
+     and exists (select 1 from public.matches where lobby_id = p_lobby and state = 'running') then
+    raise exception 'Gerade hat jemand übernommen – in % s wieder möglich',
+      ceil(120 - extract(epoch from now() - l.count_at))::int using errcode = 'P0001';
+  end if;
   perform public.lobby_transfer(p_lobby, me);
+  -- Ruhezeit nur, wenn gerade gespielt wird
+  update public.lobbies set count_at = case when exists (select 1 from public.matches where lobby_id = p_lobby and state = 'running') then now() end
+   where id = p_lobby;
   return 'host';
 end;
 $function$;
@@ -827,17 +843,20 @@ begin
      and not (m.state = 'lobby' and m.lobby_id is not null and public.lobby_can(m.lobby_id)) then
     raise exception 'Du spielst in diesem Spiel nicht mit' using errcode = '42501';
   end if;
-  if p_kind not in ('cancel', 'delete') then
+  if p_kind not in ('cancel', 'delete', 'reopen') then
     raise exception 'Unbekannte Anfrage' using errcode = 'P0001';
   end if;
   if not public.end_fits(m.state, p_kind) then
     raise exception '%', case p_kind
       when 'cancel' then 'Abbrechen geht nur, solange das Spiel läuft. Ein beendetes Spiel kannst du löschen'
+      when 'reopen' then 'Beantragen musst du nur bei einem bestätigten Spiel. Sonst korrigierst du direkt'
       else 'Löschen geht erst, wenn das Spiel beendet ist. Ein laufendes Spiel brichst du ab' end
       using errcode = 'P0001';
   end if;
-
-
+  -- Leitplanke 10.12.: 2 Stunden nach Spielende ist alles endgültig
+  if p_kind in ('delete', 'reopen') and (m.finished_at is null or m.finished_at < now() - interval '2 hours') then
+    raise exception 'Nach 2 Stunden ist das Spiel endgültig – ändern und löschen geht nicht mehr' using errcode = 'P0001';
+  end if;
   if m.state = 'lobby' then
     perform public.end_execute(p_match, 'cancel');
     return 'done';
@@ -859,6 +878,40 @@ begin
 end;
 $function$;
 
+-- Korrigieren (Leitplanke 10.12.): höchstens 2 h nach Spielende. Nicht bestätigt: jeder Mitspieler direkt.
+-- Bestätigt: nur per Antrag, die Gegenseite stimmt zu (request_end 'reopen'), außer es gibt dort niemanden mit Konto.
+create function public.match_reopen_do(p_match uuid, p_by uuid)
+returns public.matches
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare m public.matches;
+begin
+  select * into m from public.matches where id = p_match for update;
+  if m.state not in ('finished', 'confirmed', 'disputed') then
+    raise exception 'In diesem Zustand nicht möglich' using errcode = 'P0001';
+  end if;
+  if m.finished_at is null or m.finished_at < now() - interval '2 hours' then
+    raise exception 'Die Korrekturzeit von 2 Stunden ist abgelaufen' using errcode = 'P0001';
+  end if;
+  -- Der letzte Satz wird wieder der laufende (sonst Satz null und 0:0); der Stand bleibt stehen.
+  delete from public.match_sets
+   where match_id = p_match and winner_team is null and score1 = 0 and score2 = 0 and set_no > 1;
+  update public.match_sets set winner_team = null, finished_at = null
+   where match_id = p_match and set_no = (select max(set_no) from public.match_sets where match_id = p_match);
+  -- Wer korrigiert, zählt dieses Spiel weiter; alle Bestätigungen verfallen (rev)
+  update public.matches
+     set state = 'running', finished_at = null, rated = false, rev = rev + 1, host_id = p_by,
+         end_req = null, end_req_by = null, end_req_at = null
+   where id = p_match
+  returning * into m;
+  update public.match_players set is_host = (player_id = p_by) where match_id = p_match;
+  return m;
+end;
+$$;
+revoke execute on function public.match_reopen_do(uuid, uuid) from public, anon, authenticated;
+
 CREATE OR REPLACE FUNCTION public.reopen_match(p_match uuid)
  RETURNS matches
  LANGUAGE plpgsql
@@ -866,14 +919,15 @@ CREATE OR REPLACE FUNCTION public.reopen_match(p_match uuid)
  SET search_path TO ''
 AS $function$
 declare
-  m public.matches;
+  me uuid := public.my_player_id();
+  m  public.matches;
 begin
   select * into m from public.matches where id = p_match;
   if m.id is null then
     raise exception 'Spiel nicht gefunden' using errcode = 'P0001';
   end if;
-  if m.host_id <> public.my_player_id() and not exists (select 1 from public.match_players mp join public.players p on p.id = mp.player_id
-       where mp.match_id = p_match and mp.player_id = public.my_player_id() and p.kind = 'account') then
+  if m.host_id <> me and not exists (select 1 from public.match_players mp join public.players p on p.id = mp.player_id
+       where mp.match_id = p_match and mp.player_id = me and p.kind = 'account') then
     raise exception 'Korrigieren kann nur, wer mitgespielt hat' using errcode = '42501';
   end if;
   if m.state not in ('finished', 'confirmed', 'disputed') then
@@ -882,26 +936,10 @@ begin
   if m.finished_at is null or m.finished_at < now() - interval '2 hours' then
     raise exception 'Die Korrekturzeit von 2 Stunden ist abgelaufen' using errcode = 'P0001';
   end if;
-
-  -- Der letzte Satz wird wieder der laufende. Ohne das stünde das Spiel auf
-  -- 'running', hätte aber keinen laufenden Satz: match_state meldete Satz null
-  -- und Stand 0:0, obwohl die Sätze noch gespeichert sind. Der Stand bleibt
-  -- stehen wie er war – der Host korrigiert ihn mit Zurücknehmen und Zählen.
-  delete from public.match_sets
-   where match_id = p_match and winner_team is null and score1 = 0 and score2 = 0
-     and set_no > 1;
-  update public.match_sets
-     set winner_team = null, finished_at = null
-   where match_id = p_match
-     and set_no = (select max(set_no) from public.match_sets where match_id = p_match);
-
-  update public.matches
-     set state = 'running', finished_at = null, rated = false, rev = rev + 1, host_id = public.my_player_id()
-   where id = p_match
-  returning * into m;
-  -- Wer korrigiert, zählt dieses Spiel weiter
-  update public.match_players set is_host = (player_id = m.host_id) where match_id = p_match;
-  return m;
+  if m.state = 'confirmed' and exists (select 1 from public.end_approvers(p_match, me)) then
+    raise exception 'Bestätigt: Korrigieren geht nur mit Zustimmung der Gegenseite – beantrage es' using errcode = '42501';
+  end if;
+  return public.match_reopen_do(p_match, me);
 end;
 $function$;
 
@@ -1046,3 +1084,60 @@ alter policy mp_insert on public.match_players with check (public.can_edit_lineu
 alter policy mp_update on public.match_players using (public.can_edit_lineup(match_id) and public.in_lobby(match_id))
   with check (public.can_edit_lineup(match_id) and public.in_lobby(match_id));
 alter policy mp_delete on public.match_players using (public.can_edit_lineup(match_id) and public.in_lobby(match_id));
+
+-- Antrag „korrigieren“ (bestätigtes Spiel, höchstens 2 h nach Spielende); Löschen ebenfalls nur bis 2 h
+CREATE OR REPLACE FUNCTION public.end_fits(p_state text, p_kind text)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$ select case p_kind when 'cancel' then p_state in ('lobby', 'running')
+                         when 'delete' then p_state in ('finished', 'confirmed', 'disputed')
+                         when 'reopen' then p_state = 'confirmed'
+                         else false end $function$;
+
+CREATE OR REPLACE FUNCTION public.end_execute(p_match uuid, p_kind text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_by uuid;
+begin
+  if p_kind = 'cancel' then
+    update public.matches
+       set state = 'cancelled', join_code = null, end_req = null, end_req_by = null, end_req_at = null
+     where id = p_match;
+  elsif p_kind = 'reopen' then
+    select coalesce(end_req_by, public.my_player_id()) into v_by from public.matches where id = p_match;
+    perform public.match_reopen_do(p_match, v_by);
+  else
+    if exists (select 1 from public.matches where id = p_match and (finished_at is null or finished_at < now() - interval '2 hours')) then
+      raise exception 'Nach 2 Stunden ist das Spiel endgültig – ändern und löschen geht nicht mehr' using errcode = 'P0001';
+    end if;
+    delete from public.matches where id = p_match;   -- Tore, Sätze, Bestätigungen per Kaskade
+  end if;
+end;
+$function$;
+
+-- Härtung: direkt dürfen nur Team und Position geändert werden (Zählweise per set_device, „zählt“ per lobby_claim).
+-- Eintragen nur für Gäste oder für Leute, die gerade in der Lobby sind.
+revoke insert, update on public.match_players from authenticated;
+grant insert (match_id, player_id, team, position) on public.match_players to authenticated;
+grant update (team, position) on public.match_players to authenticated;
+create function public.lineup_player_ok(m uuid, p uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (select 1 from public.players x where x.id = p and x.kind = 'guest' and x.deleted_at is null)
+      or exists (select 1 from public.matches mm join public.lobby_members lm on lm.lobby_id = mm.lobby_id
+                  where mm.id = m and lm.player_id = p and lm.left_at is null and not lm.banned)
+      or exists (select 1 from public.matches mm where mm.id = m and mm.lobby_id is null and mm.host_id = public.my_player_id())
+$$;
+revoke execute on function public.lineup_player_ok(uuid, uuid) from public, anon;
+grant execute on function public.lineup_player_ok(uuid, uuid) to authenticated;
+alter policy mp_insert on public.match_players
+  with check (public.can_edit_lineup(match_id) and public.in_lobby(match_id) and public.lineup_player_ok(match_id, player_id));

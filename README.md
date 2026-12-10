@@ -791,3 +791,5 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - Weg: Host übergeben, Host-Antrag, Plätze sperren, „Host spielt mit“.
 - Freien Platz antippen: wer noch nicht sitzt, setzt sich sofort; wer sitzt, bekommt die Auswahl (andere, Gast, selbst wechseln).
 - DB: `lobby_can`, `lobby_note`, `can_edit_lineup`, Spalten `lobbies.note_*`, RLS `match_players` für alle in der Lobby (Migration `20261210200000_ohne_host.sql`, Test `99_test_ohne_host.sql`).
+- Leitplanken (10.12., nach Risikoprüfung): „Lobby schließen“ nur für den Letzten (sonst „Ich bin weg“); „Ich zähle“ im laufenden Spiel mit Rückfrage und 2 Minuten Ruhe; bestätigtes Spiel korrigieren nur per Antrag (`request_end` 'reopen', Gegenseite stimmt zu); Korrigieren und Löschen nur bis 2 h nach Spielende, danach endgültig.
+- Härtung: `match_players` direkt nur Team/Position änderbar, eintragen nur Gäste oder Anwesende (`lineup_player_ok`).

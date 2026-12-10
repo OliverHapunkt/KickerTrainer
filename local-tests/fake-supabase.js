@@ -43,6 +43,10 @@
   window.__fake = {get DB(){return DB}, offline:false, calls:[], persist, recompute:()=>{recompute();persist()},
     rt:false, channels:RTCH, emit:rtEmit, drop(){ RTCH.forEach(c=>c.cb&&c.cb('CLOSED')) },
     setUid(u){ try{ localStorage.setItem('__fakeuid', u) }catch(e){} },
+    // Test-Helfer (v3.66): alle anderen verlassen meine offenen Lobbys – Schließen geht nur allein
+    othersLeave(){ const me=DB.players.find(p=>p.user_id===UID()); if(!me) return;
+      const mine=DB.lobby_members.filter(x=>x.player_id===me.id&&!x.left_at).map(x=>x.lobby_id);
+      DB.lobby_members.forEach(x=>{ if(mine.includes(x.lobby_id)&&x.player_id!==me.id&&!x.left_at) x.left_at=new Date().toISOString() }); persist() },
     reset(){ DB = JSON.parse(JSON.stringify(EMPTY)); DB.lobbies=[]; DB.lobby_members=[]; DB.lobby_queue=[]; seq = 0; persist() }};
 
   const res = (data, error) => ({data: data === undefined ? null : data, error: error || null});
@@ -540,17 +544,10 @@
       const m = DB.matches.find(x=>x.id===a.p_match);
       if(!m) return res(null,{message:'Spiel nicht gefunden',code:'P0001'});
       if(m.host_id!==me.id && !DB.match_players.some(x=>x.match_id===m.id&&x.player_id===me.id)) return res(null,{message:'Korrigieren kann nur, wer mitgespielt hat',code:'42501'});
-      m.host_id=me.id; DB.match_players.filter(x=>x.match_id===m.id).forEach(x=>{ x.is_host = x.player_id===me.id });
-      if(!['finished','confirmed','disputed'].includes(m.state))
-        return res(null,{message:'In diesem Zustand nicht möglich',code:'P0001'});
-      if(!m.finished_at || Date.parse(m.finished_at) < Date.now()-7200000)
-        return res(null,{message:'Die Korrekturzeit von 2 Stunden ist abgelaufen',code:'P0001'});
-      // Letzten Satz wieder zum laufenden machen, Stand bleibt stehen
-      DB.match_sets=DB.match_sets.filter(s=>!(s.match_id===m.id&&s.winner_team==null&&s.score1===0&&s.score2===0&&s.set_no>1));
-      const last=DB.match_sets.filter(s=>s.match_id===m.id).sort((x,y)=>y.set_no-x.set_no)[0];
-      if(last) last.winner_team=null;
-      m.state='running'; m.finished_at=null; m.rated=false; m.rev=(m.rev||1)+1; recompute();
-      persist(); return res(m);
+      if(!['finished','confirmed','disputed'].includes(m.state)) return res(null,{message:'In diesem Zustand nicht möglich',code:'P0001'});
+      if(!m.finished_at || Date.parse(m.finished_at) < Date.now()-7200000) return res(null,{message:'Die Korrekturzeit von 2 Stunden ist abgelaufen',code:'P0001'});
+      if(m.state==='confirmed' && approvers(m.id, me.id).length) return res(null,{message:'Bestätigt: Korrigieren geht nur mit Zustimmung der Gegenseite – beantrage es',code:'42501'});
+      reopenDo(m, me.id); persist(); return res(m);
     },
     // Tische mit QR (v3.50) – vereinfachte Abbildung von tables_list/table_create/table_edit/table_delete/table_enter
     tables_list: a => {
@@ -884,7 +881,8 @@
       lobSettle(lob);
       if(lob.host_id===me.id) return res('host');
       if(!lobCan(lob.id, me)) return res(null,{message:'Zählen kann nur, wer mit Konto in der Lobby ist',code:'P0001'});
-      lobTransfer(lob, me.id); persist(); return res('host');
+      if(lob.count_at && Date.now()-lob.count_at<120000 && DB.matches.some(x=>x.lobby_id===lob.id&&x.state==='running')) return res(null,{message:'Gerade hat jemand übernommen – in '+Math.ceil((120000-(Date.now()-lob.count_at))/1000)+' s wieder möglich',code:'P0001'});
+      lobTransfer(lob, me.id); lob.count_at=DB.matches.some(x=>x.lobby_id===lob.id&&x.state==='running')?Date.now():null; persist(); return res('host');
     },
     lobby_claim_answer: a => {
       const me = DB.players.find(p=>p.user_id===UID()), lob = DB.lobbies.find(l=>l.id===a.p_lobby);
@@ -910,6 +908,7 @@
     lobby_close: a => {
       const me = DB.players.find(p=>p.user_id===UID()), lob = DB.lobbies.find(l=>l.id===a.p_lobby);
       if(!lob || !lobCan(lob.id, me)) return res(null,{message:'Nur wer in der Lobby ist, schließt sie',code:'42501'});
+      if(DB.lobby_members.some(x=>x.lobby_id===lob.id&&!x.left_at&&!x.banned&&x.player_id!==me.id)) return res(null,{message:'Solange noch andere da sind, bleibt die Lobby offen. Tippe „Ich bin weg“ – mit dem Letzten schließt sie',code:'P0001'});
       lobShut(lob); persist(); return res(null);
     },
     successor_of: a => {
@@ -1012,6 +1011,8 @@
       const me=DB.players.find(p=>p.user_id===UID()), m=DB.matches.find(x=>x.id===a.p_match);
       if(!m) return res(null,{message:'Spiel nicht gefunden',code:'P0001'});
       if(m.host_id!==me.id && !DB.match_players.some(x=>x.match_id===m.id&&x.player_id===me.id) && !(m.state==='lobby'&&lobCan(m.lobby_id, me))) return res(null,{message:'Du spielst in diesem Spiel nicht mit',code:'42501'});
+      if(a.p_kind==='reopen'&&!endFits(m.state,'reopen')) return res(null,{message:'Beantragen musst du nur bei einem bestätigten Spiel. Sonst korrigierst du direkt',code:'P0001'});
+      if(['delete','reopen'].includes(a.p_kind)&&(!m.finished_at||Date.parse(m.finished_at)<Date.now()-7200000)) return res(null,{message:'Nach 2 Stunden ist das Spiel endgültig – ändern und löschen geht nicht mehr',code:'P0001'});
       if(!endFits(m.state,a.p_kind)) return res(null,{message:a.p_kind==='cancel'?'Abbrechen geht nur, solange das Spiel läuft. Ein beendetes Spiel kannst du löschen':'Löschen geht erst, wenn das Spiel beendet ist. Ein laufendes Spiel brichst du ab',code:'P0001'});
       if(m.state==='lobby'){ endExec(m,'cancel'); return res('done') }
       if(m.end_req===a.p_kind&&m.end_req_by&&approvers(m.id,m.end_req_by).includes(me.id)){ endExec(m,a.p_kind); return res('done') }
@@ -1152,7 +1153,15 @@
     }
   };
 
-  function endFits(st,k){ return k==='cancel'?['lobby','running'].includes(st):k==='delete'?['finished','confirmed','disputed'].includes(st):false }
+  function endFits(st,k){ return k==='cancel'?['lobby','running'].includes(st):k==='delete'?['finished','confirmed','disputed'].includes(st):k==='reopen'?st==='confirmed':false }
+  function reopenDo(m, by){
+    DB.match_sets=DB.match_sets.filter(s=>!(s.match_id===m.id&&s.winner_team==null&&s.score1===0&&s.score2===0&&s.set_no>1));
+    const last=DB.match_sets.filter(s=>s.match_id===m.id).sort((x,y)=>y.set_no-x.set_no)[0];
+    if(last) last.winner_team=null;
+    m.state='running'; m.finished_at=null; m.rated=false; m.rev=(m.rev||1)+1; m.host_id=by; m.end_req=null; m.end_req_by=null; m.end_req_at=null;
+    DB.match_players.filter(x=>x.match_id===m.id).forEach(x=>{ x.is_host = x.player_id===by });
+    recompute();
+  }
   function approvers(mid, by){
     const m=DB.matches.find(x=>x.id===mid), mp=DB.match_players.filter(x=>x.match_id===mid);
     const t=(mp.find(x=>x.player_id===by)||{}).team;
@@ -1168,6 +1177,7 @@
         DB.matches.push(n);
         DB.match_players.filter(x=>x.match_id===m.id&&lobPresent(lob.id,x.player_id)).forEach(x=>DB.match_players.push(Object.assign({}, x, {match_id:n.id, is_host:x.player_id===n.host_id})));
       } }
+    else if(k==='reopen'){ reopenDo(m, m.end_req_by) }
     else{ const id=m.id; const was=m.state;
       DB.matches=DB.matches.filter(x=>x.id!==id);
       for(const t of ['match_players','match_sets','goals','match_confirmations','rating_history']) DB[t]=DB[t].filter(x=>x.match_id!==id);

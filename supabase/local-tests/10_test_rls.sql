@@ -226,8 +226,8 @@ select tst('C kann kein Spiel auf fremden Host anlegen', 'cccccccc-0000-4000-800
     select (select id from t_ids where name = 'Oliver'), 'single'$$, 'err');
 
 select trows('A stellt die Teams auf', 'aaaaaaaa-0000-4000-8000-000000000001',
-  $$insert into match_players (match_id, player_id, team, position, is_host)
-    select (select id from t_ids where name = 'Spiel'), i.id, v.team, v.pos, v.nick = 'Oliver'
+  $$insert into match_players (match_id, player_id, team, position)
+    select (select id from t_ids where name = 'Spiel'), i.id, v.team, v.pos
       from (values ('Oliver', 1::smallint, 'off'), ('Jan', 1::smallint, 'def'),
                    ('Basti', 2::smallint, 'off'), ('Chris', 2::smallint, 'def')) as v(nick, team, pos)
       join t_ids i on i.name = v.nick$$, 4);

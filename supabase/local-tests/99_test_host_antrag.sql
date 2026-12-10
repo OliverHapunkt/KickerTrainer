@@ -127,6 +127,7 @@ select gtxt('Alte App antwortet: nichts mehr offen', :'H', $$select lobby_claim_
 -- auch während eines Spiels
 select gtst('Start', :'B', $$select start_match((select v from tl where k='M1'))$$, 'ok');
 select gtxt('Host (alt) übernimmt wieder', :'H', $$select lobby_claim((select v from tl where k='L'))$$, 'host');
+select gmsg('Basti will sofort zurück: 2 Minuten Ruhe im Spiel', :'B', $$select lobby_claim((select v from tl where k='L'))$$, 'wieder möglich');
 select gtxt('…auch im laufenden Spiel', 'super', $$select (select nickname from players where id=host_id) from matches where id=(select v from tl where k='M1')$$, 'Host');
 select gtst('Wer zählt, zählt weiter', :'H', $$select record_goal((select v from tl where k='M1'),1::smallint)$$, 'ok');
 select gmsg('Wer abgegeben hat, zählt nicht mehr fürs Gegnerteam', :'B', $$select record_goal((select v from tl where k='M1'),1::smallint)$$, 'Host');
