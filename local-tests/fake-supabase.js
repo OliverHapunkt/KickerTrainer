@@ -137,6 +137,7 @@
   function lobTransfer(lob, to){ lob.host_id = to; lob.claim_by = null; lob.claim_at = null;
     DB.matches.filter(x=>x.lobby_id===lob.id&&['lobby','running'].includes(x.state)).forEach(x=>{ x.host_id=to; x.end_req=null;
       DB.match_players.filter(y=>y.match_id===x.id).forEach(y=>y.is_host=y.player_id===to) }) }
+  function grReqOpen(gid){ DB.group_requests=DB.group_requests||[]; return DB.group_requests.filter(x=>x.group_id===gid&&!x.declined_at) }
   function lobShut(lob){ lob.state='closed'; lob.code=null; lob.claim_by=null;
     DB.matches.filter(x=>x.lobby_id===lob.id&&x.state==='lobby').forEach(x=>{ x.state='cancelled'; x.join_code=null }) }
   // Herausfordern (v3.59): vereinfachte Kopie von lobby_lineup/lobby_q_apply/lobby_spawn
@@ -1100,14 +1101,65 @@
     my_groups: () => {
       const me=DB.players.find(p=>p.user_id===UID()); if(!me) return res([]);
       return res(DB.group_members.filter(m=>m.player_id===me.id).map(m=>{const g=DB.groups.find(x=>x.id===m.group_id);
-        return {id:g.id,name:g.name,role:m.role,members:DB.group_members.filter(x=>x.group_id===g.id).length}}).sort((a,b)=>a.name.localeCompare(b.name,'de')));
+        return {id:g.id,name:g.name,role:m.role,members:DB.group_members.filter(x=>x.group_id===g.id).length,
+          requests:(m.role==='owner'||m.role==='admin')?grReqOpen(g.id).length:null}}).sort((a,b)=>a.name.localeCompare(b.name,'de')));
+    },
+    // ---- Gruppen finden (v3.68), gespiegelt aus 20261210220000_gruppen_finden.sql ----
+    group_set_find: a => {
+      const me=DB.players.find(p=>p.user_id===UID()), mine=me&&DB.group_members.find(m=>m.group_id===a.p_group&&m.player_id===me.id);
+      if(!mine||!['owner','admin'].includes(mine.role)) return res(null,{message:'Das dürfen nur Gründer und Stellvertreter',code:'42501'});
+      const pl=String(a.p_place||'').trim()||null;
+      if(pl&&(pl.length<2||pl.length>60)) return res(null,{message:'Der Ort braucht 2 bis 60 Zeichen',code:'P0001'});
+      const g=DB.groups.find(x=>x.id===a.p_group); g.discoverable=!!a.p_on; g.place=pl; persist(); return res(null);
+    },
+    groups_discover: a => {
+      const me=DB.players.find(p=>p.user_id===UID()); if(!me) return res(null,{message:'Zum Suchen wird erst ein Nickname benötigt',code:'P0001'});
+      const q=String(a.p_q||'').trim().toLowerCase(); DB.group_requests=DB.group_requests||[];
+      const rows=DB.groups.filter(g=>g.discoverable && !DB.group_members.some(m=>m.group_id===g.id&&m.player_id===me.id)
+        && (!q || g.name.toLowerCase().includes(q) || String(g.place||'').toLowerCase().includes(q))).map(g=>{
+          const r=DB.group_requests.find(x=>x.group_id===g.id&&x.player_id===me.id);
+          return {id:g.id,name:g.name,place:g.place||null,members:DB.group_members.filter(m=>m.group_id===g.id).length,
+            requested:!!r&&!r.declined_at, declined:!!r&&!!r.declined_at&&Date.now()-r.declined_at<7*864e5}});
+      rows.sort((x,y)=>y.members-x.members||x.name.localeCompare(y.name,'de')); return res(rows.slice(0,Math.min(a.p_limit||30,50)));
+    },
+    group_request: a => {
+      const me=DB.players.find(p=>p.user_id===UID()); DB.group_requests=DB.group_requests||[];
+      if(!me||me.kind!=='account') return res(null,{message:'Zum Anfragen wird ein Konto mit Nickname benötigt',code:'P0001'});
+      const g=DB.groups.find(x=>x.id===a.p_group);
+      if(!g||!g.discoverable) return res(null,{message:'Diese Gruppe nimmt keine Anfragen an',code:'P0001'});
+      if(DB.group_members.some(m=>m.group_id===g.id&&m.player_id===me.id)) return res(null,{message:'Du bist schon in dieser Gruppe',code:'P0001'});
+      const r=DB.group_requests.find(x=>x.group_id===g.id&&x.player_id===me.id);
+      if(r&&!r.declined_at) return res('requested');
+      if(r&&r.declined_at&&Date.now()-r.declined_at<7*864e5) return res(null,{message:'Die Gruppe hat deine Anfrage abgelehnt. Eine neue ist nach 7 Tagen möglich',code:'P0001'});
+      if(DB.group_requests.filter(x=>x.player_id===me.id&&!x.declined_at).length>=5) return res(null,{message:'Du hast schon 5 offene Anfragen. Ziehe eine zurück oder warte auf die Antwort',code:'P0001'});
+      if(r){ r.declined_at=null; r.created_at=Date.now() } else DB.group_requests.push({group_id:g.id,player_id:me.id,created_at:Date.now(),declined_at:null});
+      persist(); return res('requested');
+    },
+    group_request_cancel: a => {
+      const me=DB.players.find(p=>p.user_id===UID()); DB.group_requests=DB.group_requests||[];
+      DB.group_requests=DB.group_requests.filter(x=>!(x.group_id===a.p_group&&x.player_id===me.id&&!x.declined_at)); persist(); return res(null);
+    },
+    group_requests_list: a => {
+      const me=DB.players.find(p=>p.user_id===UID()), mine=me&&DB.group_members.find(m=>m.group_id===a.p_group&&m.player_id===me.id);
+      if(!mine||!['owner','admin'].includes(mine.role)) return res(null,{message:'Das dürfen nur Gründer und Stellvertreter',code:'42501'});
+      return res(grReqOpen(a.p_group).map(r=>({id:r.player_id,nick:(DB.players.find(p=>p.id===r.player_id)||{}).nickname,at:r.created_at})));
+    },
+    group_request_answer: a => {
+      const me=DB.players.find(p=>p.user_id===UID()), mine=me&&DB.group_members.find(m=>m.group_id===a.p_group&&m.player_id===me.id);
+      if(!mine||!['owner','admin'].includes(mine.role)) return res(null,{message:'Das dürfen nur Gründer und Stellvertreter',code:'42501'});
+      const r=grReqOpen(a.p_group).find(x=>x.player_id===a.p_player);
+      if(!r) return res(null,{message:'Die Anfrage gibt es nicht mehr',code:'P0001'});
+      if(a.p_ok){ if(!DB.group_members.some(m=>m.group_id===a.p_group&&m.player_id===a.p_player)) DB.group_members.push({group_id:a.p_group,player_id:a.p_player,role:'member'});
+        DB.group_requests=DB.group_requests.filter(x=>x!==r); persist(); return res('accepted') }
+      r.declined_at=Date.now(); persist(); return res('declined');
     },
     group_view: a => {
       const me=DB.players.find(p=>p.user_id===UID());
       if(!me||!DB.group_members.some(m=>m.group_id===a.p_group&&m.player_id===me.id)) return res(null,{message:'Du bist in dieser Gruppe nicht Mitglied',code:'42501'});
       const g=DB.groups.find(x=>x.id===a.p_group), mine=DB.group_members.find(m=>m.group_id===g.id&&m.player_id===me.id);
       const rk=r=>r==='owner'?0:r==='admin'?1:2;
-      return res({id:g.id,name:g.name,code:g.invite_code,role:mine.role,
+      return res({id:g.id,name:g.name,code:g.invite_code,role:mine.role,discoverable:!!g.discoverable,place:g.place||null,
+        requests:(mine.role==='owner'||mine.role==='admin')?grReqOpen(g.id).length:null,
         members:DB.group_members.filter(m=>m.group_id===g.id).map(m=>{const p=DB.players.find(x=>x.id===m.player_id);return {id:p.id,nick:p.nickname,role:m.role,me:p.id===me.id}})
           .sort((x,y)=>rk(x.role)-rk(y.role)||x.nick.localeCompare(y.nick,'de')),
         guests:DB.players.filter(p=>p.group_id===g.id&&p.kind==='guest'&&!p.deleted_at).map(p=>({id:p.id,nick:p.nickname}))});

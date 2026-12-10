@@ -800,3 +800,11 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - **Geister:** Beim nächsten Scan fliegen alle raus, die seit 45 Minuten nichts getan haben (`lobby_idle_sweep`; nicht bei laufendem Spiel). Ist der Zähler gegangen, zählt der Neue.
 - **Tisch-Status:** Ist niemand da und läuft nichts, steht der Tisch auf „frei“, obwohl die Lobby offen ist.
 - Lobbys ohne Tisch wie bisher (Letzter geht → zu, 12 h Verfall). Migration `20261210210000_spieltag.sql`, Test `99_test_spieltag.sql`.
+
+## v3.68.0 (10.12.2026) – Gruppen finden
+- **Opt-in:** Ein Admin schaltet „auffindbar“ ein (Standard aus) und trägt optional einen Ort ein (`group_set_find`). Sichtbar sind nur Name, Ort und Mitgliederzahl.
+- **Liste und Suche:** Entdecken › Gruppen › „Gruppen finden“ (`groups_discover`, Suche nach Name oder Ort, ohne eigene Gruppen; nie Code, Mitglieder oder Ergebnisse).
+- **Beitritt per Anfrage:** `group_request` → Admin sieht „Anfragen“ in der Gruppenliste und in der Gruppe, nimmt auf oder lehnt ab (`group_request_answer`). Nach Ablehnung 7 Tage Sperre, höchstens 5 offene Anfragen; zurückziehen geht (`group_request_cancel`).
+- Tabelle `group_requests` ohne Clientzugriff (RLS, alle Rechte entzogen). Migration `20261210220000_gruppen_finden.sql`, Test `99_test_gruppen_finden.sql` (46 Prüfungen), Browsertest `gruppen-finden.test.js`.
+- Datenschutz und Hilfe ergänzt (Datenschutz-Satz zur Lobby-Dauer an v3.67 angepasst).
+
