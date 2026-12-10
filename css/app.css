@@ -1002,3 +1002,9 @@ a.big.hlink:not(.primary){color:inherit}
 @keyframes clbar{from{transform:scaleX(var(--s,1))}to{transform:scaleX(0)}}
 #playBody{transition:opacity .18s ease-out}
 #playBody.pload{opacity:0}
+/* v3.60.4: Dominanzlinie in der Zeitleiste, Sätze mit aufklappbaren Toren */
+.tline .dom{fill:var(--text);opacity:.07}.tline .domln{fill:none;stroke:var(--text);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;opacity:.7}
+.tlset{margin:0 0 14px}.tlset .blockh small{font-weight:400;color:var(--mute);margin-left:6px}
+.tlfacts{font-size:12.5px;color:var(--mute);margin:0 0 6px}.tlfacts b{color:var(--text);font-weight:600}
+.tlgoals summary{cursor:pointer;color:var(--mute);font-size:13.5px;padding:6px 0;list-style:none}.tlgoals summary::-webkit-details-marker{display:none}
+.tlgoals summary::before{content:'▸ '}.tlgoals[open] summary::before{content:'▾ '}

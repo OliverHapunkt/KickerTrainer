@@ -1304,44 +1304,54 @@ function pSwaps(gs){
   }
   return out;
 }
-/* Spielkarte: Zeitleiste mit Toren. Oben Team 1, unten Team 2, ein Ball je Tor an seiner Zeit. */
-function pTimeline(gs){
-  if(gs.length < 2) return '';
-  const W = 320, H = 112, x0 = 14, x1 = W - 14, T = gs.map(g=>Date.parse(g.t)), lo = Math.min(...T), hi = Math.max(...T);
-  const x = (i, t)=> hi > lo ? Math.round(x0 + (t - lo) * (x1 - x0) / (hi - lo)) : Math.round(x0 + i * (x1 - x0) / Math.max(1, gs.length - 1));
+/* Spielkarte (v3.60.4): je Satz eine Zeitleiste mit Dominanzlinie. Oben Team 1, unten Team 2, ein Ball je Tor an seiner Zeit.
+   Die Linie ist der Vorsprung im Satz: abwechselnde Tore halten sie flach in der Mitte, eine Serie zieht sie zur Seite des Teams. */
+function pSetChart(gs, set, swaps){
+  const idx = []; gs.forEach((g,i)=>{ if(g.set_no === set) idx.push(i) });
+  if(idx.length < 2) return '';
+  const W = 320, H = 112, x0 = 14, x1 = W - 14, pad = 12, MID = 56;
+  const T = idx.map(i=>Date.parse(gs[i].t)), lo = Math.min(...T), hi = Math.max(...T);
+  const xs = idx.map((i,k)=> hi > lo ? Math.round(x0 + pad + (T[k] - lo) * (x1 - x0 - 2 * pad) / (hi - lo)) : Math.round(x0 + pad + k * (x1 - x0 - 2 * pad) / Math.max(1, idx.length - 1)));
   const y = tm=> tm === 1 ? 28 : 84;
   const init = id=>{ const p = L.players.find(q=>q.player_id === id); return p ? p.nickname.slice(0, 1).toUpperCase() : '' };
-  const sw = pSwaps(gs);
-  let o = '<div class="tlteam t1">' + pTeamLbl(1) + '</div><svg class="tline" viewBox="0 0 ' + W + ' ' + H + '" aria-label="Zeitleiste der Tore">'
-    + '<line x1="' + x0 + '" x2="' + x1 + '" y1="56" y2="56" class="ax"/>';
-  // Satzgrenzen zwischen dem letzten Tor eines und dem ersten des nächsten Satzes
-  const sets = [...new Set(gs.map(g=>g.set_no))];
-  for(let k = 1; k < sets.length; k++){
-    const a = gs.map((g,i)=>[g,i]).filter(([g])=>g.set_no === sets[k-1]).pop(), b = gs.map((g,i)=>[g,i]).find(([g])=>g.set_no === sets[k]);
-    const xx = Math.round((x(a[1], T[a[1]]) + x(b[1], T[b[1]])) / 2);
-    o += '<line x1="' + xx + '" x2="' + xx + '" y1="6" y2="' + (H - 6) + '" class="sep"/><text x="' + (xx + 3) + '" y="12" class="lbl">Satz ' + sets[k] + '</text>';
-  }
-  gs.forEach((g,i)=>{
-    const cy = y(g.team), cx = x(i, T[i]);   // Tor steht bei dem Team, dem es gutgeschrieben wird (auch Eigentore)
-    o += '<line x1="' + cx + '" x2="' + cx + '" y1="56" y2="' + cy + '" class="st"/>'
+  let d = 0, maxd = 1; const diffs = idx.map(i=>{ d += gs[i].team === 1 ? 1 : -1; maxd = Math.max(maxd, Math.abs(d)); return d });
+  const k = 22 / maxd, dy = v=> MID - v * k;
+  const pts = [[x0, MID]].concat(diffs.map((v,j)=>[xs[j], dy(v)]), [[x1, dy(diffs[diffs.length - 1])]]);
+  let o = '<div class="tlteam t1">' + pTeamLbl(1) + '</div><svg class="tline" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Zeitleiste und Dominanz in Satz ' + set + '">'
+    + '<line x1="' + x0 + '" x2="' + x1 + '" y1="' + MID + '" y2="' + MID + '" class="ax"/>'
+    + '<polygon class="dom" points="' + pts.map(q=>q.join(',')).join(' ') + ' ' + x1 + ',' + MID + ' ' + x0 + ',' + MID + '"/>'
+    + '<polyline class="domln" points="' + pts.map(q=>q.join(',')).join(' ') + '"/>';
+  idx.forEach((i,j)=>{
+    const g = gs[i], cy = y(g.team), cx = xs[j];   // Tor steht bei dem Team, dem es gutgeschrieben wird (auch Eigentore)
+    o += '<line x1="' + cx + '" x2="' + cx + '" y1="' + dy(diffs[j]) + '" y2="' + cy + '" class="st"/>'
       + '<circle cx="' + cx + '" cy="' + cy + '" r="9" class="ball t' + g.team + (g.own_goal ? ' own' : '') + '"/>'
       + '<text x="' + cx + '" y="' + (cy + 3.5) + '" class="ini">' + esc(g.own_goal ? 'E' : init(g.scorer_id)) + '</text>';
   });
-  sw.forEach(w=>{ o += '<text x="' + Math.round((x(w.from, T[w.from]) + x(w.to, T[w.to])) / 2) + '" y="' + (w.team === 1 ? 50 : 68) + '" class="swp">⇄</text>' });
-  return o + '</svg><div class="tlteam t2">' + pTeamLbl(2) + '</div>';
+  swaps.filter(w=>idx.includes(w.from) && idx.includes(w.to)).forEach(w=>{
+    o += '<text x="' + Math.round((xs[idx.indexOf(w.from)] + xs[idx.indexOf(w.to)]) / 2) + '" y="' + (w.team === 1 ? 50 : 68) + '" class="swp">⇄</text>' });
+  o += '</svg><div class="tlteam t2">' + pTeamLbl(2) + '</div>';
+  // Kennzahlen: längste Serie und Führungswechsel
+  let run = 0, best = {t:0, n:0}, last = 0, lead = 0, chg = 0;
+  idx.forEach(i=>{ const t = gs[i].team; run = t === last ? run + 1 : 1; last = t; if(run > best.n) best = {t, n:run}; });
+  diffs.forEach(v=>{ const l = Math.sign(v); if(l && lead && l !== lead) chg++; if(l) lead = l });
+  o += '<p class="tlfacts">' + (best.n >= 2 ? 'Längste Serie: <b>' + best.n + ' Tore in Folge</b> für ' + pTeamLbl(best.t) : 'Tore im Wechsel, keine Serie')
+    + (chg ? ' · ' + chg + ' Führungswechsel' : '') + '</p>';
+  return o;
 }
-/* Torverlauf je Satz: Wer, Position, Zwischenstand, Zeit seit dem ersten Tor */
+/* Torverlauf je Satz: eine Zeile je Satz mit Zeitleiste; die einzelnen Tore (Wer, Position, Zwischenstand, Zeit) klappen auf */
 function pGoalsCard(){
   const gs = L.goals || [];
   if(L.detail !== 'full') return '<div class="card"><h2>Torverlauf</h2><p class="lead">' + (L.resultOnly ? 'Das Ergebnis wurde direkt eingetragen, ohne Torverlauf und ohne Zeiten.' : 'Nur das Ergebnis wurde erfasst, ohne Torschützen.') + '</p></div>';
   if(!gs.length) return '';
-  const t0 = Math.min(...gs.map(x=>Date.parse(x.t)));
   const nm = id=>{ const p = L.players.find(x=>x.player_id === id); return p ? p.nickname : null };
-  let h = '<div class="card"><h2>Torverlauf</h2>' + pTimeline(gs);
+  let h = '<div class="card"><h2>Torverlauf</h2>';
   const swaps = pSwaps(gs);
   for(const set of [...new Set(gs.map(x=>x.set_no))]){
-    const sg = gs.filter(x=>x.set_no === set); let a = 0, b = 0;
-    h += '<div class="blockh">Satz ' + set + '</div>';
+    const sg = gs.filter(x=>x.set_no === set), t0 = Math.min(...sg.map(x=>Date.parse(x.t))), t1 = Math.max(...sg.map(x=>Date.parse(x.t)));
+    const s1 = sg.filter(x=>x.team === 1).length, s2 = sg.length - s1; let a = 0, b = 0;
+    h += '<div class="tlset"><div class="blockh">Satz ' + set + ' <small>' + s1 + ':' + s2 + (sg.length > 1 && t1 > t0 ? ' · ' + pMMSS(t1 - t0) + ' min' : '') + '</small></div>'
+      + pSetChart(gs, set, swaps)
+      + '<details class="tlgoals"><summary>Tore anzeigen (' + sg.length + ')</summary>';
     for(const g of sg){
       const w = swaps.find(z=>gs[z.to] === g);
       if(w) h += '<div class="swrow">⇄ Positionstausch · ' + (nm(w.off) ? esc(nm(w.off)) : '?') + ' vorne, ' + (nm(w.def) ? esc(nm(w.def)) : '?') + ' hinten</div>';
@@ -1351,8 +1361,9 @@ function pGoalsCard(){
         + (g.scorer_position && !g.own_goal ? ' · ' + (g.scorer_position === 'def' ? 'Abwehr' : 'Sturm') : '') + '</small></div>'
         + '<span>' + pMMSS(Date.parse(g.t) - t0) + '</span></div>';
     }
+    h += '</details></div>';
   }
-  return h + '<p class="hint">Zeit ab dem ersten Tor.' + (swaps.length ? ' ⇄ = Positionstausch, erkannt an den Torschützen (zwischen zwei Toren des Teams).' : '') + '</p></div>';
+  return h + '<p class="hint">Die Linie zeigt den Vorsprung im Satz: Sie geht zu dem Team, das gerade vorne liegt. Zeit je Satz ab dem ersten Tor.' + (swaps.length ? ' ⇄ = Positionstausch, erkannt an den Torschützen (zwischen zwei Toren des Teams).' : '') + '</p></div>';
 }
 /* Kennzahlen des Spiels: Dauer, Datum, Elo (aus der Bilanz-Zwischenablage, wenn da) */
 function pFactsCard(){

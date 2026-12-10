@@ -26,6 +26,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   }catch(e){}}, [ME]);
   await pg.goto('http://127.0.0.1:8141/',{waitUntil:'networkidle'}); await pg.waitForTimeout(600);
   // Spiel: OPP ist Host, ich Team 2; 5:3; Torverlauf mit Zeiten; nicht bestätigt
+  if(process.env.X2) await pg.evaluate(()=>{ window.__x2=1 });
   await pg.evaluate(([me,opp])=>{
     const D=__fake.DB, t0=Date.now()-3600e3, id='m-detail';
     D.players.push({id:me,user_id:me,nickname:'Ich',kind:'account'},{id:opp,user_id:opp,nickname:'Basti',kind:'account'});
@@ -35,6 +36,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
     D.match_sets.push({match_id:id,set_no:1,score1:3,score2:5,winner_team:2});
     const seq=[2,2,1,2,1,2,1,2];
     seq.forEach((tm,i)=>D.goals.push({match_id:id,set_no:1,seq:i+1,team:tm,scorer_id:tm===1?opp:me,scorer_position:i===3?'def':'off',own_goal:false,t:new Date(t0+i*60e3).toISOString()}));
+    if(window.__x2){ D.match_sets.push({match_id:id,set_no:2,score1:5,score2:1,winner_team:1}); [1,1,1,2,1,1].forEach((tm,i)=>D.goals.push({match_id:id,set_no:2,seq:i+1,team:tm,scorer_id:tm===1?opp:me,scorer_position:'off',own_goal:false,t:new Date(t0+700e3+i*45e3).toISOString()})) }
     __fake.persist();
   },[ME,OPP]);
   await pg.reload({waitUntil:'networkidle'}); await pg.waitForTimeout(1500);
@@ -57,6 +59,8 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(/Abwehr/.test(t),'Position im Torverlauf');
   ok((await pg.$$('#lobBody .tline .ball')).length===8,'Spielkarte: acht Bälle auf der Zeitleiste');
   ok((await pg.$$('#lobBody .tline .ball.t1')).length===3,'Davon drei oben (Team 1)');
+  ok(!!(await pg.$('#lobBody .tline .domln'))&&(await pg.$$('#lobBody .tlset')).length>=1,'Dominanzlinie und Satz-Block da');
+  ok(await pg.$eval('#lobBody details.tlgoals',e=>!e.open),'Einzelne Tore standardmäßig zugeklappt');
   ok(await pg.$('#lobOk')!==null,'Bestätigen-Knopf da');
   ok(await pg.$('#lobClose')===null&&await pg.$('#lobGone')===null&&await pg.$('#lobNext')===null,'Keine Lobby-Knöpfe');
   await pg.click('#lobOk'); await pg.waitForSelector('.dlg .dbtns [data-i="0"]'); await pg.click('.dlg .dbtns [data-i="1"], .dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(100);

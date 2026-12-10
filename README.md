@@ -711,6 +711,13 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - Hilfe: Eintrag „Die Lobby“ neu, Bild `lobby.webp` ersetzt (`lobby2.webp` zeigt noch die alte Aufstellung)
 - Bekannt, unabhängig davon: `bilanz-bereich` (2 Prüfungen zu Spieltagen) schlägt schon vorher fehl
 
+## v3.60.4 (10.12.2026) – Torverlauf je Satz mit Dominanzlinie
+- Das Spieldetail zeigt den Torverlauf **je Satz**: Zeile „Satz 1 · 3:5 · 7:00 min“, darunter die Zeitleiste mit den Toren (Team 1 oben, Team 2 unten).
+- **Dominanzlinie** in der Zeitleiste: der Vorsprung im Satz. Abwechselnde Tore halten sie flach in der Mitte, eine Serie zieht sie zum führenden Team.
+- Kennzahlen je Satz: längste Serie, Führungswechsel.
+- Die einzelnen Tore (Wer, Position, Zwischenstand, Zeit, Positionstausch) sind **zugeklappt** („Tore anzeigen (8)“).
+- Nur Oberfläche, keine Migration. Test `spiel-detail` bleibt grün; Bild mit zwei Sätzen: `X2=1 node spiel-detail.test.js`.
+
 ## v3.60.3 (10.12.2026) – Spiel-Seite baut ruhig auf, QR-Dialog zeigt gleich den QR-Code
 - **Kein Wackeln mehr beim Laden**: „Warten auf dich“, Lobby-Karte und „Letzte Spiele“ laden gemeinsam in einen Zwischenspeicher und erscheinen in einem Zug. Beim ersten Aufbau bleibt die Seite bis dahin durchsichtig (höchstens 1,2 s), danach stehen die zuletzt gezeigten Karten sofort wieder da. „Spiel starten“/„Beitreten“ blitzen in einer Lobby nicht mehr kurz auf. Der zweite Aufbau nach dem Profil-Laden entfällt, wenn sich nichts geändert hat.
 - **Code-Pille**: Der Dialog zeigt gleich den QR-Code, darunter den Code zum Eintippen und die Erklärung.
