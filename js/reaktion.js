@@ -177,7 +177,7 @@ function rxTick(now){
   if(rxKind()==='sig'){
     if(!R.sg)return;
     if(sgStep(R.sg,now)==='beep'){
-      beep(1400,.06,.5);ignoreUntil=performance.now()+120; // kurzer Piep, nur kurz ausblenden – sonst würde ein schneller Schuss verschluckt
+      beep(1400,.06,.5); // ohne Ausblenden: das Mikro hört durchgehend
       rxFlash();R.sgShown=true;rxPaint();
     }
     if(R.sgShown&&!sgOpen(R.sg,now)){R.sgShown=false;rxPaint()}

@@ -21,7 +21,7 @@ function sayClips(keys){
   return true;
 }
 function quietFor(ms){ignoreUntil=Math.max(ignoreUntil,performance.now()+ms)}
-function beep(f=880,d=.12,v=.4){if(!actx)return;const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+d+.02);quietFor(d*1000+120)}
+function beep(f=880,d=.12,v=.4){if(!actx)return;const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+d+.02)} // kein Ausblenden mehr (Entscheidung Oliver 10.12.): ein schneller Schuss darf nie am Mikro scheitern
 let voices=[],ttsBusy=false,ttsT=0;
 function loadVoices(){voices=speechSynthesis.getVoices()}
 if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
