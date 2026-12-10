@@ -1000,3 +1000,5 @@ a.big.hlink:not(.primary){color:inherit}
 .clbar{height:8px;border-radius:4px;background:var(--panel2);overflow:hidden;margin:2px 0 10px}
 .clbar i{display:block;height:100%;width:100%;background:var(--acc);transform-origin:left center;animation:clbar linear forwards}
 @keyframes clbar{from{transform:scaleX(var(--s,1))}to{transform:scaleX(0)}}
+#playBody{transition:opacity .18s ease-out}
+#playBody.pload{opacity:0}

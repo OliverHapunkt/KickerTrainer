@@ -242,6 +242,46 @@ async function pAcHave(){
   if(await acLoginNick(n.value, c.value)) go('play');
 }
 
+/* ---------- Spiel-Startseite ruhig aufbauen (v3.60.2) ----------
+   Vorher: Jeder Aufbau leerte die Karten „Warten auf dich“, „Lobby“, „Letzte Spiele“ und füllte sie nacheinander wieder –
+   dazu verschwanden Knöpfe erst nach dem Laden. Das wackelte wie ein Grafikfehler. Jetzt: Die Karten laden gemeinsam in einen
+   unsichtbaren Zwischenspeicher und werden in einem Zug eingesetzt; beim ersten Aufbau bleibt die Seite bis dahin (höchstens
+   ~1,2 s) durchsichtig; bei jedem weiteren Aufbau stehen die zuletzt gezeigten Karten sofort wieder da. */
+const PSL = {ids:['pTodo','pRunning','pRecent'], cache:{}, stage:null, uid:null, shown:false, inLobby:false, next:null, tok:0};
+function pSlot(id){ return (PSL.stage && PSL.stage.querySelector('#' + id)) || $('#' + id) }
+function pSlotsHideLobbyBtns(){ ['#pLobby', '#pJoinBtn'].forEach(q=>{ const b = $(q); if(b) b.classList.toggle('hidden', !!PSL.inLobby) }) }
+function pSlotsRestore(){
+  for(const id of PSL.ids){ const live = $('#' + id), nodes = PSL.cache[id]; if(live && nodes && nodes.length) live.replaceChildren(...nodes) }
+  pSlotsHideLobbyBtns();
+  const body = $('#playBody'); if(body) body.classList.toggle('pload', !PSL.shown);
+}
+function pLoadAll(){
+  const tok = ++PSL.tok, stage = document.createElement('div');
+  stage.innerHTML = PSL.ids.map(i=>'<div id="' + i + '"></div>').join('');
+  PSL.stage = stage; PSL.next = null;
+  const commit = ()=>{
+    if(PSL.stage !== stage) return;            // ein neuerer Aufbau ist schon unterwegs
+    PSL.stage = null; PSL.shown = true;
+    const body = $('#playBody'); if(body) body.classList.remove('pload');
+    if(tok !== PSL.tok || !$('#pLobby') && !$('#pJoinBtn')) return;
+    for(const id of PSL.ids){
+      const live = $('#' + id), st = stage.querySelector('#' + id); if(!live || !st) continue;
+      if(live.innerHTML !== st.innerHTML) live.replaceChildren(...st.childNodes);   // gleiche Karte: nichts anfassen
+      PSL.cache[id] = [...live.childNodes];
+    }
+    if(PSL.next !== null) PSL.inLobby = PSL.next;
+    pSlotsHideLobbyBtns();
+  };
+  const wait = Promise.race([Promise.allSettled([pLoadTodo(), pLoadRunning(), pLoadRecent()]), new Promise(r=>setTimeout(r, 1200))]);
+  wait.then(commit);
+}
+/* Per QR gescannten Beitritts-/Tischcode einlösen, sobald das Profil geladen ist */
+function pRedeemPending(){
+  if(typeof qrPending !== 'function') return;
+  if(qrPending()){ const jc = qrPending(); qrPendingClear(); setTimeout(()=>pJoin(jc), 50) }
+  if(qrPending('table')){ const tc = qrPending('table'); qrPendingClear('table'); setTimeout(()=>pTableEnter(tc), 50) }
+}
+
 function renderPlayHome(){
   const el = $('#playBody');
   if(!el) return;
@@ -264,6 +304,7 @@ function renderPlayHome(){
   // kurz der Nickname der vorherigen Person auf dem Bildschirm.
   const uid = CL.user && CL.user.id;
   if(uid && PL.uid && PL.uid !== uid){ PL = Object.assign(PL0(), {uid}); savePL(); pMeLoaded = false }
+  if(uid && PSL.uid !== uid){ PSL.uid = uid; PSL.cache = {}; PSL.shown = false; PSL.inLobby = false }
 
   // Erst klären, ob schon ein Profil existiert – sonst blitzt die Nickname-Frage
   // auch bei Leuten auf, die längst einen Nickname haben.
@@ -299,13 +340,16 @@ function renderPlayHome(){
     $('#pLobby').onclick = pOpenLobbyNew;
     $('#pJoinBtn').onclick = ()=>pJoin();
     $('#pResult').onclick = ()=>ergSolo();
+    pSlotsRestore();
     // Gescannten Code erst nach dem Laden des Profils einlösen – sonst überschreibt das Nachladen die frisch geöffnete Lobby (v3.53)
-    if(pMeLoaded && typeof qrPending === 'function' && qrPending()){ const jc = qrPending(); qrPendingClear(); setTimeout(()=>pJoin(jc), 50) }
-    if(pMeLoaded && typeof qrPending === 'function' && qrPending('table')){ const tc = qrPending('table'); qrPendingClear('table'); setTimeout(()=>pTableEnter(tc), 50) }
+    if(pMeLoaded) pRedeemPending();
     offRenderCard(); offUpload();
     if(GR.list === null && !GR.loading && !GR.tried){ GR.loading = true; GR.tried = true; grLoadList().then(()=>{ GR.loading = false }) }
-    pLoadTodo(); pLoadRunning(); pLoadRecent();
-    if(!pMeLoaded){ pMeLoaded = true; pLoadMe().then(()=>pLoadGuests()).then(()=>renderPlayHome()).catch(()=>{}) }
+    pLoadAll();
+    if(!pMeLoaded){ pMeLoaded = true; const me0 = PL.me.id + '|' + PL.me.nickname;
+      pLoadMe().then(()=>pLoadGuests()).then(()=>{
+        if(!PL.me || PL.me.id + '|' + PL.me.nickname !== me0) return renderPlayHome();   // nur bei echter Änderung neu aufbauen
+        pRedeemPending() }).catch(()=>{}) }
     return;
   }
 
@@ -417,22 +461,23 @@ async function pMyMatchIds(sb){
 async function pLoadRunning(){
   try{
     const {sb} = await pSb();
-    const el = $('#pRunning'); if(!el) return;
     // Offene Lobby (auch wenn ich gerade auf der Bank sitze) geht vor
     const ml = await sb.rpc('my_lobby');
     if(!ml.error && ml.data && ml.data.match){
       const mine = ml.data.host === PL.me.id;
       ACT_LOB = {match:ml.data.match}; lobBarShow();
-      // Eine Lobby pro Person: solange ich in einer bin, keine zweite öffnen und keiner anderen beitreten
-      ['#pLobby', '#pJoinBtn'].forEach(q=>{ const b = $(q); if(b) b.classList.add('hidden') });
+      // Eine Lobby pro Person: solange ich in einer bin, keine zweite öffnen und keiner anderen beitreten (die Knöpfe blendet pLoadAll mit ein)
+      PSL.next = true; if(!PSL.stage){ PSL.inLobby = true; pSlotsHideLobbyBtns() }   // ohne Zwischenspeicher (z. B. Klassik-Formular) gleich
+      const el = pSlot('pRunning'); if(!el) return;
       el.innerHTML = '<div class="card"><h2>' + (mine ? 'Deine Lobby ist offen' : 'Du bist in einer Lobby') + '</h2>'
         + '<p class="lead">Die Lobby läuft den Abend über. Spieler kommen und gehen.</p>'
         + '<button class="big primary" id="pResume">Zur Lobby</button></div>';
-      $('#pResume').onclick = ()=>pOpenLobby(ml.data.match);
+      el.querySelector('#pResume').onclick = ()=>pOpenLobby(ml.data.match);
       return;
     }
-    if(!ml.error){ ACT_LOB = null; lobBarShow() }
+    if(!ml.error){ ACT_LOB = null; lobBarShow(); PSL.next = false; if(!PSL.stage){ PSL.inLobby = false; pSlotsHideLobbyBtns() } }
     const ids = await pMyMatchIds(sb);
+    const el = pSlot('pRunning'); if(!el) return;
     if(!ids.length){ el.innerHTML=''; return }
     const {data} = await sb.from('matches')
       .select('id,host_id,mode,detail,state,started_at,created_at')
@@ -448,8 +493,8 @@ async function pLoadRunning(){
       + '</p><div class="' + (mine ? 'two' : '') + '"><button class="big primary" id="pResume">'
       + (lob ? 'Zur Lobby' : mine ? 'Fortsetzen' : 'Ansehen') + '</button>'
       + (mine ? '<button class="big" id="pDrop">Verwerfen</button>' : '') + '</div></div>';
-    $('#pResume').onclick = ()=>(lob || !mine) ? pOpenLobby(m.id) : pOpen(m.id);
-    const d = $('#pDrop');
+    el.querySelector('#pResume').onclick = ()=>(lob || !mine) ? pOpenLobby(m.id) : pOpen(m.id);
+    const d = el.querySelector('#pDrop');
     if(d) d.onclick = async ()=>{
       if(lob){
         if(!await ask('Die Lobby wird geschlossen, der Code gilt nicht mehr.', {title:'Lobby schließen?', ok:'Schließen', danger:true})) return;
@@ -469,7 +514,7 @@ async function pLoadRecent(){
   try{
     const {sb} = await pSb();
     const ids = await pMyMatchIds(sb);
-    const el = $('#pRecent'); if(!el) return;
+    const el = pSlot('pRecent'); if(!el) return;
     if(!ids.length){ el.innerHTML=''; return }
     const {data} = await sb.from('matches')
       .select('id,host_id,mode,detail,state,category,tbl,tbl_name,finished_at,match_sets(set_no,score1,score2,winner_team)')
@@ -1946,9 +1991,9 @@ document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState 
 setInterval(()=>{ if(document.visibilityState === 'visible') todoBarUpdate() }, 60000);
 
 async function pLoadTodo(){
-  const el = $('#pTodo'); if(!el) return;
   try{
     const {offen, anf} = await pTodoFetch();
+    const el = pSlot('pTodo'); if(!el) return;
     TODO.ids = offen.map(m=>m.id).concat(anf.map(m=>m.id)); TODO.n = TODO.ids.length; TODO.kinds = {offen:offen.length, anf:anf.length}; TODO.at = Date.now(); todoBarShow();
     if(!offen.length && !anf.length){ el.innerHTML=''; return }
     el.innerHTML = '<div class="card todo"><h2>Warten auf dich</h2>'
@@ -2519,14 +2564,21 @@ async function pLobToggleCat(){
     await pLobbyLoad(L.id); renderLobby(); toast(to === 'ranked' ? 'Zählt jetzt für die Wertung' : 'Locker – zählt nicht für Wertungen');
   }catch(e){ toast(errText(e, 'Nicht geändert')) }
 }
+/* Code-Pille / „Mitspieler dazuholen“: gleich der QR-Code zum Scannen, darunter der Code zum Eintippen und die Erklärung (v3.60.2) */
 async function lpCodeDlg(){
   const lob = L && L.lobby; if(!lob || !lob.code) return;
+  let svg = '';
+  try{
+    const q = (await qrLoad('js/vendor/qrcode.js', 'qrcode'))(0, 'M');
+    q.addData(qrJoinUrl(lob.code, 'lobby')); q.make();
+    svg = q.createSvgTag({cellSize:8, margin:4, scalable:true});
+  }catch(e){ /* ohne QR: Code zum Eintippen bleibt */ }
   const v = await dlg('<h3 class="dtitle">Mitspieler dazuholen</h3>'
-    + (lob.table_name ? '<p class="dmsg">Am Tisch „' + esc(lob.table_name) + '“ reicht der QR-Code auf dem Aufkleber.</p>' : '')
-    + '<div class="code" style="text-align:center">' + esc(lob.code) + '</div>'
-    + '<p class="dmsg">Unter „Spiel beitreten“ eingeben oder den QR-Code scannen. Gilt den ganzen Abend.</p>',
-    [{t:'QR-Code zeigen', v:'qr', cls:'primary'}].concat(pLobHost() ? [{t:'Neuen Code erzeugen', v:'new'}] : []).concat([{t:'Schließen', v:null, cancel:true}]));
-  if(v === 'qr') qrShow(lob.code, 'lobby');
+    + (svg ? '<div class="qrbig">' + svg + '</div>' : '')
+    + '<div class="qrcode-num">' + esc(lob.code) + '</div>'
+    + '<p class="dmsg">Die anderen scannen den QR-Code (App oder Handy-Kamera) oder tippen unter „Spiel beitreten“ den Code ein. Gilt den ganzen Abend.'
+    + (lob.table_name ? ' Am Tisch „' + esc(lob.table_name) + '“ reicht auch der QR-Code auf dem Aufkleber.' : '') + '</p>',
+    (pLobHost() ? [{t:'Neuen Code erzeugen', v:'new'}] : []).concat([{t:'Schließen', v:null, cancel:true, cls:'primary'}]));
   if(v === 'new') pLobNewCode();
 }
 function lpSeat(p, t, sp, edit){

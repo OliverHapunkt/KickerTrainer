@@ -121,7 +121,8 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(/Los!/.test(await txt('#lobStart')),'Host: „Los!“');
   ok(!(await pg.$('#lobBody .codecard')),'Vier da: großer Code weg, Pille bleibt');
   await pg.click('#lobCode'); await pg.waitForTimeout(300);
-  ok((await pg.textContent('.dlg')).includes(c),'Code-Pille zeigt den Code');
+  ok((await pg.textContent('.dlg')).includes(c)&&!!(await pg.$('.dlg .qrbig svg')),'Code-Pille: gleich QR-Code, darunter der Code zum Eintippen');
+  ok(/scannen/.test(await pg.textContent('.dlg .dmsg')),'… und die Erklärung darunter');
   await pg.click('.dlg .dbtns button:has-text("Schließen")'); await pg.waitForTimeout(200);
   // v3.60.2: Pillen antippbar, Ladebalken beim Host-Antrag
   const cat0=await DB(()=>__fake.DB.matches.filter(x=>x.state==='lobby').pop().category||__fake.DB.matches.filter(x=>x.state==='lobby').pop().cat);

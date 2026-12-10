@@ -41,7 +41,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   const code=(await pg.textContent('#lobCode b')).trim();
   ok(!(await pg.$('#lobBody .codecard')),'Keine große Code-Karte mehr in der Lobby');
   await pg.click('#lobCode'); await pg.waitForTimeout(300);
-  await pg.click('.dlg .dbtns button:has-text("QR-Code zeigen")'); await pg.waitForTimeout(700);
+
   ok(await pg.$('.dlg .qrbig svg'),'Antippen: großer QR-Code im Dialog');
   await pg.screenshot({path:'/tmp/qr_show.png'});
   // Inhalt des QR-Codes mit jsQR lesen
@@ -51,7 +51,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
     const c=document.createElement('canvas');c.width=c.height=400;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,400,400);x.drawImage(img,0,0,400,400);
     const r=jsQR(x.getImageData(0,0,400,400).data,400,400);return r&&r.data});
   ok(txt&&txt.endsWith('?join='+code),'QR enthält App-Link mit Code: '+txt);
-  await pg.evaluate(()=>document.querySelector('.dlg .dbtns button').click()); await pg.waitForTimeout(300);
+  await pg.click('.dlg .dbtns button:has-text("Schließen")'); await pg.waitForTimeout(300);
 
   // Basti scannt
   await asUser(B);

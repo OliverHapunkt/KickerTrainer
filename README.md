@@ -711,6 +711,11 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - Hilfe: Eintrag „Die Lobby“ neu, Bild `lobby.webp` ersetzt (`lobby2.webp` zeigt noch die alte Aufstellung)
 - Bekannt, unabhängig davon: `bilanz-bereich` (2 Prüfungen zu Spieltagen) schlägt schon vorher fehl
 
+## v3.60.3 (10.12.2026) – Spiel-Seite baut ruhig auf, QR-Dialog zeigt gleich den QR-Code
+- **Kein Wackeln mehr beim Laden**: „Warten auf dich“, Lobby-Karte und „Letzte Spiele“ laden gemeinsam in einen Zwischenspeicher und erscheinen in einem Zug. Beim ersten Aufbau bleibt die Seite bis dahin durchsichtig (höchstens 1,2 s), danach stehen die zuletzt gezeigten Karten sofort wieder da. „Spiel starten“/„Beitreten“ blitzen in einer Lobby nicht mehr kurz auf. Der zweite Aufbau nach dem Profil-Laden entfällt, wenn sich nichts geändert hat.
+- **Code-Pille**: Der Dialog zeigt gleich den QR-Code, darunter den Code zum Eintippen und die Erklärung.
+- Tests: neuer `spiel-ruhig.test.js` (Bildaufzeichnung je Frame), `qr-lobby` und `lobby-neu` angepasst.
+
 ## v3.60.2 (10.12.2026) – Lobby: Pillen antippbar, Code nur in der Pille, Ladebalken beim Host-Antrag
 - **Regel-Pille** („Doppel · bis 5 · 2 Gewinnsätze“) öffnet für den Host direkt die Regeln; **Art-Pille** („Locker“/„Gewertet“) schaltet mit einem Tipp um.
 - Die große Code-Karte ist weg: Code und QR stehen nur noch in der Pille oben rechts; unter der Tisch-Grafik bleibt eine schlanke Zeile „Mitspieler dazuholen“ (nur solange weniger als vier da sind).
