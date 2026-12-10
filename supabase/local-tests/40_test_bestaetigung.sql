@@ -160,8 +160,8 @@ select hmsg('Zweimal äußern geht nicht', :'B',
 
 \echo
 select '== Korrektur innerhalb von 2 Stunden ==';
-select hmsg('Ein Mitspieler kann nicht korrigieren', :'B',
-  $$select reopen_match((select id from t4 where name='G3'))$$, 'Nur der Host');
+select hmsg('Wer nicht mitspielt, kann nicht korrigieren', :'C',
+  $$select reopen_match((select id from t4 where name='G3'))$$, 'wer mitgespielt hat');
 select htst('Host nimmt das Spiel wieder auf', :'H',
   $$select reopen_match((select id from t4 where name='G3'))$$, 'ok');
 select htxt('Spiel läuft wieder', 'super',

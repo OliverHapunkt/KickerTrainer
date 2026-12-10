@@ -131,7 +131,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
 
   console.log('== Host beantragt, zieht zurück, beantragt erneut ==');
   await pg.click('#mEnd'); await pg.waitForTimeout(300);
-  ok((await txt('.dlg')).includes('Basti oder Dani')&&(await txt('.dlg')).includes('Jetzt abbrechen'),'Host braucht jetzt auch die Gegenseite');
+  ok((await txt('.dlg')).includes('Basti oder Dani')&&!(await txt('.dlg')).includes('Jetzt abbrechen'),'Wer zählt, braucht die Gegenseite (kein „Jetzt abbrechen“ mehr)');
   await dlgBtn('Beantragen'); await pg.waitForTimeout(800);
   ok((await lastState())==='running/cancel'&&(await txt('#mSync')).includes('wartet auf Zustimmung'),'Beantragt, Kopfzeile wartet');
   await pg.click('#mEnd'); await pg.waitForTimeout(300);
@@ -170,10 +170,10 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#lobOk'); await pg.waitForTimeout(300); await dlgBtn('Bestätigen'); await pg.waitForTimeout(800);
   ok(await DB(id=>__fake.DB.matches.find(m=>m.id===id).state==='confirmed',gid),'Spiel bestätigt');
   ok(await DB(()=>__fake.DB.rating_history.length>0),'Elo-Verlauf vorhanden');
-  ok(!(await pg.$('#lobDel')),'Mitspieler (nicht Host) sieht keinen Löschen-Knopf');
+  ok(!!(await pg.$('#lobDel')),'Ohne Host: auch der Mitspieler kann das Löschen beantragen');
   await asUser(H);
   await pg.evaluate(id=>pOpenLobby(id), gid); await pg.waitForTimeout(800);
-  await pg.click('#lobDel'); await pg.waitForTimeout(300); await dlgBtn('Jetzt löschen'); await pg.waitForTimeout(800);
+  await pg.click('#lobDel'); await pg.waitForTimeout(300); await dlgBtn('Beantragen'); await pg.waitForTimeout(800);
   ok((await DB(id=>{const m=__fake.DB.matches.find(m=>m.id===id);return m.state+'/'+m.end_req},gid))==='confirmed/delete','Gewertetes Spiel: Host beantragt, Gegenseite muss zustimmen');
   await asUser(B);
   ok((await txt('#pTodo')).includes('Löschen beantragt'),'Basti sieht die Anfrage auf der Startseite');
@@ -189,7 +189,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.evaluate(id=>pOpenLobby(id), gid); await pg.waitForTimeout(800);
   ok(!(await vis('lobby')),'Gelöschtes Spiel öffnet nicht');
 
-  console.log('== Host entscheidet allein ==');
+  console.log('== Ohne Host: auch wer zählt, beantragt ==');
   await asUser(H);
   await DB(()=>{ const D=__fake.DB, o=D.players.find(x=>x.nickname==='Olli'), b=D.players.find(x=>x.nickname==='Basti');
     const mk=(id,state,rated)=>{ D.matches.push({id,host_id:o.id,mode:'single',detail:'simple',goals_per_set:3,sets_to_win:1,state,category:'ranked',rev:1,
@@ -199,18 +199,15 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
     mk('zz000001-0000-4000-8000-000000000001','running'); mk('zz000001-0000-4000-8000-000000000002','finished'); mk('zz000001-0000-4000-8000-000000000003','confirmed',true) });
   await pg.evaluate(()=>pOpen('zz000001-0000-4000-8000-000000000001')); await pg.waitForTimeout(700);
   await pg.click('#mEnd'); await pg.waitForTimeout(300);
-  ok((await txt('.dlg')).includes('Jetzt abbrechen')&&(await txt('.dlg')).includes('Beantragen'),'Host sieht „Jetzt abbrechen“ und „Beantragen“');
-  await dlgBtn('Jetzt abbrechen'); await pg.waitForTimeout(700);
-  ok(await DB(()=>__fake.DB.matches.find(m=>m.id==='zz000001-0000-4000-8000-000000000001').state)==='cancelled','Ohne Zustimmung abgebrochen');
-  ok(await vis('play'),'Zurück auf der Spielen-Seite');
+  ok((await txt('.dlg')).includes('Basti muss zustimmen')&&!(await txt('.dlg')).includes('Jetzt abbrechen'),'Wer zählt, entscheidet nicht allein: Basti muss zustimmen');
+  await dlgBtn('Beantragen'); await pg.waitForTimeout(700);
+  ok(await DB(()=>{const m=__fake.DB.matches.find(m=>m.id==='zz000001-0000-4000-8000-000000000001');return m.state+'/'+m.end_req})==='running/cancel','Abbruch beantragt, läuft weiter');
+  await pg.evaluate(()=>{ if(typeof pClose==='function' && P) pClose() }); await pg.waitForTimeout(300);
   await pg.evaluate(()=>pOpenLobby('zz000001-0000-4000-8000-000000000002')); await pg.waitForTimeout(700);
   await pg.click('#lobDel'); await pg.waitForTimeout(300);
-  ok((await txt('.dlg')).includes('Jetzt löschen'),'Beendetes Spiel: „Jetzt löschen“');
-  await dlgBtn('Jetzt löschen'); await pg.waitForTimeout(700);
-  ok(await DB(()=>!__fake.DB.matches.some(m=>m.id==='zz000001-0000-4000-8000-000000000002')),'Ohne Zustimmung gelöscht');
-  await pg.evaluate(()=>pOpenLobby('zz000001-0000-4000-8000-000000000003')); await pg.waitForTimeout(700);
-  await pg.click('#lobDel'); await pg.waitForTimeout(300); await dlgBtn('Jetzt löschen'); await pg.waitForTimeout(800);
-  ok(await DB(()=>{const m=__fake.DB.matches.find(m=>m.id==='zz000001-0000-4000-8000-000000000003');return !!m&&m.end_req==='delete'}),'Gewertetes Spiel: bleibt, Löschen wird beantragt');
+  ok(!(await txt('.dlg')).includes('Jetzt löschen'),'Beendetes Spiel: kein „Jetzt löschen“ mehr');
+  await dlgBtn('Beantragen'); await pg.waitForTimeout(700);
+  ok(await DB(()=>{const m=__fake.DB.matches.find(m=>m.id==='zz000001-0000-4000-8000-000000000002');return !!m&&m.end_req==='delete'}),'Löschen beantragt, Spiel bleibt');
   ok((await toasts()).includes('Gegenseite'),'Hinweis: Gegenseite muss zustimmen');
 
   ok(errs.length===0,'Keine Fehler in der Konsole'+(errs.length?': '+errs.join(' / '):''));

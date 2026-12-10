@@ -116,7 +116,7 @@ insert into match_sets (match_id, set_no, started_at) values ('11111111-0000-400
 select gmsg('Laufendes Spiel: kein Folgespiel', :'H', $$select next_match('11111111-0000-4000-8000-000000000001')$$, 'noch nicht beendet');
 
 update matches set state='finished', finished_at=now() where id='11111111-0000-4000-8000-000000000001';
-select gtst('Mitspieler darf nicht', :'B', $$select next_match('11111111-0000-4000-8000-000000000001')$$, 'err');
+select gtst('Ohne Host: auch der Mitspieler legt das Folgespiel an', :'B', $$select next_match('11111111-0000-4000-8000-000000000001')$$, 'ok');
 select gtst('Ohne Anmeldung gesperrt', null, $$select next_match('11111111-0000-4000-8000-000000000001')$$, 'err');
 select gtst('Host legt Folgespiel an', :'H', $$select next_match('11111111-0000-4000-8000-000000000001')$$, 'ok');
 select gnum('Genau ein Folgespiel', 'super', $$select count(*) from matches where prev_match_id='11111111-0000-4000-8000-000000000001'$$, 1);

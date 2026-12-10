@@ -118,33 +118,33 @@ insert into match_players (match_id, player_id, team, is_host)
   select m.id, (select id from t3 where name='Host'), 1, true from matches m
   union all select m.id, (select id from t3 where name='Basti'), 2, false from matches m;
 
-select gtst('Gegner darf nicht allein abbrechen', :'B', $$select host_end('11111111-0000-4000-8000-000000000001','cancel')$$, 'err');
+-- v3.66: kein Host mehr – host_end ist request_end, die Gegenseite stimmt zu
 select gtst('Fremde Person darf nicht', :'C', $$select host_end('11111111-0000-4000-8000-000000000001','cancel')$$, 'err');
 select gtst('Ohne Anmeldung gesperrt', null, $$select host_end('11111111-0000-4000-8000-000000000001','cancel')$$, 'err');
 select gmsg('Löschen eines laufenden Spiels geht nicht', :'H', $$select host_end('11111111-0000-4000-8000-000000000001','delete')$$, 'erst, wenn');
 select gmsg('Unbekannte Art', :'H', $$select host_end('11111111-0000-4000-8000-000000000001','xyz')$$, 'Unbekannte');
-select gtxt('Host bricht laufendes Spiel allein ab', :'H', $$select host_end('11111111-0000-4000-8000-000000000001','cancel')$$, 'done');
+select gtxt('Wer zählt, bricht nicht mehr allein ab', :'H', $$select host_end('11111111-0000-4000-8000-000000000001','cancel')$$, 'requested');
+select gtxt('Gegenseite stimmt zu', :'B', $$select answer_end('11111111-0000-4000-8000-000000000001',true)$$, 'done');
 select gtxt('…Spiel ist abgebrochen', 'super', $$select state from matches where id='11111111-0000-4000-8000-000000000001'$$, 'cancelled');
 select gmsg('Abgebrochenes nicht nochmal', :'H', $$select host_end('11111111-0000-4000-8000-000000000001','cancel')$$, 'nur, solange');
 
--- offene Anfrage der Gegenseite wird mit erledigt
+-- offene Anfrage der Gegenseite: Zustimmen erledigt sie
 update matches set end_req='cancel', end_req_by=(select id from t3 where name='Basti'), end_req_at=now() where id=:'M2';
-select gtxt('Host bricht trotz offener Anfrage ab', :'H', $$select host_end('11111111-0000-4000-8000-000000000002','cancel')$$, 'done');
+select gtxt('Offene Anfrage der Gegenseite: Zustimmen bricht ab', :'H', $$select host_end('11111111-0000-4000-8000-000000000002','cancel')$$, 'done');
 select gnum('…Anfrage ist weg', 'super', $$select count(*) from matches where id='11111111-0000-4000-8000-000000000002' and end_req is not null$$, 0);
 
--- beendet, nicht in der Wertung: Host löscht allein
+-- beendet: auch der Gegner beantragt, der andere stimmt zu
 update matches set state='finished', finished_at=now() where id=:'M3';
-select gtst('Basti darf nicht löschen', :'B', $$select host_end('11111111-0000-4000-8000-000000000003','delete')$$, 'err');
 select gmsg('Beendetes Spiel: Abbrechen geht nicht', :'H', $$select host_end('11111111-0000-4000-8000-000000000003','cancel')$$, 'nur, solange');
-select gtxt('Host löscht beendetes Spiel allein', :'H', $$select host_end('11111111-0000-4000-8000-000000000003','delete')$$, 'done');
+select gtxt('Basti beantragt Löschen', :'B', $$select request_end('11111111-0000-4000-8000-000000000003','delete')$$, 'requested');
+select gtxt('…und der andere stimmt zu', :'H', $$select host_end('11111111-0000-4000-8000-000000000003','delete')$$, 'done');
 select gnum('…Spiel ist weg', 'super', $$select count(*) from matches where id='11111111-0000-4000-8000-000000000003'$$, 0);
 
--- bestätigt und gewertet: braucht die Gegenseite
+-- gewertet: wie bisher über die Gegenseite
 update matches set state='confirmed', finished_at=now() where id=:'M4';
 update matches set rated=true where id=:'M4';
-select gmsg('Gewertetes Spiel: Host allein verweigert', :'H', $$select host_end('11111111-0000-4000-8000-000000000004','delete')$$, 'Gegenseite zustimmen');
+select gtxt('Gewertetes Spiel: Antrag', :'H', $$select host_end('11111111-0000-4000-8000-000000000004','delete')$$, 'requested');
 select gnum('…Spiel bleibt', 'super', $$select count(*) from matches where id='11111111-0000-4000-8000-000000000004'$$, 1);
-select gtxt('Beantragen geht weiter', :'H', $$select request_end('11111111-0000-4000-8000-000000000004','delete')$$, 'requested');
 select gtxt('Gegenseite stimmt zu', :'B', $$select answer_end('11111111-0000-4000-8000-000000000004',true)$$, 'done');
 select gnum('…jetzt gelöscht', 'super', $$select count(*) from matches where id='11111111-0000-4000-8000-000000000004'$$, 0);
 

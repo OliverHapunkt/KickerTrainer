@@ -62,7 +62,7 @@ async function qrScan(kind){
     const o = document.createElement('div');
     o.className = 'qrscan'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Code scannen');
     o.innerHTML = '<video playsinline muted autoplay></video><div class="qrframe"><svg class="qrok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>'
-      + '<p class="qrtip">' + (kind === 'group' ? 'QR-Code der Gruppe' : 'QR-Code vom Host-Handy oder vom Tisch') + ' in den Rahmen halten</p><button class="big" id="qrCancel">Abbrechen</button>';
+      + '<p class="qrtip">' + (kind === 'group' ? 'QR-Code der Gruppe' : 'QR-Code aus der Lobby oder vom Tisch') + ' in den Rahmen halten</p><button class="big" id="qrCancel">Abbrechen</button>';
     document.body.appendChild(o);
     const v = o.querySelector('video'), c = document.createElement('canvas'), cx = c.getContext('2d', {willReadFrequently:true});
     let done = false, last = 0;

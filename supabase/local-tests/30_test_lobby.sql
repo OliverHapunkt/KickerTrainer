@@ -145,8 +145,8 @@ select gtxt('C bekommt die Abwehr', 'super',
 select '== Starten ==';
 select gmsg('Mit drei Spielern lässt sich nicht starten', :'H',
   $$select start_match((select id from t3 where name='Spiel'))$$, 'Es fehlen noch Spieler');
-select gmsg('Ein Mitspieler kann nicht starten', :'B',
-  $$select start_match((select id from t3 where name='Spiel'))$$, 'Nur der Host');
+select gmsg('Wer nicht in der Lobby ist, kann nicht starten', :'D',
+  $$select start_match((select id from t3 where name='Spiel'))$$, 'Nur wer in der Lobby ist');
 
 -- Vierter Platz: der Host setzt seinen Gast ein (direkt, dafür gibt es Regeln)
 select gtst('Host setzt seinen Gast auf den freien Platz', :'H',
@@ -189,8 +189,10 @@ select gtst('B verlässt die Lobby', :'B',
   $$select leave_match((select id from t3 where name='Spiel2'))$$, 'ok');
 select gnum('Nur noch der Host drin', 'super',
   $$select count(*) from match_players where match_id=(select id from t3 where name='Spiel2')$$, 1);
-select gmsg('Der Host kann nicht einfach austreten', :'H',
-  $$select leave_match((select id from t3 where name='Spiel2'))$$, 'nur abbrechen');
+select gtst('Ohne Host: auch wer zählt, setzt sich auf die Bank', :'H',
+  $$select leave_match((select id from t3 where name='Spiel2'))$$, 'ok');
+select gtst('…und wieder hin', :'H',
+  $$select lobby_take_seat((select id from t3 where name='Spiel2'), 1::smallint)$$, 'ok');
 
 \echo
 select '== Volle Lobby ==';

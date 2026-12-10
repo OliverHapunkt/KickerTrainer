@@ -106,13 +106,13 @@ select gtst('E tritt bei', '00000000-0000-4000-8000-0000000000f5', $$select publ
 -- Vorschlag 1. Spiel: H, A, B, C (zuerst da), nach Elo: H1000+B1100 = A1200+C900
 select gtst('Vorschlag (Host)', '00000000-0000-4000-8000-0000000000f0', $$select public.lobby_suggest(cur())$$, 'ok');
 select gtxt('Spiel 1: ausgeglichen BH gegen AC', 'super', $$select lineup(cur())$$, 'BobHal|AliCyd');
-select gtst('Vorschlag nicht für Mitspieler', '00000000-0000-4000-8000-0000000000f1', $$select public.lobby_suggest(cur())$$, 'err');
+select gtst('Vorschlag nicht ohne Anmeldung', null, $$select public.lobby_suggest(cur())$$, 'err');
 select finish(cur(), 1);
 -- Spiel 2 (Bank zuerst): D und E von der Bank, dazu H und A (wenigste Spiele, zuerst da); D800+A1200 = E1000+H1000
 select gtst('Nächstes Spiel', '00000000-0000-4000-8000-0000000000f0', $$select public.next_match(last_fin())$$, 'ok');
 select gtxt('Spiel 2: Bank zuerst + Ausgleich AD gegen EH', 'super', $$select lineup(cur())$$, 'AliDon|EveHal');
 -- Host setzt aus
-select gtst('Einstellungen nur Host', '00000000-0000-4000-8000-0000000000f1', $$select public.lobby_set_mode(lob(), 'king', null, null)$$, 'err');
+select gtst('Einstellungen nicht ohne Anmeldung', null, $$select public.lobby_set_mode(lob(), 'king', null, null)$$, 'err');
 select gtst('Host setzt aus', '00000000-0000-4000-8000-0000000000f0', $$select public.lobby_set_mode(lob(), null, null, false)$$, 'ok');
 select gtxt('Host sofort aus der Aufstellung', 'super', $$select lineup(cur())$$, 'AliDon|Eve');
 select gtst('Neu vorschlagen', '00000000-0000-4000-8000-0000000000f0', $$select public.lobby_suggest(cur())$$, 'ok');
@@ -185,6 +185,6 @@ select gtst('Host setzt eigene Gruppe', '00000000-0000-4000-8000-0000000000f0', 
 select gtxt('… Lobby und offenes Spiel tragen sie', 'super', $$select ((select group_id from lobbies where id = lob()) = (select v::uuid from tv where k='g') and (select group_id from matches where id = cur()) = (select v::uuid from tv where k='g'))::text$$, 'true');
 select gtxt('lobby_view nennt sie', '00000000-0000-4000-8000-0000000000f1', $$select public.lobby_view(lob())->>'group_name'$$, 'Stammtisch');
 select gtst('Fremde Gruppe nicht', '00000000-0000-4000-8000-0000000000f0', $$select public.lobby_set_group(lob(), (select v::uuid from tv where k='g2'))$$, 'err');
-select gtst('Nur Host', '00000000-0000-4000-8000-0000000000f1', $$select public.lobby_set_group(lob(), null)$$, 'err');
+select gtst('Nicht ohne Anmeldung', null, $$select public.lobby_set_group(lob(), null)$$, 'err');
 select gtst('Keine Gruppe', '00000000-0000-4000-8000-0000000000f0', $$select public.lobby_set_group(lob(), null)$$, 'ok');
 select gtxt('… entfernt', 'super', $$select coalesce((select group_id::text from lobbies where id = lob()), 'null')$$, 'null');

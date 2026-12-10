@@ -76,8 +76,8 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(await vis('lobby'),'Basti in der Lobby');
   ok((await txt('#lobBody')).includes('Wie zählst du?'),'Karte „Wie zählst du?“');
   const chipsB=await pg.$$eval('#lobDev .chip',b=>b.map(x=>x.textContent));
-  ok(chipsB.join('|')==='Host zählt|Eigenes Handy|Team-Handy','Drei Möglichkeiten im Doppel: '+chipsB.join(', '));
-  ok((await pg.$eval('#lobDev .chip.on',b=>b.textContent))==='Host zählt','Vorgabe: Host zählt');
+  ok(chipsB.join('|')==='Zähl-Handy|Eigenes Handy|Team-Handy','Drei Möglichkeiten im Doppel: '+chipsB.join(', '));
+  ok((await pg.$eval('#lobDev .chip.on',b=>b.textContent))==='Zähl-Handy','Vorgabe: Zähl-Handy');
   await pg.click('#lobDev [data-dev="own"]'); await pg.waitForTimeout(500);
   ok((await pg.$eval('#lobDev .chip.on',b=>b.textContent))==='Eigenes Handy','Eigenes Handy gewählt');
   ok((await txt('#lobBody')).includes('nur deine eigenen Tore'),'Hinweis erklärt „nur eigene Tore“');
@@ -94,7 +94,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
     return t('Olli')===1&&t('Chris')===1&&t('Basti')===2&&t('Dani')===2}),'Teams: Olli+Chris gegen Basti+Dani');
   await pg.click('#lobDev [data-dev="team"]'); await pg.waitForTimeout(500);
   ok((await toasts()).includes('Basti zählt schon selbst'),'Team-Handy abgewiesen: Basti zählt schon selbst');
-  ok((await pg.$eval('#lobDev .chip.on',b=>b.textContent))==='Host zählt','Dani bleibt bei „Host zählt“');
+  ok((await pg.$eval('#lobDev .chip.on',b=>b.textContent))==='Zähl-Handy','Dani bleibt beim Zähl-Handy');
   await pg.click('#lobDev [data-dev="own"]'); await pg.waitForTimeout(500);
   ok((await pg.$eval('#lobDev .chip.on',b=>b.textContent))==='Eigenes Handy','Dani: eigenes Handy');
 

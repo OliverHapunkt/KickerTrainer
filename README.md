@@ -781,3 +781,13 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - Gruppenseite: Karte „Orte“, abgeleitet aus den Orten der Gruppentische.
 - DB: `tables_mine()`, `tables_search(q, lat, lon, limit)` (Migration `20261210190000_entdecken.sql`, Test `99_test_entdecken.sql`).
 - Noch offen: Kartenansicht (MapLibre), Gruppensuche mit Opt-in.
+
+## v3.66.0 (10.12.2026) – Lobby ohne Host
+- Kein Host mehr: Jeder mit Konto in der Lobby stellt Regeln, Ablauf, Gruppe und Tisch ein, setzt Plätze und Gäste, nimmt andere heraus (ohne Sperre), erneuert den Code, startet und schließt.
+- Regeländerungen: Hinweis „Basti hat geändert: …“ oben in der Lobby für alle anderen (kein Popup), mit OK ausblendbar.
+- „Wer zählt“ statt Host: Ein Handy zählt beide Teams (wichtig für Gäste). „Ich zähle“ übernimmt sofort, auch mitten im Spiel – kein Antrag, keine 60-s-Frist, kein Übergeben.
+- Korrigieren: jeder Mitspieler (bis 2 h nach Spielende); er zählt dann dieses Spiel, die Gegenseite bestätigt die neue Fassung.
+- Abbrechen/Löschen: immer über die Zustimmung der Gegenseite (`host_end` = `request_end`); ohne Gegenseite mit Konto sofort.
+- Weg: Host übergeben, Host-Antrag, Plätze sperren, „Host spielt mit“.
+- Freien Platz antippen: wer noch nicht sitzt, setzt sich sofort; wer sitzt, bekommt die Auswahl (andere, Gast, selbst wechseln).
+- DB: `lobby_can`, `lobby_note`, `can_edit_lineup`, Spalten `lobbies.note_*`, RLS `match_players` für alle in der Lobby (Migration `20261210200000_ohne_host.sql`, Test `99_test_ohne_host.sql`).

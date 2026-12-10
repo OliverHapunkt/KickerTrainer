@@ -117,40 +117,25 @@ select gtst('Basti', :'B', $$select join_lobby((select code from t3c where name=
 select gtst('Cleo (Bank)', :'C', $$select join_lobby((select code from t3c where name='code'))$$, 'ok');
 insert into players (owner_id, nickname, kind) select id, 'Gast1', 'guest' from players where nickname='Host';
 
--- Antrag, Host lehnt ab
-select gtxt('Basti beantragt', :'B', $$select lobby_claim((select v from tl where k='L'))$$, 'requested');
-select gtxt('Antrag sichtbar', :'C', $$select lobby_view((select v from tl where k='L'))->'claim'->>'nickname'$$, 'Basti');
-select gmsg('Cleo kann nicht zusätzlich', :'C', $$select lobby_claim((select v from tl where k='L'))$$, 'schon beantragt');
-select gtst('Cleo kann nicht antworten', :'C', $$select lobby_claim_answer((select v from tl where k='L'), true)$$, 'err');
-select gtxt('Host lehnt ab', :'H', $$select lobby_claim_answer((select v from tl where k='L'), false)$$, 'rejected');
-select gtxt('Host bleibt', 'super', $$select (select nickname from players where id=host_id) from lobbies$$, 'Host');
-select gtxt('Antrag weg', :'B', $$select coalesce(lobby_view((select v from tl where k='L'))->>'claim','null')$$, 'null');
+-- v3.66: kein Antrag mehr – „Ich zähle“ übernimmt sofort
+select gtxt('Basti: Ich zähle', :'B', $$select lobby_claim((select v from tl where k='L'))$$, 'host');
+select gtxt('Basti zählt', 'super', $$select (select nickname from players where id=host_id) from lobbies$$, 'Basti');
+select gtxt('…auch das offene Spiel', 'super', $$select (select nickname from players where id=host_id) from matches where id=(select v from tl where k='M1')$$, 'Basti');
+select gtxt('Kein Antrag sichtbar', :'C', $$select coalesce(lobby_view((select v from tl where k='L'))->>'claim','null')$$, 'null');
+select gtxt('Alte App antwortet: nichts mehr offen', :'H', $$select lobby_claim_answer((select v from tl where k='L'), false)$$, 'none');
 
--- Antrag, Host übergibt
-select gtxt('Cleo beantragt', :'C', $$select lobby_claim((select v from tl where k='L'))$$, 'requested');
-select gtxt('Cleo zieht zurück', :'C', $$select lobby_claim_answer((select v from tl where k='L'), false)$$, 'withdrawn');
-select gtxt('Basti beantragt wieder', :'B', $$select lobby_claim((select v from tl where k='L'))$$, 'requested');
-select gtxt('Host übergibt', :'H', $$select lobby_claim_answer((select v from tl where k='L'), true)$$, 'done');
-select gtxt('Basti ist Host', 'super', $$select (select nickname from players where id=host_id) from lobbies$$, 'Basti');
-select gtxt('…auch des offenen Spiels', 'super', $$select (select nickname from players where id=host_id) from matches where id=(select v from tl where k='M1')$$, 'Basti');
-
--- Frist: niemand antwortet, nach 60 s wechselt es – auch während eines Spiels
+-- auch während eines Spiels
 select gtst('Start', :'B', $$select start_match((select v from tl where k='M1'))$$, 'ok');
-select gtxt('Host (alt) beantragt zurück', :'H', $$select lobby_claim((select v from tl where k='L'))$$, 'requested');
-select gtxt('Vor Ablauf: Basti bleibt', :'C', $$select (select nickname from players where id=(lobby_view((select v from tl where k='L'))->>'host')::uuid)$$, 'Basti');
-select gnum('Restzeit um 60 s', :'C', $$select (lobby_view((select v from tl where k='L'))->'claim'->>'left')::int / 10$$, 6);
-update lobbies set claim_at = now() - interval '61 seconds';
-select gtxt('Nach Ablauf: Host wieder Host', :'C', $$select (select nickname from players where id=(lobby_view((select v from tl where k='L'))->>'host')::uuid)$$, 'Host');
+select gtxt('Host (alt) übernimmt wieder', :'H', $$select lobby_claim((select v from tl where k='L'))$$, 'host');
 select gtxt('…auch im laufenden Spiel', 'super', $$select (select nickname from players where id=host_id) from matches where id=(select v from tl where k='M1')$$, 'Host');
-select gtst('Neuer Host zählt weiter', :'H', $$select record_goal((select v from tl where k='M1'),1::smallint)$$, 'ok');
-select gmsg('Alter Host zählt nicht mehr fürs Gegnerteam', :'B', $$select record_goal((select v from tl where k='M1'),1::smallint)$$, 'Host');
+select gtst('Wer zählt, zählt weiter', :'H', $$select record_goal((select v from tl where k='M1'),1::smallint)$$, 'ok');
+select gmsg('Wer abgegeben hat, zählt nicht mehr fürs Gegnerteam', :'B', $$select record_goal((select v from tl where k='M1'),1::smallint)$$, 'Host');
 select gtst('Tor', :'H', $$select record_goal((select v from tl where k='M1'),1::smallint)$$, 'ok');
 select gtst('Tor (Ende)', :'H', $$select record_goal((select v from tl where k='M1'),1::smallint)$$, 'ok');
 
--- Gast kann nicht Host werden; Gehen eines Antragstellers löscht den Antrag
-select gtxt('Cleo beantragt', :'C', $$select lobby_claim((select v from tl where k='L'))$$, 'requested');
+-- Cleo geht
 select gtst('Cleo geht', :'C', $$select lobby_remove((select v from tl where k='L'))$$, 'ok');
-select gtxt('Antrag verfällt mit dem Gehen', 'super', $$select coalesce(claim_by::text,'null') from lobbies$$, 'null');
+select gmsg('Wer gegangen ist, übernimmt nicht', :'C', $$select lobby_claim((select v from tl where k='L'))$$, 'Zählen kann nur');
 
 -- Host geht bewusst: Rolle an den, der am längsten da ist
 select gtst('Host geht', :'H', $$select lobby_remove((select v from tl where k='L'))$$, 'ok');

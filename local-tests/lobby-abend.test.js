@@ -87,15 +87,15 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok((await lob()).includes('Ich bin weg'),'Cleo kann gehen');
   await asUser(E); await setNick('Troll'); await join(c1);
 
-  console.log('== Host: sperren, neuer Code ==');
+  console.log('== Rausnehmen (ohne Sperre), neuer Code ==');
   await asUser(H); await pg.click('#pResume'); await pg.waitForTimeout(900);
   ok((await lob()).includes('Cleo')&&(await lob()).includes('Troll'),'Host sieht die Bank');
-  await pg.click('#lobBody .lpchip[data-pid="'+await pid('Troll')+'"]'); await pg.waitForTimeout(300); await dlgBtn('Sperren'); await pg.waitForTimeout(300); await dlgBtn('Sperren'); await pg.waitForTimeout(700);
+  await pg.click('#lobBody .lpchip[data-pid="'+await pid('Troll')+'"]'); await pg.waitForTimeout(300); await dlgBtn('Aus der Lobby nehmen'); await pg.waitForTimeout(300); await dlgBtn('Rausnehmen'); await pg.waitForTimeout(700);
   ok(!(await lob()).includes('Troll'),'Troll ist weg');
   await pg.click('#lobCode'); await pg.waitForTimeout(300); await dlgBtn('Neuen Code erzeugen'); await pg.waitForTimeout(300); await dlgBtn('Neuer Code'); await pg.waitForTimeout(700);
   const c2=await code(); ok(c2!==c1,'Neuer Code '+c2);
-  await asUser(E); await join(c2);
-  ok(!(await vis('lobby')),'Gesperrter Troll kommt auch mit neuem Code nicht rein');
+  await asUser(E); await join(c1);
+  ok(!(await vis('lobby')),'Troll kommt mit dem alten Code nicht mehr rein');
   await asUser(D); await setNick('Dani'); await join(c1);
   ok(!(await vis('lobby')),'Alter Code gilt nicht mehr');
   await join(c2); ok(await vis('lobby'),'Dani mit neuem Code drin');
@@ -127,13 +127,11 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(await vis('play'),'Basti ist gegangen');
   ok(!(await pg.$('#pResume')),'Basti hat keine offene Lobby mehr');
 
-  console.log('== Host übergeben, schließen ==');
-  await asUser(H); await pg.click('#pResume'); await pg.waitForTimeout(900);
-  await pg.click('#lobHostTo'); await pg.waitForTimeout(300);
-  await pg.click('.dlg [data-pid="'+await pid('Dani')+'"]'); await pg.waitForTimeout(800);
-  ok(!(await pg.$('#lobStart'))&&!(await pg.$('#lobClose')),'Olli ist nicht mehr Host');
+  console.log('== Ohne Host: Dani zählt und schließt ==');
   await asUser(D); await pg.click('#pResume'); await pg.waitForTimeout(900);
-  ok(!!(await pg.$('#lobClose'))&&!!(await pg.$('#lobCode')),'Dani ist Host');
+  ok(!!(await pg.$('#lobStart'))&&!!(await pg.$('#lobClose'))&&!!(await pg.$('#lobCode')),'Dani kann starten, schließen, Code zeigen');
+  await pg.evaluate(()=>document.querySelector('#lobClaim').click()); await pg.waitForTimeout(800);
+  ok(await DB(()=>{const l=__fake.DB.lobbies[0];return __fake.DB.players.find(p=>p.id===l.host_id).nickname})==='Dani','„Ich zähle“: Dani zählt');
   await pg.click('#lobClose'); await pg.waitForTimeout(300);
   ok((await txt('.dlg')).includes('Abend-Statistik bleiben'),'Warnung vor dem Schließen');
   await dlgBtn('Lobby schließen'); await pg.waitForTimeout(800);

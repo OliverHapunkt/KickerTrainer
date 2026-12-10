@@ -98,7 +98,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(st.length>=2&&/bestätigt$/.test(st[0]),'Team des Hosts gilt als bestätigt');
   ok(st.length>=2&&/offen$/.test(st[1]),'Eigenes Team ist noch offen');
   ok(await pg.isVisible('#lobOk')&&await pg.isVisible('#lobNo'),'Beide Knöpfe da');
-  ok(!(await pg.$('#lobFix')),'Mitspieler kann nicht korrigieren');
+  ok(!!(await pg.$('#lobFix')),'Ohne Host: auch der Mitspieler kann korrigieren (v3.66)');
 
   await pg.click('#lobNo'); await pg.waitForTimeout(300);
   await pg.fill('.dlg .dinput','War 1:3 für mich'); await dlgOk();

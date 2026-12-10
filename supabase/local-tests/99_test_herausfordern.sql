@@ -165,9 +165,8 @@ select gtxt('A allein in der Schlange', 'super', $$select qtxt()$$, 'Ali+_,Don+E
 select gtxt('Keine Herausforderung gesetzt', 'super', $$select coalesce(q_entry::text,'null') from lobbies where id = lob()$$, 'null');
 select gnum('Übersprungene (D, E) nicht eingeplant', 'super',
   $$select count(*) from match_players where match_id = cur() and player_id in ('a0000000-0000-4000-8000-0000000000f4','a0000000-0000-4000-8000-0000000000f5')$$, 0);
-select gtst('Ohne Herausforderung startet nur der Host', '00000000-0000-4000-8000-0000000000f6', $$select public.start_match(cur())$$, 'err');
-select gtst('Nicht-Host nimmt niemanden raus', '00000000-0000-4000-8000-0000000000f2', $$select public.queue_leave(lob(), 'a0000000-0000-4000-8000-0000000000f4')$$, 'err');
-select gtst('Host nimmt A raus', '00000000-0000-4000-8000-0000000000f0', $$select public.queue_leave(lob(), 'a0000000-0000-4000-8000-0000000000f1')$$, 'ok');
+select gtst('Ohne Anmeldung startet niemand', null, $$select public.start_match(cur())$$, 'err');
+select gtst('Ohne Host: auch B nimmt A aus der Schlange', '00000000-0000-4000-8000-0000000000f2', $$select public.queue_leave(lob(), 'a0000000-0000-4000-8000-0000000000f1')$$, 'ok');
 select gtst('E geht selbst', '00000000-0000-4000-8000-0000000000f5', $$select public.queue_leave(lob())$$, 'ok');
 select gtxt('Bleibt: D allein', 'super', $$select qtxt()$$, 'Don+_');
 select gtst('D geht auch', '00000000-0000-4000-8000-0000000000f4', $$select public.queue_leave(lob())$$, 'ok');

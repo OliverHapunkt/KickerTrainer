@@ -146,12 +146,14 @@ select gmsg('Fremde Person nicht einsetzbar', :'H', $$select lobby_seat((select 
 
 -- Troll: beitreten, sperren, kommt nicht wieder rein
 select gtst('Troll tritt bei', :'E', $$select join_lobby((select code from t3c where name='code'))$$, 'ok');
-select gtst('Nur Host sperrt', :'B', $$select lobby_remove((select v from tl where k='L'),(select id from t3 where name='Troll'),true)$$, 'err');
-select gtst('Host sperrt Troll', :'H', $$select lobby_remove((select v from tl where k='L'),(select id from t3 where name='Troll'),true)$$, 'ok');
-select gtst('Troll kommt nicht wieder rein', :'E', $$select join_lobby((select code from t3c where name='code'))$$, 'err');
-select gtst('Troll sieht die Lobby nicht mehr', :'E', $$select lobby_view((select v from tl where k='L'))$$, 'err');
-select gtst('Neuer Code', :'H', $$select lobby_new_code((select v from tl where k='L'))$$, 'ok');
-select gtst('Nur Host erneuert Code', :'B', $$select lobby_new_code((select v from tl where k='L'))$$, 'err');
+-- v3.66: kein Host, keine Sperre – jeder in der Lobby nimmt heraus und erneuert den Code
+select gtst('Basti nimmt Troll heraus', :'B', $$select lobby_remove((select v from tl where k='L'),(select id from t3 where name='Troll'),true)$$, 'ok');
+select gnum('…ohne Sperre', 'super', $$select count(*) from lobby_members where banned$$, 0);
+select gtst('Troll kommt mit dem Code wieder rein', :'E', $$select join_lobby((select code from t3c where name='code'))$$, 'ok');
+select gtst('Fremder (nicht in der Lobby) nimmt niemanden heraus', :'D', $$select lobby_remove((select v from tl where k='L'),(select id from t3 where name='Troll'))$$, 'err');
+select gtst('Host nimmt Troll wieder heraus', :'H', $$select lobby_remove((select v from tl where k='L'),(select id from t3 where name='Troll'))$$, 'ok');
+select gtst('Troll (draußen) erneuert keinen Code', :'E', $$select lobby_new_code((select v from tl where k='L'))$$, 'err');
+select gtst('Basti erneuert den Code', :'B', $$select lobby_new_code((select v from tl where k='L'))$$, 'ok');
 select gtst('Alter Code gilt nicht mehr', :'D', $$select join_lobby((select code from t3c where name='code'))$$, 'err');
 select gnum('Alter Code auch nicht am Spiel', 'super', $$select count(*) from matches where join_code=(select code from t3c where name='code')$$, 0);
 delete from t3c; insert into t3c select 'code', code from lobbies;
@@ -177,7 +179,7 @@ select gtst('Cleo kommt mit Code zurück', :'C', $$select join_lobby((select cod
 select gnum('…und sitzt im freien Platz', 'super', $$select count(*) from match_players where match_id=(select v from tl where k='M2') and player_id=(select id from t3 where name='Cleo')$$, 1);
 
 -- Host übergeben
-select gtst('Fremder kann nicht Host werden', :'H', $$select lobby_set_host((select v from tl where k='L'),(select id from t3 where name='Troll'))$$, 'err');
+select gtst('Wer nicht in der Lobby ist, zählt nicht', :'H', $$select lobby_set_host((select v from tl where k='L'),(select id from t3 where name='Troll'))$$, 'err');
 select gtst('Host übergibt an Basti', :'H', $$select lobby_set_host((select v from tl where k='L'),(select id from t3 where name='Basti'))$$, 'ok');
 select gtxt('Basti ist Host der Lobby', 'super', $$select host_id::text from lobbies$$, (select id::text from t3 where name='Basti'));
 select gtxt('…und des offenen Spiels', 'super', $$select host_id::text from matches where id=(select v from tl where k='M2')$$, (select id::text from t3 where name='Basti'));

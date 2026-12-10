@@ -1,4 +1,4 @@
-/* Browsertest: Host-Antrag und Lobby-Regeln (v3.34).
+/* Browsertest: „Ich zähle“ statt Host-Antrag (v3.66, vorher v3.34) und Lobby-Regeln.
    Vier Konten nacheinander in derselben Umgebung (wie lobby-beitritt.test.js).
    Was ein anderes Handy gleichzeitig tut, wird im selben Tab als dessen Konto
    über den Ersatz-Client aufgerufen (asOther). */
@@ -76,43 +76,47 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await asUser(B); await setNick('Basti'); await join(code);
   await asUser(C); await setNick('Cleo'); await join(code);
 
-  console.log('== Antrag, Host lehnt in der Lobby ab ==');
-  await pg.click('#lobClaim'); await pg.waitForTimeout(300); await dlgBtn('Beantragen'); await pg.waitForTimeout(700);
-  ok((await lob()).includes('Dein Antrag läuft')&&(await lob()).includes('Zurückziehen'),'Cleo sieht ihren Antrag');
+  console.log('== „Ich zähle“: sofort, ohne Antrag (v3.66) ==');
+  ok(await pg.$('#lobClaim')!==null&&(await txt('#lobClaim')).includes('Jetzt zählt Olli'),'Cleo sieht „Ich zähle“ (jetzt zählt Olli)');
+  await pg.evaluate(()=>document.querySelector('#lobClaim').click()); await pg.waitForTimeout(800);
+  ok((await lobHost())==='Cleo'&&(await toasts()).includes('Du zählst jetzt'),'Cleo zählt sofort');
+  ok(!(await lob()).includes('Antrag'),'Kein Antrag, keine Frist');
   await asUser(H); await pg.click('#pResume'); await pg.waitForTimeout(900);
-  await pg.click('#lobSet'); await pg.waitForTimeout(300); await pg.click('.dlg [data-s="rules"]'); await pg.waitForTimeout(300);
-  ok(await pg.$$eval('.overlay.dlg',d=>d.length)===1,'Host hat den Regel-Dialog offen');
-  await pg.evaluate(()=>pLobbyPoll(0)); await pg.waitForTimeout(700);
-  ok(await pg.$$eval('.overlay.dlg',d=>d.length)===1&&(await pg.textContent('.dlg .dtitle')).includes('Regeln'),'Antrag reißt den offenen Dialog nicht weg');
-  await pg.click('.dlg .dbtns button:last-child'); await pg.waitForTimeout(300);
-  ok((await lob()).includes('Cleo möchte Host werden'),'Host sieht den Antrag in der Lobby');
-  await pg.click('#lobClaimNo'); await pg.waitForTimeout(700);
-  ok((await lobHost())==='Olli'&&!(await lob()).includes('möchte Host werden'),'Abgelehnt: Olli bleibt Host');
+  ok(!(await lob()).includes('Host'),'Lobby nennt keinen Host mehr');
+  ok(await pg.$('#lobStart')!==null,'Olli kann trotzdem starten und einstellen');
+  await pg.evaluate(()=>document.querySelector('#lobClaim').click()); await pg.waitForTimeout(800);
+  ok((await lobHost())==='Olli','Olli zählt wieder');
 
-  console.log('== Antrag mitten im Spiel, Host antwortet nicht ==');
+  console.log('== Hinweis bei Regeländerung ==');
+  const rmid=await DB(()=>__fake.DB.matches.slice(-1)[0].id);
+  await asOther(B,'update_match_rules',{p_match:rmid,p_mode:null,p_detail:null,p_gps:5,p_stw:null,p_win_by:null,p_scope:null,p_cap:null,p_draw_at:null,p_category:null,p_clear_cap:false,p_clear_draw:false});
+  await pg.evaluate(()=>pLobbyPoll(0)); await pg.waitForTimeout(900);
+  ok((await txt('.lpnote')).includes('Basti')&&(await txt('.lpnote')).includes('5 Tore je Satz'),'Olli sieht: Basti hat geändert – 5 Tore je Satz');
+  await pg.click('#lobNoteOk'); await pg.waitForTimeout(300);
+  ok(!(await pg.$('.lpnote')),'OK blendet den Hinweis aus');
+  await pg.evaluate(()=>pLobbyPoll(0)); await pg.waitForTimeout(700);
+  ok(!(await pg.$('.lpnote')),'… und er kommt nicht wieder');
+
+  console.log('== Mitten im Spiel übernimmt Basti ==');
   await pg.click('#lobStart'); await pg.waitForTimeout(900);
   ok(await vis('match'),'Spiel läuft, Olli zählt');
   await pg.click('#mArea .ptile >> nth=0'); await pg.waitForTimeout(600);
   await asOther(B,'lobby_claim',{p_lobby:await DB(()=>__fake.DB.lobbies[0].id)});
-  await pg.evaluate(()=>pHostPoll(0)); await pg.waitForTimeout(900);
-  ok((await txt('.dlg')).includes('Basti möchte Host werden'),'Olli bekommt beim Zählen einen Dialog');
-  await dlgBtn('Später'); await pg.waitForTimeout(300);
-  await DB(()=>{ __fake.DB.lobbies[0].claim_at = Date.now() - 61000 });
   await pg.evaluate(()=>pHostPoll(0)); await pg.waitForTimeout(1200);
-  ok((await lobHost())==='Basti','Nach 60 s: Basti ist Host');
-  ok(await vis('lobby')&&(await toasts()).includes('Basti ist jetzt Host'),'Olli landet in der Lobby mit Hinweis');
+  ok((await lobHost())==='Basti','Basti zählt sofort');
+  ok(await vis('lobby')&&(await toasts()).includes('Basti zählt jetzt'),'Olli landet in der Lobby mit Hinweis');
   await asUser(B); await pg.click('#pResume'); await pg.waitForTimeout(1200);
   ok(await vis('match'),'Basti zählt jetzt weiter');
   ok((await txt('#mScore')).replace(/\s/g,'').includes('1:0')||(await txt('#mScore')).replace(/\s/g,'').includes('0:1'),'Stand ist übernommen (1 Tor)');
-  for(let i=0;i<2;i++){ await pg.click('#mArea .ptile >> nth=0'); await pg.waitForTimeout(250) }
+  for(let i=0;i<4;i++){ await pg.click('#mArea .ptile >> nth=0'); await pg.waitForTimeout(250) }
   await pg.waitForTimeout(900);
 
   console.log('== Host geht, Letzter geht ==');
   await pg.click('#msumNext'); await pg.waitForTimeout(900);
   await pg.click('#lobGone'); await pg.waitForTimeout(300);
-  ok((await txt('.dlg')).includes('Host-Rolle geht'),'Hinweis: Rolle geht weiter');
+  ok((await txt('.dlg')).includes('Das Zählen geht'),'Hinweis: Zählen geht weiter');
   await dlgBtn('Ich bin weg'); await pg.waitForTimeout(800);
-  ok((await lobHost())==='Olli','Rolle geht an Olli (am längsten da)');
+  ok((await lobHost())==='Olli','Zählen geht an Olli (am längsten da)');
   await asOther(C,'lobby_remove',{p_lobby:await DB(()=>__fake.DB.lobbies[0].id)});
   await asOther(H,'lobby_remove',{p_lobby:await DB(()=>__fake.DB.lobbies[0].id)});
   ok(await DB(()=>__fake.DB.lobbies[0].state)==='closed','Letzter weg: Lobby zu');

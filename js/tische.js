@@ -533,14 +533,14 @@ async function tqMerge(t, gid){
 }
 
 /* ---------- Hausregeln (v3.53) ----------
-   Jede Lobby, die per Scan an diesem Tisch entsteht, startet mit diesen Regeln. Der Host kann sie in der Lobby noch ändern. */
+   Jede Lobby, die per Scan an diesem Tisch entsteht, startet mit diesen Regeln. In der Lobby kann sie jeder noch ändern. */
 function tqHouseText(h){
   return (h.mode === 'double' ? 'Doppel' : 'Einzel') + ' · ' + rlShort(h.gps, h.stw, h.rules || {}) + ' · ' + (h.cat === 'casual' ? 'locker' : 'Wertung');
 }
 async function tqHouse(t, gid){
   if(t.house){
     const w = await dlg('<h3 class="dtitle">Hausregeln</h3><p class="dmsg">' + esc(tqHouseText(t.house)) + '</p>'
-      + '<p class="dmsg">Jede neue Lobby an diesem Tisch startet damit. Der Host kann sie in der Lobby noch ändern.</p>',
+      + '<p class="dmsg">Jede neue Lobby an diesem Tisch startet damit. In der Lobby kann sie jeder noch ändern.</p>',
       [{t:'Ändern', v:'edit', cls:'primary'}, {t:'Entfernen', v:'del'}, {t:'Abbrechen', v:null, cancel:true}]);
     if(w === 'del') return tqHouseSave(t, gid, null, 'Hausregeln entfernt');
     if(w !== 'edit') return;

@@ -76,7 +76,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok((await seats()).every(t=>/\/Abwehr .*\/Sturm$/.test(t)),'Abwehr links, Sturm rechts: '+(await seats()).join(' | '));
   ok(!(await pg.isVisible('#lobClose')),'„Mehr“ ist zu: Lobby schließen versteckt');
   await pg.click('.lpmore summary'); await pg.waitForTimeout(200);
-  ok(await pg.isVisible('#lobClose')&&await pg.isVisible('#lobLock'),'„Mehr“ aufgeklappt: Schließen, Sperren');
+  ok(await pg.isVisible('#lobClose')&&!(await pg.$('#lobLock')),'„Mehr“ aufgeklappt: Schließen, kein Sperren mehr (v3.66)');
   // Basti tritt bei und setzt sich selbst
   await asUser(B); await setNick('Basti'); await join(c);
   const free1=await pg.$$('#lobBody .lpseat.free');
@@ -101,30 +101,23 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(!!(await pg.$('.dlg .dtitle')),'Profil-Karte öffnet sich als Fenster');
   ok(await vis('lobby'),'… die Lobby bleibt dahinter');
   await pg.keyboard.press('Escape').catch(()=>{}); await pg.click('.dlg .dbtns [data-i]:last-child').catch(()=>{}); await pg.waitForTimeout(300);
-  // Host sperrt
-  await asUser(H); await pg.click('#pResume'); await pg.waitForTimeout(900);
-  await pg.click('.lpmore summary'); await pg.waitForTimeout(150);
-  await pg.click('#lobLock'); await pg.waitForTimeout(700);
-  ok(/Host verteilt/.test(await lob()),'Gesperrt: Kopfzeile zeigt „Host verteilt“');
+  // Plätze sperren gibt es nicht mehr
   await asUser(D); await setNick('Dani'); await join(c);
   if(await pg.$('#lobBody .lpseat.me')) await DB(()=>{ const m=__fake.DB.matches.slice(-1)[0]; const me=__fake.DB.players.find(p=>p.nickname==='Dani').id; __fake.DB.match_players=__fake.DB.match_players.filter(x=>!(x.match_id===m.id&&x.player_id===me)); __fake.persist() });
   await pg.evaluate(()=>pLobbyPoll(0)); await pg.waitForTimeout(800);
-  ok(!!(await pg.$('#lobBody .lpseat.free.lock')),'Freier Platz zeigt Schloss');
-  await pg.click('#lobBody .lpseat.free'); await pg.waitForTimeout(500);
-  ok(/Host verteilt/.test(await toasts()),'Dani darf nicht selbst: „Der Host verteilt die Plätze“');
-  // Host setzt Dani über das Fenster ein
+  // Olli (sitzt schon) setzt Dani über das Fenster ein
   await asUser(H); await pg.click('#pResume'); await pg.waitForTimeout(900);
   await pg.click('#lobBody .lpseat.free'); await pg.waitForTimeout(400);
-  ok(/Dani/.test(await pg.textContent('.dlg')),'Host-Fenster am freien Platz listet die Bank');
+  ok(/Dani/.test(await pg.textContent('.dlg')),'Fenster am freien Platz listet die Bank');
   await pg.click('.dlg [data-pid]:has-text("Dani")'); await pg.waitForTimeout(900);
   ok(await DB(()=>{const m=__fake.DB.matches.slice(-1)[0];return __fake.DB.match_players.filter(x=>x.match_id===m.id).length})===4,'Vier am Tisch');
-  ok(/Los!/.test(await txt('#lobStart')),'Host: „Los!“');
+  ok(/Los!/.test(await txt('#lobStart')),'„Los!“');
   ok(!(await pg.$('#lobBody .codecard')),'Vier da: großer Code weg, Pille bleibt');
   await pg.click('#lobCode'); await pg.waitForTimeout(300);
   ok((await pg.textContent('.dlg')).includes(c)&&!!(await pg.$('.dlg .qrbig svg')),'Code-Pille: gleich QR-Code, darunter der Code zum Eintippen');
   ok(/scannen/.test(await pg.textContent('.dlg .dmsg')),'… und die Erklärung darunter');
   await pg.click('.dlg .dbtns button:has-text("Schließen")'); await pg.waitForTimeout(200);
-  // v3.60.2: Pillen antippbar, Ladebalken beim Host-Antrag
+  // v3.60.2: Pillen antippbar
   const cat0=await DB(()=>__fake.DB.matches.filter(x=>x.state==='lobby').pop().category||__fake.DB.matches.filter(x=>x.state==='lobby').pop().cat);
   await pg.click('#lpCat'); await pg.waitForTimeout(700);
   const cat1=await DB(()=>__fake.DB.matches.filter(x=>x.state==='lobby').pop().category||__fake.DB.matches.filter(x=>x.state==='lobby').pop().cat);
@@ -133,20 +126,15 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#lpRules'); await pg.waitForTimeout(400);
   ok(/Regeln ändern/.test(await pg.textContent('.dlg')),'Regel-Pille öffnet die Regeln');
   await pg.click('.dlg .dbtns button:has-text("Abbrechen")'); await pg.waitForTimeout(200);
-  await DB(()=>{ const D=__fake.DB, m=D.matches.filter(x=>x.state==='lobby').pop(), l=D.lobbies.find(x=>x.id===m.lobby_id);
-    l.claim_by=D.players.find(p=>p.nickname==='Basti').id; l.claim_at=Date.now()-20000; __fake.persist() });
-  await pg.evaluate(()=>pLobbyPoll(0)); await pg.waitForTimeout(800);
-  const bar=await pg.$eval('#lobBody .clbar i',e=>({s:e.style.getPropertyValue('--s'),d:e.style.animationDuration}));
-  ok(Math.abs(parseFloat(bar.s)-0.667)<0.05&&parseInt(bar.d)>=38&&parseInt(bar.d)<=41,'Host-Antrag: Ladebalken mit Restzeit ('+bar.s+', '+bar.d+')');
-  await DB(()=>{ const D=__fake.DB, m=D.matches.filter(x=>x.state==='lobby').pop(), l=D.lobbies.find(x=>x.id===m.lobby_id); l.claim_by=null; l.claim_at=null; __fake.persist() });
-  await pg.evaluate(()=>pLobbyPoll(0)); await pg.waitForTimeout(500);
   // Gast gekennzeichnet; Bank-Knopf sichtbar ohne Menü
-  ok(!!(await pg.$('#lobSitOut'))&&await pg.isVisible('#lobSitOut'),'Host sieht „Auf die Bank“ direkt am Tisch');
+  ok(!!(await pg.$('#lobLeave'))&&await pg.isVisible('#lobLeave'),'„Auf die Bank setzen“ direkt am Tisch');
   // Abbruch eines laufenden Spiels: Lobby bleibt (Fehler 09.12.)
   await pg.click('#lobStart'); await pg.waitForTimeout(1200);
   const runId=await mid();
   ok(await DB(()=>__fake.DB.matches.slice(-1)[0].state)==='running','Spiel läuft');
-  ok(/ok/.test(await asOther(H,'host_end',{p_match:runId,p_kind:'cancel'})),'Host bricht ab');
+  ok(/ok/.test(await asOther(H,'host_end',{p_match:runId,p_kind:'cancel'})),'Olli beantragt den Abbruch');
+  for(const u of [B,C,D]) await asOther(u,'answer_end',{p_match:runId,p_ok:true});
+  ok(await DB(id=>__fake.DB.matches.find(m=>m.id===id).state,runId)==='cancelled','Gegenseite stimmt zu: abgebrochen');
   await asUser(H); await pg.waitForTimeout(400);
   ok(!!(await pg.$('#pResume')),'Nach dem Abbruch: „Zur Lobby“ ist da');
   await pg.click('#pResume'); await pg.waitForTimeout(1000);

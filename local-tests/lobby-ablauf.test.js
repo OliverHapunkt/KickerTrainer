@@ -1,4 +1,4 @@
-/* Browsertest: Ablauf im Lobby-Abend (v3.46) – Einstellungsdialog, Vorschlag, Host setzt aus / spielt wieder mit. */
+/* Browsertest: Ablauf im Lobby-Abend (v3.46) – Einstellungsdialog, Vorschlag, jeder in der Lobby stellt ein (v3.66). */
 const {chromium}=require('playwright');
 const http=require('http'),fs=require('fs'),path=require('path');
 const ROOT=path.resolve(__dirname,'..'), HERE=__dirname;
@@ -79,33 +79,25 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#lobSet'); await pg.waitForTimeout(300); await pg.click('.dlg [data-s="rot"]'); await pg.waitForTimeout(400);
   ok((await pg.$$('.dlg .rotopt')).length===3,'Drei Abläufe zur Wahl');
   await pg.click('.dlg .rotopt[data-rot="bank"]'); await pg.waitForTimeout(100);
-  await pg.click('.dlg #rotHost'); await pg.waitForTimeout(100);
   await pg.screenshot({path:'/tmp/rot_dlg.png'});
+  ok(!(await pg.$('.dlg #rotHost')),'Kein „Ich spiele mit“ mehr (kein Host, v3.66)');
   await dlgBtn('Speichern & neu aufstellen'); await pg.waitForTimeout(1000);
   const L1=await DB(()=>{const D=__fake.DB,l=D.lobbies.slice(-1)[0],m=D.matches.filter(x=>x.lobby_id===l.id&&x.state==='lobby').pop();
     return {rot:l.rot,hp:l.host_plays,bal:l.balance,ps:D.match_players.filter(x=>x.match_id===m.id).map(x=>({n:D.players.find(p=>p.id===x.player_id).nickname,t:x.team}))}});
-  ok(L1.rot==='bank'&&L1.hp===false&&L1.bal===true,'Gespeichert: Bank zuerst, Elo an, Host setzt aus');
-  ok(L1.ps.length===4&&!L1.ps.some(p=>p.n==='Olli'),'Olli nicht in der Aufstellung: '+L1.ps.map(p=>p.n+p.t).join(' '));
-  const sum=t=>L1.ps.filter(p=>p.t===t).map(p=>({Basti:1200,Cleo:1100,Dani:900,Emil:800,Fred:1000}[p.n])).reduce((a,b)=>a+b,0);
+  ok(L1.rot==='bank'&&L1.hp!==false&&L1.bal===true,'Gespeichert: Bank zuerst, Elo an');
+  ok(L1.ps.length===4,'Vier in der Aufstellung: '+L1.ps.map(p=>p.n+p.t).join(' '));
+  const sum=t=>L1.ps.filter(p=>p.t===t).map(p=>({Basti:1200,Cleo:1100,Dani:900,Emil:800,Fred:1000,Olli:1000}[p.n])).reduce((a,b)=>a+b,0);
   ok(Math.abs(sum(1)-sum(2))<=200,'Teams ausgeglichen ('+sum(1)+' : '+sum(2)+')');
-  ok(/Bank zuerst · Teams nach Elo · Host setzt aus/.test(await lob()),'Anzeige des Ablaufs');
-  ok(/Du setzt aus und zählst nur/.test(await lob()),'Hinweis: Host zählt nur');
+  ok(/Bank zuerst · Teams nach Elo/.test(await lob())&&!/Host setzt aus/.test(await lob()),'Anzeige des Ablaufs');
   await pg.screenshot({path:'/tmp/rot_lobby.png',fullPage:true});
-  // Host setzt sich von der Bank selbst wieder ein → spielt wieder mit
-  const me=await pid('Olli');
-  const ps=L1.ps; const victim=await pid(ps.find(p=>p.t===1).n);
+  const victim=await pid(L1.ps.find(p=>p.n!=='Olli').n);
   await pg.click('#lobBody .lpseat[data-pid="'+victim+'"]'); await pg.waitForTimeout(300); await dlgBtn('Auf die Bank'); await pg.waitForTimeout(700);
-  await pg.click('#lobBody .lpseat.free >> nth=0'); await pg.waitForTimeout(300); await dlgBtn('Ich spiele hier'); await pg.waitForTimeout(800);
-  ok(await DB(()=>__fake.DB.lobbies.slice(-1)[0].host_plays===true),'Selbst eingesetzt: spielt wieder mit');
-  ok(await pg.$('#lobSitOut'),'Host kann unter „Mehr“ aussetzen');
-  await pg.click('#lobSitOut'); await pg.waitForTimeout(800);
-  ok(await DB(()=>__fake.DB.lobbies.slice(-1)[0].host_plays===false),'Aussetzen: Host zählt nur');
-  ok(/Du setzt aus/.test(await toasts()),'Hinweis „Du setzt aus und zählst nur“');
+  ok(await DB(v=>!__fake.DB.match_players.some(x=>x.player_id===v&&__fake.DB.matches.find(m=>m.id===x.match_id).state==='lobby'),victim),'Auf die Bank gesetzt');
   await pg.click('#lobSuggest'); await pg.waitForTimeout(800);
   ok(/Neu aufgestellt/.test(await toasts())&&(await DB(()=>{const D=__fake.DB,l=D.lobbies.slice(-1)[0],m=D.matches.filter(x=>x.lobby_id===l.id&&x.state==='lobby').pop();return D.match_players.filter(x=>x.match_id===m.id).length}))===4,'Vorschlag füllt wieder vier Plätze');
   // Mitspieler sieht den Ablauf, aber keinen Knopf
   await asUser(B); await pg.click('#pResume'); await pg.waitForTimeout(900);
-  ok(/Bank zuerst/.test(await lob())&&!(await pg.$('#lobSet'))&&!(await pg.$('#lobSuggest')),'Mitspieler: Ablauf sichtbar, keine Knöpfe');
+  ok(/Bank zuerst/.test(await lob())&&!!(await pg.$('#lobSet')),'Ohne Host: auch der Mitspieler stellt ein (v3.66)');
   ok(errs.length===0,'Keine JS-Fehler '+errs.join('|'));
   await br.close(); srv.close(); console.log(fails?fails+' FEHLER':'ALLES GRÜN'); process.exit(fails?1:0);
 })();

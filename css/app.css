@@ -1100,3 +1100,7 @@ a.big.hlink:not(.primary){color:inherit}
 .txbtns{display:flex;gap:12px;justify-content:flex-end}
 .txhint{margin:8px 4px 0}
 .txrow small.tquse{display:block}
+/* v3.66: Hinweis „… hat geändert“ in der Lobby (kein Popup) */
+.lpnote{display:flex;align-items:center;gap:10px;margin:8px 0 10px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--acc) 14%,transparent);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);font-size:14px;line-height:1.35}
+.lpnote span{flex:1}
+.lpnote .link{flex:none;font-weight:700}

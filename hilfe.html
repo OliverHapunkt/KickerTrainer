@@ -153,30 +153,31 @@ const T = [
 ]},
 {id:'spielen', ic:'⚽', c:'#1fb8a6', t:'Spielen & Zählen', s:'Lobby, Aufstellung, Tore zählen, Ergebnis bestätigen', lead:'Ein Spielabend läuft in einer <b>Lobby</b>: Einer öffnet sie, die anderen steigen per Code oder QR ein. Die Lobby bleibt den ganzen Abend offen, Spiel für Spiel.', items:[
  {id:'starten', t:'Spiel starten oder beitreten', s:'Zwei Knöpfe – mehr braucht es nicht', img:[[IMG+'spielen.webp','Spielen-Seite mit Spiel starten und Spiel beitreten']], b:`
-  <ol class="steps"><li><b>Spiel starten</b> öffnet sofort eine Lobby. Du bist Host.</li><li>Die anderen tippen auf <b>Spiel beitreten</b> und geben den sechsstelligen Code ein oder scannen den QR-Code.</li><li>Steht ihr an einem Tisch mit KickerApp-Aufkleber, reicht es, diesen zu scannen – siehe <a href="#t=tische&i=scannen">Am Tisch scannen</a>.</li></ol>
+  <ol class="steps"><li><b>Spiel starten</b> öffnet sofort eine Lobby. Einen Host gibt es nicht: In der Lobby dürfen alle dasselbe.</li><li>Die anderen tippen auf <b>Spiel beitreten</b> und geben den sechsstelligen Code ein oder scannen den QR-Code.</li><li>Steht ihr an einem Tisch mit KickerApp-Aufkleber, reicht es, diesen zu scannen – siehe <a href="#t=tische&i=scannen">Am Tisch scannen</a>.</li></ol>
   <p>Die App merkt sich deine zuletzt benutzten Einstellungen (Einzel/Doppel, Regeln, Wertung). Ändern kannst du alles in der Lobby.</p>
   <p><b>Ohne Netz</b> geht nur ein Spiel mit Gästen. Es wird hochgeladen, sobald wieder Verbindung besteht.</p>`},
  {id:'lobby', t:'Die Lobby', s:'Der Tisch: Teams, Bank, selbst einsteigen', img:[[IMG+'lobby.webp','Lobby mit Kopfzeile und Tisch: zwei Teams, Abwehr links, Sturm rechts']],
  b:`
   <p>Oben steht, was für eine Lobby es ist: eine <b>Tischlobby</b> (per QR-Code an einem Tisch, zählt fürs Tischbuch) oder eine <b>freie Lobby</b>. Daneben der Code als kleine Pille – antippen zeigt Code und QR-Code groß. Solange weniger als vier da sind, steht der Code ohnehin groß da. Darunter: gewertet oder locker, Regeln und Gruppe (<a href="#t=spielen&i=wertung">mehr dazu</a>).</p>
   <h3>Der Tisch</h3><ul class="chk"><li>Zwei Team-Hälften, im Doppel immer <b>Abwehr links, Sturm rechts</b>. Wer auf der Bank sitzt, steht darunter.</li>
-  <li><b>Freien Platz antippen</b> = dort mitspielen. Das darf jeder, außer der Host hat die Plätze gesperrt (🔒).</li>
+  <li><b>Freien Platz antippen</b> = dort mitspielen. Das darf jeder.</li>
   <li><b>Auf dich tippen</b> = mit dem Partner Sturm und Abwehr tauschen.</li>
   <li><b>Auf die Bank</b> setzt du dich mit dem Knopf direkt unter dem Tisch.</li>
   <li>Gäste (ohne eigenes Handy) stehen überall mit einem kleinen <span class="k">Gast</span> hinter dem Namen.</li>
   <li><b>Auf andere tippen</b> = ihre Profil-Karte (Elo, letzte Spiele, Ranglistenplatz). Die Lobby bleibt offen.</li></ul>
-  <h3>Als Host</h3><ul class="chk"><li>Antippen öffnet eine Auswahl: umsetzen, ins andere Team, auf die Bank, Gast einsetzen, aus der Lobby nehmen.</li>
-  <li>Unter <span class="k">Mehr</span>: Spiel-Einstellungen (Modus, Regeln, Tischmodell, nächstes Spiel), Aufstellung vorschlagen, Plätze sperren, Host übergeben, Lobby schließen.</li>
+  <h3>Alle gleich – kein Host</h3><ul class="chk"><li>Jeder mit Konto in der Lobby darf umsetzen, ins andere Team schieben, auf die Bank setzen, Gäste einsetzen, andere aus der Lobby nehmen und starten.</li>
+  <li>Unter <span class="k">Mehr</span>: Spiel-Einstellungen (Modus, Regeln, Tischmodell, nächstes Spiel), Aufstellung vorschlagen, <b>Ich zähle</b>, Lobby schließen.</li>
+  <li>Ändert jemand Regeln oder Ablauf, sehen alle anderen oben einen Hinweis, z. B. „Basti hat geändert: 3 Gewinnsätze“. Kein Popup, kein Abstimmen – am Tisch redet man miteinander.</li>
   <li><b>Los!</b>, wenn alle sitzen.</li></ul>
-  <p>Der Host muss nicht selbst mitspielen – „Auf die Bank – ich zähle nur“ unter dem Tisch. Dann bestätigen beide Teams das Ergebnis.</p>
+  <h3>Wer zählt?</h3><p>Ein Handy zählt für beide Teams, am Anfang das von dem, der die Lobby eröffnet hat. Neben dem Namen steht dann <span class="k">zählt</span>. Mit <b>Mehr › Ich zähle</b> übernimmt jeder sofort, auch mitten im Spiel – ohne Antrag, ohne Übergeben. Wer zählt, muss nicht mitspielen. Sitzt er nicht am Tisch, bestätigen beide Teams das Ergebnis.</p>
   <p>Wird ein Spiel abgebrochen, bleibt die Lobby offen: Das nächste Spiel steht mit derselben Aufstellung bereit.</p>
   <p>Eine Lobby schließt nach 12 Stunden ohne Aktivität, an einem Tisch mit QR-Code schneller.</p>`},
  {id:'herausfordern', t:'Herausfordern', s:'Von der Bank in die Schlange – Sieger bleibt', img:[[IMG+'herausfordern.webp','Herausforderung: Sieger gegen Herausforderer mit Countdown und Los-Knopf'],[IMG+'schlange.webp','Schlange mit drei Teams, eines wartet auf einen Partner']], b:`
   <p>Am Kneipentisch gilt „Ich hab die Nächste“. In der App heißt das <b>Herausfordern</b>.</p>
   <ol class="steps"><li>Wer auf der Bank sitzt, tippt <span class="k">⚔ Herausfordern</span> und steht in der Schlange.</li>
-  <li>Im Doppel ergänzt ein zweiter Spieler das Team mit <span class="k">＋ Platz frei</span>. Der Host kann dort auch einen Gast einsetzen.</li>
+  <li>Im Doppel ergänzt ein zweiter Spieler das Team mit <span class="k">＋ Platz frei</span>. Dort lässt sich auch ein Gast einsetzen.</li>
   <li>Ist das Spiel vorbei, steht das nächste sofort bereit: <b>Die Sieger bleiben</b>, das erste vollständige Team fordert – mit denselben Regeln.</li>
-  <li>Jeder im Spiel drückt <span class="k">Los!</span>, sobald alle am Tisch stehen. Der Host kann vorher noch umstellen.</li></ol>
+  <li>Jeder im Spiel drückt <span class="k">Los!</span>, sobald alle am Tisch stehen. Vorher kann jeder in der Lobby noch umstellen.</li></ol>
   <h3>Wenn jemand nicht da ist</h3><ul class="chk"><li>Nach <b>3 Minuten</b> darf jeder <span class="k">Nicht da – nächstes Team</span> drücken. Beim ersten Mal tauscht das Team mit dem nächsten, beim zweiten Mal geht es ans Ende.</li>
   <li>Ein Team, dem noch der Partner fehlt, wird übersprungen, ohne seinen Platz zu verlieren.</li>
   <li>Wer die Lobby verlässt, ist auch aus der Schlange raus.</li></ul>
@@ -184,7 +185,7 @@ const T = [
   <li>Die Verlierer gehen auf die Bank und fordern bei Bedarf neu heraus.</li></ul>
   <p>Wer gerade zählt, sieht neue Herausforderer kurz oben eingeblendet. Fordert niemand heraus, gilt der Ablauf aus den Einstellungen (z. B. Bank zuerst).</p>`},
  {id:'wertung', t:'Gewertet oder locker?', s:'Was zählt für die Elo, die Gruppe, den Tisch', img:[[IMG+'wertung.webp','Erklärung „Was zählt wo?“ in der Lobby']], b:`
-  <p>In der Kopfzeile der Lobby steht <span class="chipg">Gewertet</span> oder <span class="k">Locker</span>. Das legt der Host vor dem Spiel fest.</p>
+  <p>In der Kopfzeile der Lobby steht <span class="chipg">Gewertet</span> oder <span class="k">Locker</span>. Das legt vor dem Spiel jeder in der Lobby fest.</p>
   <table class="tbl"><tr><th></th><th>Was es bedeutet</th></tr>
   <tr><td><b>Gewertet</b></td><td>Zählt für die Elo jedes Spielers mit Konto – für die Person, egal mit wem oder an welchem Tisch. Voraussetzung: auf beiden Seiten mindestens ein Konto, und das Ergebnis ist bestätigt.</td></tr>
   <tr><td><b>Locker</b></td><td>Zählt für keine Wertung, steht aber in deiner Bilanz.</td></tr>
@@ -194,19 +195,19 @@ const T = [
   <p>Beim Zählen tippst du auf den Spieler, der getroffen hat. Die App merkt sich Position und Zeitpunkt, Sätze und Spielzeit laufen mit.</p>
   <ul class="chk"><li><b>Rückgängig</b> nimmt das letzte Tor zurück.</li><li><b>Eigentor</b>: erst antippen, dann die Person, der es passiert ist. Der Punkt geht ans andere Team.</li><li><span class="k">⇆ Seiten</span> tauscht die Seiten, <span class="k">tauschen</span> unter einem Team Sturm und Abwehr.</li><li><b>Ende</b> beendet das Spiel vorzeitig – mit Zustimmung der Gegenseite.</li></ul>
   <p><b>Erfassung</b>: Bei „Einfach“ tippst du nur das Team an, bei „Erweitert“ die Person. Nur „Erweitert“ liefert Torschützen und Tore je Position.</p>`},
- {id:'mitzaehlen', t:'Mit dem eigenen Handy mitzählen', s:'Host, eigenes Handy oder Team-Handy', img:[[P+'mitzaehlen.webp','Auswahl „Wie zählst du?“']], b:`
+ {id:'mitzaehlen', t:'Mit dem eigenen Handy mitzählen', s:'Zähl-Handy, eigenes Handy oder Team-Handy', img:[[P+'mitzaehlen.webp','Auswahl „Wie zählst du?“']], b:`
   <p>Mitspieler mit Konto wählen in der Lobby, wie gezählt wird:</p>
-  <ul class="chk"><li><b>Host zählt</b>: Du siehst den Stand live auf deinem Handy.</li><li><b>Eigenes Handy</b>: Du zählst deine eigenen Tore selbst.</li><li><b>Team-Handy</b>: Ein Handy pro Team zählt für beide.</li></ul>
+  <ul class="chk"><li><b>Zähl-Handy</b>: Ein Handy zählt für alle, du siehst den Stand live auf deinem.</li><li><b>Eigenes Handy</b>: Du zählst deine eigenen Tore selbst.</li><li><b>Team-Handy</b>: Ein Handy pro Team zählt für beide.</li></ul>
   <p>Wer auf der Bank sitzt, sieht das laufende Spiel ebenfalls live.</p>`},
  {id:'bestaetigen', t:'Ergebnis bestätigen und korrigieren', s:'Die Gegenseite bestätigt – erst dann zählt es', img:[[P+'detail.webp','Spielkarte mit Ergebnis und Torverlauf']], b:`
-  <ol class="steps"><li>Nach dem Spiel sieht jeder die Spielkarte mit Ergebnis und Torverlauf.</li><li>Die Gegenseite tippt <b>Bestätigen</b>. Das Team des Hosts gilt als bestätigt, ebenso ein Team nur aus Gästen.</li><li>Erst bestätigte, gewertete Spiele fließen in die Elo.</li></ol>
-  <ul class="chk"><li>Bis zur Bestätigung ändert der Host frei. Danach kann er <b>bis 2 Stunden nach Spielende</b> korrigieren – die Elo wird dann neu gerechnet.</li>
+  <ol class="steps"><li>Nach dem Spiel sieht jeder die Spielkarte mit Ergebnis und Torverlauf.</li><li>Die Gegenseite tippt <b>Bestätigen</b>. Das Team dessen, der gezählt hat, gilt als bestätigt, ebenso ein Team nur aus Gästen.</li><li>Erst bestätigte, gewertete Spiele fließen in die Elo.</li></ol>
+  <ul class="chk"><li>Korrigieren kann jeder Mitspieler <b>bis 2 Stunden nach Spielende</b>. Danach muss die Gegenseite die neue Fassung noch einmal bestätigen, die Elo wird neu gerechnet.</li>
   <li>Widerspricht jemand, ist das Spiel <b>strittig</b> und zählt nicht.</li>
   <li><b>Abbrechen</b> oder <b>Löschen</b> geht nur mit Zustimmung der Gegenseite.</li></ul>`},
  {id:'naechstes', t:'Das nächste Spiel', s:'Rotation, Bank, faire Paarungen, Abendtabelle', img:[[IMG+'lobby2.webp','Aufstellung mit Einstellungszeile']], b:`
-  <p>Nach jedem Spiel bleibt die Lobby offen. Unter <span class="k">⚙</span> › <b>Nächstes Spiel</b> stellt der Host ein, wie es weitergeht:</p>
+  <p>Nach jedem Spiel bleibt die Lobby offen. Unter <span class="k">⚙</span> › <b>Nächstes Spiel</b> stellt jeder in der Lobby ein, wie es weitergeht:</p>
   <ul class="chk"><li><b>Gleiche Aufstellung</b> – Revanche.</li><li><b>Bank zuerst</b> – wer gewartet hat, spielt.</li><li><b>Gewinner bleibt</b> – die Sieger bleiben am Tisch.</li></ul>
-  <p><b>Aufstellung vorschlagen</b> mischt die Teams nach Elo, damit es ausgeglichen wird. Es bleibt ein Vorschlag, der Host entscheidet.</p>
+  <p><b>Aufstellung vorschlagen</b> mischt die Teams nach Elo, damit es ausgeglichen wird. Es bleibt ein Vorschlag, umsetzen kann jeder.</p>
   <p>Am Ende des Abends zeigt die Lobby eine <b>Abendtabelle</b> mit Siegen, Toren und längster Siegesserie.</p>`},
  {id:'regeln', t:'Regeln einstellen', s:'Satz bis, Gewinnsätze, Vorsprung, Obergrenze', b:`
   <table class="tbl"><tr><th>Einstellung</th><th>Bedeutung</th></tr>
@@ -215,11 +216,11 @@ const T = [
   <tr><td>Zwei Tore Vorsprung</td><td>Nur im <b>Entscheidungssatz</b> oder in <b>jedem Satz</b>.</td></tr>
   <tr><td>Obergrenze</td><td>Der Satz endet spätestens dort, auch ohne Vorsprung – z. B. bis 5, höchstens 8.</td></tr>
   <tr><td>Unentschieden</td><td>Steht es im Entscheidungssatz ein Tor vor dem Ziel gleich, endet das Spiel als Remis. In der Elo zählt es halb.</td></tr></table>
-  <p>Während des Spiels kann der Host die Regeln ändern, solange damit nichts rückwirkend entschieden wäre. An einem Tisch mit <a href="#t=tische&i=hausregeln">Hausregeln</a> sind sie schon vorbelegt.</p>`},
+  <p>Während des Spiels ändert die Regeln, wer zählt – solange damit nichts rückwirkend entschieden wäre. An einem Tisch mit <a href="#t=tische&i=hausregeln">Hausregeln</a> sind sie schon vorbelegt.</p>`},
  {id:'nachtragen', t:'Ergebnis nachtragen', s:'Ohne Zählen – auch Tage später', b:`
   <p>Für Spiele, die nicht live gezählt wurden: Spiel › <b>Ergebnis nachtragen ›</b>.</p>
   <ul class="chk"><li>Stand je Satz eintragen, Datum bis 1 Jahr zurück.</li><li>Optional ein Feld <b>Turnier / Anlass</b> – danach lässt sich die Bilanz filtern.</li><li>Mit Gästen ist ein nachgetragenes Spiel immer <b>locker</b>.</li></ul>
-  <p>Hat der Host in der Lobby noch nichts gezählt, geht auch <b>„Stattdessen Endergebnis eintragen“</b>. Mit Konten kann das gewertet sein, die Gegenseite bestätigt wie sonst.</p>`}
+  <p>Ist in der Lobby noch nichts gezählt, geht auch <b>„Stattdessen Endergebnis eintragen“</b>. Mit Konten kann das gewertet sein, die Gegenseite bestätigt wie sonst.</p>`}
 ]},
 {id:'tische', ic:'📍', c:'#e0a030', t:'Tische & QR-Code', s:'Fester QR am Tisch, Tischbuch, Zuschauen, Kneipe', lead:'Ein <b>Tisch</b> ist der echte Kickertisch mit einem festen QR-Aufkleber. Wer ihn scannt, landet in der Lobby an diesem Tisch – oder eröffnet sie. Nicht zu verwechseln mit dem <b>Tischmodell</b> (Leonhart, Bonzini …).', items:[
  {id:'was', t:'Was ist ein Tisch?', s:'Der Ort mit QR-Code – nicht das Modell', img:[[IMG+'tische.webp','Tischliste einer Gruppe mit Status']], b:`
@@ -238,20 +239,20 @@ const T = [
   <p>Der Aufkleber erklärt beide Wege: Neue scannen einfach mit der Handy-Kamera. Wer die App schon auf dem Home-Bildschirm hat, scannt dort.</p>
   <div class="box">Der QR-Code ist ein fester Link – eine Hürde, kein Schutz. Darum muss die Gegenseite gewertete Ergebnisse bestätigen.</div>`},
  {id:'scannen', t:'Am Tisch scannen', s:'Lobby offen? Beitreten. Sonst eröffnen.', img:[[IMG+'lobby.webp','Lobby an einem Tisch']], b:`
-  <ol class="steps"><li>In der App: Spiel › <b>Spiel beitreten</b> › <b>Code scannen</b>. Oder mit der Handy-Kamera.</li><li>Ist am Tisch schon eine Lobby offen, trittst du bei.</li><li>Sonst eröffnest du sie und bist Host. Gelten für den Tisch <a href="#t=tische&i=hausregeln">Hausregeln</a>, startet die Lobby damit.</li></ol>
+  <ol class="steps"><li>In der App: Spiel › <b>Spiel beitreten</b> › <b>Code scannen</b>. Oder mit der Handy-Kamera.</li><li>Ist am Tisch schon eine Lobby offen, trittst du bei.</li><li>Sonst eröffnest du sie. Gelten für den Tisch <a href="#t=tische&i=hausregeln">Hausregeln</a>, startet die Lobby damit.</li></ol>
   <p>Gehört der Tisch zu einer Gruppe, in der du Mitglied bist, gehört die Lobby automatisch zu dieser Gruppe.</p>
   <p>Eine Lobby am Tisch schließt von selbst: nach <b>30 Minuten ohne Spiel</b> oder <b>3 Stunden ohne Aktivität</b>. So blockiert eine vergessene Lobby den Tisch nicht.</p>
   <div class="box warn">iPhone-Kamera öffnet Safari statt der installierten App – dort bist du nicht angemeldet. Besser in der App scannen.</div>`},
  {id:'hausregeln', t:'Hausregeln', s:'Jede Lobby am Tisch startet gleich', img:[[IMG+'hausregeln.webp','Hausregeln eines Tisches']], b:`
   <p>Wer den Tisch verwaltet, legt fest, wie dort gespielt wird: Einzel oder Doppel, Satz bis, Gewinnsätze, Vorsprung und Wertung.</p>
   <ol class="steps"><li>Tisch antippen › Reiter <b>Tisch</b> › <b>Hausregeln</b>.</li><li>Regeln einstellen und speichern.</li></ol>
-  <p>Jede neue Lobby, die per Scan an diesem Tisch entsteht, startet damit. Der Host kann sie in der Lobby noch ändern.</p>`},
+  <p>Jede neue Lobby, die per Scan an diesem Tisch entsteht, startet damit. In der Lobby kann sie jeder noch ändern.</p>`},
  {id:'tischbuch', t:'Tischseite (früher Tischbuch)', s:'Statistik und Einstellungen eines Tisches', img:[[IMG+'tischbuch.webp','Tischseite mit Tischkönig und Rangliste']], b:`
   <p>Jeder Tisch hat eine eigene Seite mit zwei Reitern:</p>
   <ul class="chk"><li><b>Statistik</b>: Tischkönig (meiste Siege, ab 3 Spielen), Rangliste am Tisch, Elo am Tisch (am meisten gewonnen/verloren, Ø Elo), Tore mit Torschützenkönig und Anteil Sturm/Abwehr, Rekorde (Siegesserie, längstes Spiel, bestes Duo), <b>Krabbeln</b> (Sätze zu null), wann gespielt wird (Wochen, Wochentag, Uhrzeit) und die letzten Spiele.</li><li><b>Tisch</b>: QR-Code und Code, Drucken, Hausregeln, Zuschauen – und für Ersteller und Admins der Gruppe das Verwalten.</li></ul>
   <p>Oben filterst du nach Zeitraum (alles, 30 Tage, 7 Tage) und nach Einzel/Doppel. Namen in der Rangliste und beim Tischkönig antippen öffnet das Profil.</p>
   <p>Gezählt werden beendete Spiele aus Lobbys an diesem Tisch, gewertet und locker; Ranglisten nur mit Konto. Elo-Zahlen einzelner Spieler stehen nur bei denen, die der allgemeinen Rangliste zugestimmt haben.</p>
-  <p>Sichtbar für alle, die an diesem Tisch gespielt haben, für die Mitglieder der Gruppe des Tisches und für den Ersteller. Das lässt sich nicht abschalten. Wer nicht auf die Tischseite möchte, scannt den Code nicht und spielt ohne App. Wer vom Host aus der Lobby genommen wurde, sieht sie nicht mehr.</p>
+  <p>Sichtbar für alle, die an diesem Tisch gespielt haben, für die Mitglieder der Gruppe des Tisches und für den Ersteller. Das lässt sich nicht abschalten. Wer nicht auf die Tischseite möchte, scannt den Code nicht und spielt ohne App. Wer aus der Lobby genommen wurde, sieht sie nicht mehr, bis er wieder beitritt.</p>
   <h3>So kommst du hin</h3><ul class="chk"><li>In der Lobby oben auf <span class="k">📍 Tisch … ›</span> tippen – die Lobby bleibt dahinter offen.</li><li>Gruppen › Tische › Tisch antippen.</li><li>Fremde Tische, an denen du gespielt hast: Gruppen › „Hier hast du gespielt“.</li></ul>`},
  {id:'zuschauen', t:'Zuschauen', s:'Das laufende Spiel live verfolgen', img:[[IMG+'zuschauen.webp','Live-Ansicht eines laufenden Spiels']], b:`
   <p>Läuft am Tisch ein Spiel, erscheint im Tisch-Dialog <b>Zuschauen</b>. Du siehst Teams, Stand, Spieluhr und – bei Erfassung „Erweitert“ – den Torverlauf mit Schützen.</p>
@@ -282,14 +283,14 @@ const T = [
 ]},
 {id:'gruppen', ic:'👥', c:'#5b9dff', t:'Gruppen & Teams', s:'Stammtisch, Verein, Büro – mit eigener Rangliste', lead:'Eine <b>Gruppe</b> bündelt Menschen, die regelmäßig zusammen spielen: gemeinsame Gästeliste, eigene Rangliste, gemeinsame Tische.', items:[
  {id:'gruppe', t:'Was eine Gruppe bringt', s:'Rangliste, Gäste, Tische, Spiele', img:[[IMG+'gruppe.webp','Gruppe mit Einladungscode und Tischen']], b:`
-  <ul class="chk"><li><b>Rangliste</b> der Mitglieder (Einzel, Doppel, Paarungen) – die gleiche Elo wie app-weit, nur gefiltert.</li><li><b>Gäste der Gruppe</b>: Jeder Host kann sie einsetzen, ihre Ergebnisse laufen über Wochen zusammen.</li><li><b>Tische</b> mit Status für alle Mitglieder.</li><li>Spiele, die einer Gruppe zugeordnet sind, sehen alle Mitglieder.</li></ul>
+  <ul class="chk"><li><b>Rangliste</b> der Mitglieder (Einzel, Doppel, Paarungen) – die gleiche Elo wie app-weit, nur gefiltert.</li><li><b>Gäste der Gruppe</b>: Jedes Mitglied kann sie einsetzen, ihre Ergebnisse laufen über Wochen zusammen.</li><li><b>Tische</b> mit Status für alle Mitglieder.</li><li>Spiele, die einer Gruppe zugeordnet sind, sehen alle Mitglieder.</li></ul>
   <p>Wer beitritt, ist für die anderen Mitglieder mit Nickname, Wertung und Bilanz sichtbar.</p>`},
  {id:'anlegen', t:'Gruppe anlegen und beitreten', s:'Ein Code mit 8 Zeichen – oder QR', img:[[IMG+'gruppen.webp','Gruppen-Übersicht']], b:`
   <ol class="steps"><li>Entdecken › Gruppen › <b>Gruppe anlegen</b>, Namen eingeben. Du bist Gründer.</li><li>Den <b>Einladungscode</b> teilen: <b>Code kopieren</b> oder das QR-Symbol daneben antippen und scannen lassen.</li><li>Die anderen tippen auf <b>Mit Code beitreten</b>.</li></ol>
   <p>Der Code gilt dauerhaft. Wer ihn kennt, kann beitreten.</p>`},
  {id:'gaeste', t:'Gäste', s:'Mitspieler ohne eigenes Konto', b:`
   <p>Ein Gast ist ein Mitspieler ohne Konto, den du selbst anlegst – in der Gruppe unter <b>Gast der Gruppe</b> oder direkt in der Lobby mit <b>Gast einsetzen</b>.</p>
-  <ul class="chk"><li>Ein Gast der Gruppe gehört der Gruppe, nicht dem Host. Jeder Host der Gruppe kann ihn wieder einsetzen.</li><li>Spiele gegen <b>nur Gäste</b> stehen in der Bilanz, zählen aber nicht für die Elo – dort hat niemand gegengeprüft.</li><li>Alle Mitglieder sehen den Namen eines Gruppen-Gastes.</li></ul>`},
+  <ul class="chk"><li>Ein Gast der Gruppe gehört der Gruppe, nicht dem, der ihn angelegt hat. Jedes Mitglied kann ihn wieder einsetzen.</li><li>Spiele gegen <b>nur Gäste</b> stehen in der Bilanz, zählen aber nicht für die Elo – dort hat niemand gegengeprüft.</li><li>Alle Mitglieder sehen den Namen eines Gruppen-Gastes.</li></ul>`},
  {id:'teams', t:'Teams (feste Paarungen)', s:'Wer oft zusammen Doppel spielt, wird ein Team', b:`
   <p>Entdecken › <b>Teams</b>. Jede Doppel-Paarung aus zwei Konten ist automatisch ein Team, mit eigener Team-Elo.</p>
   <table class="tbl"><tr><th>Stufe</th><th>Gemeinsame Doppel</th></tr><tr><td>Team</td><td>6</td></tr><tr><td>Eingespielt</td><td>25</td></tr><tr><td>Veteranen</td><td>50</td></tr><tr><td>Legenden</td><td>100</td></tr></table>
@@ -361,7 +362,7 @@ const T = [
  {id:'loeschen', t:'Daten und Konto löschen', s:'Was bleibt, was verschwindet', b:`
   <ul class="chk"><li><b>Mehr › Profil › Konto &amp; Sicherung › Konto löschen</b> entfernt das Konto und deine Trainingsdaten im Konto. Die Daten auf diesem Gerät bleiben.</li><li><b>Mehr › Daten &amp; Sicherung › Alles löschen</b> löscht die Trainingsdaten, ohne das Konto aufzugeben.</li></ul>
   <p><b>Spiele bleiben bestehen</b>, weil sie allen Beteiligten gehören – sonst wäre deren Bilanz nachträglich falsch. Dein Name wird darin durch „Gelöschter Spieler“ ersetzt.</p>
-  <p>Ein einzelnes beendetes Spiel kann nur der Host löschen. Ist es bestätigt und gewertet, muss jemand aus dem anderen Team zustimmen.</p>
+  <p>Ein einzelnes beendetes Spiel löscht man per Antrag: Jemand aus dem anderen Team stimmt zu. Spielt dort niemand mit Konto, ist es sofort weg.</p>
   <p>Details: <a href="datenschutz.html">Datenschutzerklärung</a>.</p>`},
  {id:'sichtbar', t:'Wer sieht was?', s:'Kurz und ehrlich', b:`
   <table class="tbl"><tr><th>Wer</th><th>sieht</th></tr>

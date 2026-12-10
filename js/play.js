@@ -1030,7 +1030,7 @@ async function pJoin(pre){
   } : null;
   const v = typeof pre === 'string' ? pre : await askCode('Einem Spiel beitreten',
     {len:6, ok:'Beitreten', scan,
-     hint:'Der Code steht auf dem Gerät des Hosts. Er gilt nur, solange die Lobby offen ist. Scannen geht auch mit dem QR-Code am Tisch.'});
+     hint:'Der Code steht auf jedem Handy in der Lobby. Er gilt nur, solange die Lobby offen ist. Scannen geht auch mit dem QR-Code am Tisch.'});
   if(tc) return pTableEnter(tc);
   if(v === null) return;
   const code = v.replace(/\D/g, '');
@@ -1040,12 +1040,12 @@ async function pJoin(pre){
     const {sb} = await pSb();
     const {data, error} = await sb.rpc('join_lobby', {p_code:code});
     if(error) throw error;
-    if(data && data.lobby && data.seated === false) toast('Du sitzt auf der Bank – der Host setzt dich ein');
+    if(data && data.lobby && data.seated === false) toast('Du sitzt auf der Bank – setz dich auf einen freien Platz oder fordere heraus');
     await pOpenLobby(data.match);
   }catch(e){
     if(e && e.code === 'P0001' && /Kein offenes Spiel/i.test(e.message||''))
       info('Keine Lobby gefunden', '<p class="dmsg">Zum Code <b>' + esc(code) + '</b> gibt es keine offene Lobby.</p>'
-        + '<p class="dmsg">Prüfe die Ziffern. Der Code gilt nur, solange die Lobby offen ist – sobald der Host startet, ist er ungültig.</p>');
+        + '<p class="dmsg">Prüfe die Ziffern. Der Code gilt nur, solange die Lobby offen ist – sobald das Spiel startet, ist er ungültig.</p>');
     else toast(errText(e, 'Beitritt nicht möglich'));
   }
 }
@@ -1061,7 +1061,7 @@ async function pTableEnter(code){
       p_goals_per_set:PL.cfg.gps, p_sets_to_win:PL.cfg.stw, p_category:PL.cfg.cat, p_rules:rlFromCfg(PL.cfg)});
     if(error) throw error;
     const tn = data.table && data.table.name ? '„' + data.table.name + '“' : 'diesem Tisch';
-    toast(data.created ? 'Lobby an ' + tn + ' eröffnet – du bist Host'
+    toast(data.created ? 'Lobby an ' + tn + ' eröffnet'
       : data.seated === false ? 'An ' + tn + ' dabei – du sitzt auf der Bank' : 'An ' + tn + ' dabei');
     await pOpenLobby(data.match);
   }catch(e){ toast(errText(e, 'Am Tisch einsteigen nicht möglich')) }
@@ -1253,7 +1253,7 @@ function pResultHtml(){
   if(rej.length){
     const who = rej.map(c=>{const p=L.players.find(x=>x.player_id===c.player_id);return p?p.nickname:'Jemand'});
     h += '<p class="hint">Widerspruch von ' + esc(who.join(', ')) + '. Das Spiel wird nicht gewertet, '
-      + 'bis der Host das Ergebnis korrigiert.</p>';
+      + 'bis es korrigiert ist.</p>';
     const cm = rej.find(c=>c.comment);
     if(cm) h += '<p class="hint">„' + esc(cm.comment) + '“</p>';
   }
@@ -1262,7 +1262,7 @@ function pResultHtml(){
   if(pCanConfirm()){
     h += '<div class="card"><h2>Stimmt das Ergebnis?</h2>'
       + '<p class="lead">Bestätige es, damit das Spiel gewertet werden kann. Stimmt etwas nicht, '
-      + 'widersprich – dann kann der Host es korrigieren.</p>'
+      + 'widersprich – dann kann es ein Mitspieler korrigieren.</p>'
       + '<button class="big primary" id="lobOk">Ergebnis bestätigen</button>'
       + '<button class="big danger" id="lobNo">Stimmt nicht</button></div>';
   } else if(pMyConf()){
@@ -1379,7 +1379,7 @@ function pFactsCard(){
 
 function renderLobby(){
   if(!L) return;
-  const host = pIsHost(), need = L.mode === 'single' ? 1 : 2;
+  const host = pIsHost(), ed = pLobCan(), need = L.mode === 'single' ? 1 : 2;
   const det = !!L.det && ['finished','confirmed','disputed','cancelled'].includes(L.state);
   const pos = L.detail === 'full' && L.mode === 'double';
   $('#lobby').classList.toggle('det', det);
@@ -1394,7 +1394,7 @@ function renderLobby(){
       : '<p class="hint">Darüber entscheidet die Gegenseite.</p>') + '</div>';
 
   const lob = L.lobby, lhost = pLobHost();
-  h = (lob ? lpHead(lob) : pCtxBar(lob)) + h;
+  h = (lob ? lpHead(lob) + pNoteHtml(lob) : pCtxBar(lob)) + h;
   const duel = !!(L.state === 'lobby' && lob && lob.open && lob.q_entry && !det);
   if(duel) h += pDuelCard();
   if(L.state === 'lobby' && lob){
@@ -1405,7 +1405,7 @@ function renderLobby(){
         + '<p class="hint">Die anderen öffnen die App, tippen auf „Einem Spiel beitreten“ und geben diesen Code ein. '
         + 'Mit dem Start wird er ungültig.</p></div>';
     else if(!host)
-      h += '<div class="card"><h2>Du bist dabei</h2><p class="lead">Der Host stellt die Teams zusammen und startet.</p></div>';
+      h += '<div class="card"><h2>Du bist dabei</h2><p class="lead">Wer das Spiel angelegt hat, stellt die Teams zusammen und startet.</p></div>';
   } else if(L.state === 'running'){
     const lv = L.live, mt = pMyTeam() || 1, ot = mt === 1 ? 2 : 1;
     const sc = t => t === 1 ? lv.score1 : lv.score2, se = t => t === 1 ? lv.sets1 : lv.sets2;
@@ -1414,19 +1414,19 @@ function renderLobby(){
               + '<i>:</i>' + miTeamHtml(ot, sc(ot), pMyTeam() ? 'Gegner' : 'Team 2', false) + '</div>'
             + '<p class="center hint">' + (L.stw > 1 ? 'Sätze ' + se(mt) + ' : ' + se(ot) + ' · ' : '') + 'Satz ' + (lv.set_no || '') + '</p>'
             + (lv.sets||[]).filter(x=>x.winner_team!=null).map(x=>'<p class="center hint" style="margin:2px 0">Satz ' + x.set_no + ': ' + x.score1 + ':' + x.score2 + '</p>').join('')
-          : '<p class="lead">Der Host zählt die Tore.</p>')
+          : '<p class="lead">' + esc(pCounterName()) + ' zählt die Tore.</p>')
       + (CLK.id === L.id ? '<p class="center" style="margin:6px 0">' + clkHtml(L.id, !!pMyTeam()) + '</p>' : '')
       + '<p class="hint">Aktualisiert sich alle paar Sekunden.' + (pMyTeam() ? ' Dein Team links.' : '') + '</p></div>';
   } else if(L.state === 'cancelled'){
     h += '<div class="card"><h2>Abgebrochen</h2>'
-      + '<p class="lead">Der Host hat das Spiel abgebrochen, es wird nicht gewertet.</p></div>';
+      + '<p class="lead">Das Spiel wurde abgebrochen, es wird nicht gewertet.</p></div>';
   } else {
     h += pResultHtml();
   }
 
   if(L.state !== 'lobby' && lob && !det) h += pQueueCard();
 
-  // Mitspieler mit Konto: Wie zähle ich mit? (Host zählt immer)
+  // Mitspieler mit Konto: Wie zähle ich mit? (wer zählt, zählt immer beide Teams)
   if(!host && ['lobby','running'].includes(L.state) && pMyTeam()) h += pDevCard();
 
   if(det) h += pGoalsCard() + pFactsCard();
@@ -1439,7 +1439,7 @@ function renderLobby(){
   h += '<div class="card"><h2>Aufstellung</h2>';
   if(lob && L.state === 'lobby'){
     const sum = (L.mode === 'single' ? 'Einzel' : 'Doppel') + ' · ' + pRuleShort(L.gps, L.stw, L.rules) + ' · ' + (L.cat === 'casual' ? 'locker' : 'Wertung');
-    h += host
+    h += ed
       ? '<button type="button" class="lsum" id="lobSet"><span>⚙</span><b>' + esc(sum) + '</b><small>' + esc(pRotText(lob)) + (L.tbl ? ' · ' + esc(tblLabel(L.tbl, L.tn)) : '') + '</small><i>›</i></button>'
       : '<p class="lsum ro"><b>' + esc(sum) + '</b><small>' + (L.cat === 'casual' ? 'zählt nicht für Wertungen' : 'zählt für die Wertung') + ' · ' + esc(pRotText(lob)) + '</small></p>';
   } else h += ''
@@ -1453,7 +1453,7 @@ function renderLobby(){
     const tn = ps.length === 2 ? tmName(ps[0].player_id, ps[1].player_id) : null;
     h += '<div class="blockh">Team ' + t + (tn ? ' · ' + esc(tn) : '') + '</div>';
     for(const p of ps){
-      h += '<div class="lrow"><b' + (p.kind === 'account' && !p.deleted_at ? ' class="plink" data-prof="' + p.player_id + '" data-nick="' + esc(p.nickname) + '"' : '') + '>' + esc(p.nickname) + (p.is_host ? ' <small>Host</small>' : '')
+      h += '<div class="lrow"><b' + (p.kind === 'account' && !p.deleted_at ? ' class="plink" data-prof="' + p.player_id + '" data-nick="' + esc(p.nickname) + '"' : '') + '>' + esc(p.nickname) + (p.is_host ? ' <small>zählt</small>' : '')
         + (p.device && !p.is_host ? '<span class="ldev">📱 ' + pDevText(p.device) + '</span>' : '') + '</b>';
       if(host && L.state === 'lobby'){
         if(pos) h += '<button class="lbtn" data-pos="' + p.player_id + '">'
@@ -1472,9 +1472,8 @@ function renderLobby(){
     }
   }
   const benched = lob ? lob.members.filter(m=>m.present && !L.players.some(p=>p.player_id === m.player_id)).length : 0;
-  if(lob && host && L.state === 'lobby' && (benched || lob.games.length))
+  if(lob && ed && L.state === 'lobby' && (benched || lob.games.length))
     h += '<button class="big" id="lobSuggest">↻ Aufstellung vorschlagen</button>';
-  if(lob && host && L.state === 'lobby' && lob.host_plays === false) h += '<p class="hint">Du setzt aus und zählst nur.</p>';
   h += '</div>';
   }
 
@@ -1487,7 +1486,7 @@ function renderLobby(){
       return ps.filter(p=>p.position==='off').length === 1 && ps.filter(p=>p.position==='def').length === 1;
     });
     if(duel){ /* „Los!“ steht oben in der Herausforderung */ }
-    else if(host){
+    else if(ed){
       h += '<button class="big primary" id="lobStart"' + (full && posOk ? '' : ' disabled') + '>Spiel starten</button>';
       if(!full) h += '<p class="hint">Es fehlen noch Mitspieler. Du kannst freie Plätze auch mit Gästen auffüllen.</p>';
       else if(!posOk) h += '<p class="hint">Je Team werden einmal Sturm und einmal Abwehr gebraucht.</p>';
@@ -1504,7 +1503,7 @@ function renderLobby(){
       else if(pLobHost()) h += '<button class="big primary" id="lobNext">Zurück zur Lobby</button>'
         + '<p class="hint">Gleiche Spieler, Teams, Regeln und Tisch. In der neuen Lobby tauschst du Plätze.</p>';
     }
-    if(pIsHost() && ['finished','confirmed','disputed'].includes(L.state)){
+    if((pIsHost() || pMyTeam()) && ['finished','confirmed','disputed'].includes(L.state)){
       const left = pFixLeft();
       if(left > 0){
         h += '<button class="big" id="lobFix">Ergebnis korrigieren</button>'
@@ -1515,35 +1514,23 @@ function renderLobby(){
       }
     }
     if(pMyTeam() && !rq){
-      if(L.state === 'running' && !host) h += '<button class="big" id="lobAbort">Abbruch beantragen</button>';
-      // Löschen entscheidet der Host. Mitspieler widersprechen dem Ergebnis („Stimmt nicht“), statt zu löschen.
-      if(host && ['finished','confirmed','disputed'].includes(L.state)) h += '<button class="big danger" id="lobDel">Spiel löschen</button>';
+      if(L.state === 'running') h += '<button class="big" id="lobAbort">Abbruch beantragen</button>';
+      // Löschen: jeder Mitspieler beantragt, die Gegenseite stimmt zu (v3.66)
+      if(['finished','confirmed','disputed'].includes(L.state)) h += '<button class="big danger" id="lobDel">Spiel löschen</button>';
     }
     h += !det && !lob && pIsHost() && ['finished','confirmed','disputed'].includes(L.state) && !L.next
       ? '<button class="big danger" id="lobBack">Lobby schließen</button>'
       : '<button class="big" id="lobBack">Zurück</button>';
   }
   if(lob && lob.open && !det){
-    const cl = lob.claim, meAcc = PL.me && lob.members.some(m=>m.player_id === PL.me.id && m.present && m.kind === 'account');
-    if(cl){
-      const mine = PL.me && cl.by === PL.me.id;
-      h += '<div class="card todo"><h2>' + (mine ? 'Dein Antrag läuft' : esc(cl.nickname) + ' möchte Host werden') + '</h2>'
-        + '<div class="clbar" role="progressbar" aria-label="Restzeit des Antrags"><i style="--s:' + Math.min(1, cl.left / 60).toFixed(3) + ';animation-duration:' + cl.left + 's"></i></div>'
-        + (lhost ? '<p class="lead">Ohne Antwort wechselt die Rolle in ca. ' + cl.left + ' s.</p>'
-                   + '<div class="two"><button class="big primary" id="lobClaimOk">Übergeben</button><button class="big" id="lobClaimNo">Ablehnen</button></div>'
-          : mine ? '<p class="lead">In ca. ' + cl.left + ' s bist du Host, wenn niemand ablehnt.</p><button class="big" id="lobClaimBack">Zurückziehen</button>'
-          : '<p class="hint">Der Host kann ablehnen. Sonst wechselt die Rolle in ca. ' + cl.left + ' s.</p>') + '</div>';
-      if(mine) setTimeout(()=>{ if(L && L.lobby && L.lobby.claim) pLobbyPoll(0) }, (cl.left + 1) * 1000);
-    }
+    const meAcc = PL.me && lob.members.some(m=>m.player_id === PL.me.id && m.present && m.kind === 'account');
     let mh = '';
-    if(host && L.state === 'lobby'){
+    if(ed && L.state === 'lobby'){
       mh += '<button class="big lpset" id="lobSet">⚙ Spiel-Einstellungen<small>' + esc(pRotText(lob)) + (L.tbl ? ' · ' + esc(tblLabel(L.tbl, L.tn)) : '') + '</small></button>';
       if(lpHere(lob) > need * 2 || lob.games.length) mh += '<button class="big" id="lobSuggest">↻ Aufstellung vorschlagen</button>';
-      mh += '<button class="big" id="lobLock">' + (lob.locked ? '🔓 Plätze freigeben' : '🔒 Plätze sperren – nur ich verteile') + '</button>';
     }
-    if(lhost && lob.members.some(m=>m.present && m.kind === 'account' && m.player_id !== PL.me.id))
-      mh += '<button class="big" id="lobHostTo">Host übergeben</button>';
-    if(!lhost && meAcc && !cl) mh += '<button class="big" id="lobClaim">Host übernehmen</button>';
+    if(meAcc && lob.host !== PL.me.id) mh += '<button class="big lpset" id="lobClaim">📱 Ich zähle<small>Jetzt zählt ' + esc(pLobCounter(lob)) + '. Danach zählt dieses Handy beide Teams.</small></button>';
+    else if(meAcc) mh += '<p class="hint">📱 Dieses Handy zählt beide Teams. Jeder kann mit „Ich zähle“ übernehmen.</p>';
     const others = lob.members.some(m=>m.present && PL.me && m.player_id !== PL.me.id);
     if(!(L.state === 'running' && pMyTeam()) && (!lhost || others)) mh += '<button class="big" id="lobGone">Ich bin weg</button>';
     if(lhost) mh += '<button class="big danger" id="lobClose">Lobby schließen</button>';
@@ -1556,13 +1543,9 @@ function renderLobby(){
   on('lobCancel', pCancelLobby);
   on('lobLeave', pLeaveMatch);
   on('lobNewCode', pLobNewCode);
-  on('lobHostTo', pLobHostTo);
   on('lobClose', ()=>pLobClose(L.lobby.id));
   on('lobGone', pLobGone);
   on('lobClaim', pLobClaim);
-  on('lobClaimOk', ()=>pLobClaimAnswer(true));
-  on('lobClaimNo', ()=>pLobClaimAnswer(false));
-  on('lobClaimBack', ()=>pLobClaimAnswer(false));
   on('lobBack', async ()=>{
     if(L.det){ const b = PDET.back || 'play'; L = null; pLobbyStop(); PDET = {id:null, back:'play'}; if(b === 'rank'){ show('rank'); renderBilanz(); return } return go(b) }
     if(!L.lobby && pIsHost() && ['finished','confirmed','disputed'].includes(L.state) && !L.next && !await pAskCloseLobby()) return;
@@ -1585,12 +1568,11 @@ function renderLobby(){
   on('lobReqNo', ()=>pEndAnswer(L.id, false));
   on('lobReqBack', ()=>pEndAnswer(L.id, false));
   document.querySelectorAll('#lobDev [data-dev]').forEach(b=>b.onclick = ()=>pSetDevice(b.dataset.dev || null));
-  on('lobLock', ()=>lpCall('lobby_set_lock', {p_lobby:L.lobby.id, p_locked:!L.lobby.locked}, 'Nicht geändert', L.lobby.locked ? 'Plätze sind frei' : 'Nur du verteilst die Plätze'));
   on('lobCode', ()=>lpCodeDlg());
   on('lobInvite', ()=>lpCodeDlg());
   on('lpCat', pLobToggleCat);
   on('lpRules', pEditRulesLobby);
-  on('lobSitOut', ()=>lpCall('lobby_set_mode', {p_lobby:L.lobby.id, p_rot:null, p_balance:null, p_host_plays:false}, 'Nicht möglich', 'Du setzt aus und zählst nur'));
+  on('lobNoteOk', e=>{ try{ localStorage.setItem('kt_note_' + L.lobby.id, e.currentTarget.dataset.at) }catch(x){} renderLobby() });
   qWire();
 }
 async function pEditRulesLobby(){
@@ -1644,10 +1626,6 @@ $('#lobBody').addEventListener('click', async e=>{
       const {sb} = await pSb();
       let r;
       if(bb.dataset.seat){
-        if(PL.me && bb.dataset.seat === PL.me.id && L.lobby.host_plays === false){
-          const q = await sb.rpc('lobby_set_mode', {p_lobby:L.lobby.id, p_rot:null, p_balance:null, p_host_plays:true});
-          if(q.error) throw q.error;
-        }
         r = await sb.rpc('lobby_seat', {p_match:L.id, p_player:bb.dataset.seat, p_team:+bb.dataset.st});
       }
       else {
@@ -1679,10 +1657,9 @@ $('#lobBody').addEventListener('click', async e=>{
       if(r.error) throw r.error;
     } else if(b.dataset.rm){
       if(L.lobby && PL.me && b.dataset.rm === PL.me.id){
-        // Host setzt aus: merkt sich die Lobby, damit Vorschläge ihn nicht wieder einplanen
-        const r = await sb.rpc('lobby_set_mode', {p_lobby:L.lobby.id, p_rot:null, p_balance:null, p_host_plays:false});
+        const r = await sb.rpc('leave_match', {p_match:L.id});
         if(r.error) throw r.error;
-        toast('Du setzt aus und zählst nur');
+        toast('Du sitzt auf der Bank');
       } else {
         const r = await sb.from('match_players').delete()
           .eq('match_id', L.id).eq('player_id', b.dataset.rm);
@@ -1742,7 +1719,22 @@ function pAskCloseLobby(){
 }
 
 /* ---------- Lobby-Abend ---------- */
-function pLobHost(){ return !!(L && PL.me && (L.lobby ? L.lobby.host === PL.me.id : L.host === PL.me.id)) }
+/* v3.66: kein Host mehr. In der Lobby darf jeder mit Konto alles. „host“ heißt nur noch: dieses Handy zählt beide Teams. */
+function pLobCan(){ return !!(L && PL.me && (L.lobby ? L.lobby.open !== false && L.lobby.members.some(m=>m.player_id === PL.me.id && m.present && m.kind === 'account') : L.host === PL.me.id)) }
+function pLobHost(){ return pLobCan() }
+function pCounterName(){
+  const id = L && L.host, m = L && (L.players.find(x=>x.player_id === id) || (L.lobby && L.lobby.members.find(x=>x.player_id === id)));
+  return m ? m.nickname : 'Jemand';
+}
+function pLobCounter(lob){ const m = lob.members.find(x=>x.player_id === lob.host); return m ? m.nickname : 'niemand' }
+/* Hinweis „Basti hat geändert: …“ – für alle außer dem, der geändert hat, bis „OK“ */
+function pNoteHtml(lob){
+  const n = lob && lob.note; if(!n || !PL.me || n.by === PL.me.id) return '';
+  let seen = ''; try{ seen = localStorage.getItem('kt_note_' + lob.id) || '' }catch(e){}
+  if(seen === n.at) return '';
+  return '<div class="lpnote" role="status"><span>✎ <b>' + esc(n.nickname || 'Jemand') + '</b> hat geändert: ' + esc(n.text) + '</span>'
+    + '<button type="button" class="link" id="lobNoteOk" data-at="' + esc(n.at) + '">OK</button></div>';
+}
 function pBenchCard(){
   const lob = L.lobby, lhost = pLobHost(), need = L.mode === 'single' ? 1 : 2;
   const inGame = id => L.players.some(p=>p.player_id === id);
@@ -1755,13 +1747,12 @@ function pBenchCard(){
   h += '<div class="blockh">Bank</div>';
   if(!bench.length) h += '<p class="hint">Niemand auf der Bank.</p>';
   for(const m of bench){
-    h += '<div class="lrow"><b>' + esc(m.nickname) + (m.player_id === lob.host ? ' <small>Host</small>' : '')
+    h += '<div class="lrow"><b>' + esc(m.nickname) + (m.player_id === lob.host ? ' <small>zählt</small>' : '')
       + (m.kind === 'guest' ? ' <small>Gast</small>' : '') + '</b>';
     if(lhost){
       if(L.state === 'lobby') for(const t of [1,2]) if(free(t))
         h += '<button class="lbtn" data-seat="' + m.player_id + '" data-st="' + t + '">→ Team ' + t + '</button>';
-      if(m.player_id !== lob.host){
-        if(m.kind === 'account') h += '<button class="lbtn" data-ban="' + m.player_id + '">Sperren</button>';
+      if(!PL.me || m.player_id !== PL.me.id){
         h += '<button class="lbtn del" data-out="' + m.player_id + '" aria-label="Aus der Lobby nehmen">✕</button>';
       }
     }
@@ -1804,19 +1795,6 @@ async function pLobNewCode(){
     await pLobbyLoad(L.id); renderLobby(); toast('Neuer Code: ' + r.data) }
   catch(e){ toast(errText(e, 'Nicht möglich')) }
 }
-async function pLobHostTo(){
-  const list = L.lobby.members.filter(m=>m.present && m.kind === 'account' && m.player_id !== PL.me.id);
-  let chosen = null;
-  await dlg('<h3 class="dtitle">Host übergeben</h3><p class="dmsg">Wer übernimmt? Der neue Host stellt die Spiele zusammen und zählt. Du bleibst in der Lobby und kannst danach gehen.</p><div class="picklist">'
-    + list.map(m=>'<button class="pickrow" data-pid="' + m.player_id + '">' + esc(m.nickname) + '</button>').join('') + '</div>',
-    [{t:'Abbrechen', v:null, cancel:true}],
-    o => o.addEventListener('click', ev=>{ const b = ev.target.closest('[data-pid]'); if(!b) return;
-      chosen = b.dataset.pid; o.querySelector('.dbtns [data-i="0"]').click() }));
-  if(!chosen) return;
-  try{ const {sb} = await pSb(); const r = await sb.rpc('lobby_set_host', {p_lobby:L.lobby.id, p_player:chosen}); if(r.error) throw r.error;
-    toast('Host übergeben'); await pLobbyLoad(L.id); renderLobby() }
-  catch(e){ toast(errText(e, 'Nicht möglich')) }
-}
 async function pLobClose(lobbyId){
   if(!await pAskCloseLobby()) return false;
   try{ const {sb} = await pSb(); const r = await sb.rpc('lobby_close', {p_lobby:lobbyId}); if(r.error) throw r.error }
@@ -1826,39 +1804,28 @@ async function pLobClose(lobbyId){
 }
 function pHostChanged(lob){
   const m = lob.members.find(x=>x.player_id === lob.host);
-  toast(PL.me && lob.host === PL.me.id ? 'Du bist jetzt Host' : (m ? m.nickname : 'Jemand') + ' ist jetzt Host');
+  toast(PL.me && lob.host === PL.me.id ? 'Du zählst jetzt für beide Teams' : (m ? m.nickname : 'Jemand') + ' zählt jetzt');
 }
+/* „Ich zähle“ (v3.66): sofort, ohne Antrag. Läuft gerade ein Spiel, geht es direkt ins Zählen. */
 async function pLobClaim(lobbyId){
   const id = typeof lobbyId === 'string' ? lobbyId : L.lobby.id;
-  if(!await ask('Der Host bekommt eine Nachricht und kann ablehnen. Antwortet er nicht, bist du nach 60 Sekunden Host – auch mitten im Spiel, dann zählst du weiter.',
-    {title:'Host übernehmen?', ok:'Beantragen'})) return;
   try{ const {sb} = await pSb(); const r = await sb.rpc('lobby_claim', {p_lobby:id}); if(r.error) throw r.error;
-    toast('Beantragt – in 60 s bist du Host, wenn niemand ablehnt') }
+    toast('Du zählst jetzt für beide Teams') }
   catch(e){ return toast(errText(e, 'Nicht möglich')) }
-  if(L){ await pLobbyLoad(L.id).catch(()=>{}); if(!$('#mine').classList.contains('hidden')) renderMine(); else renderLobby() }
+  if(!L) return;
+  await pLobbyLoad(L.id).catch(()=>{});
+  if(L.state === 'running' && pIsHost()){ const n = L.id; if(typeof wake === 'function') wake(false); if(typeof miStop === 'function') miStop(); pLobbyStop(); L = null; return pOpen(n) }
+  if(!$('#mine').classList.contains('hidden')) renderMine(); else renderLobby();
 }
-async function pLobClaimAnswer(ok, lobbyId){
-  const id = lobbyId || (L && L.lobby && L.lobby.id);
-  try{ const {sb} = await pSb(); const r = await sb.rpc('lobby_claim_answer', {p_lobby:id, p_ok:ok}); if(r.error) throw r.error;
-    toast(r.data === 'done' ? 'Host übergeben' : r.data === 'rejected' ? 'Abgelehnt – du bleibst Host' : r.data === 'withdrawn' ? 'Antrag zurückgezogen' : 'Schon erledigt') }
-  catch(e){ return toast(errText(e, 'Nicht möglich')) }
-  if(L && !$('#lobby').classList.contains('hidden')){ await pLobbyLoad(L.id).catch(()=>{}); renderLobby() }
-}
-/* Host zählt gerade: Antrag als Dialog; hat er die Rolle verloren, zur Lobby */
-let pClaimSeen = '';
+/* Wer zählt und es nicht mehr tut (jemand hat übernommen): zurück in die Lobby */
 async function pHostLobbyCheck(lob){
   if(!P || !lob || !PL.me) return;
   if(lob.host !== PL.me.id){ pHostChanged(lob); const n = lob.current || P.id; pClose(); return pOpenLobby(n) }
-  const cl = lob.claim; if(!cl){ pClaimSeen = ''; return }
-  const key = cl.by + ':' + P.id; if(pClaimSeen === key) return; pClaimSeen = key;
-  const v = await dlg('<h3 class="dtitle">' + esc(cl.nickname) + ' möchte Host werden</h3><p class="dmsg">Ohne Antwort wechselt die Rolle in ca. ' + cl.left + ' s. Der neue Host zählt dann weiter.</p>',
-    [{t:'Ablehnen', v:'no', cls:'primary', primary:true}, {t:'Übergeben', v:'ok'}, {t:'Später', v:null, cancel:true}]);
-  if(v) await pLobClaimAnswer(v === 'ok', lob.id);
 }
 
 async function pLobGone(){
-  const lh = pLobHost();
-  if(!await ask((lh ? 'Die Host-Rolle geht an den, der am längsten in der Lobby ist. Ist niemand mehr da, schließt die Lobby. ' : '')
+  const lh = L.lobby && PL.me && L.lobby.host === PL.me.id;
+  if(!await ask((lh ? 'Das Zählen geht an den, der am längsten in der Lobby ist. Ist niemand mehr da, schließt die Lobby. ' : '')
       + 'Du bist dann nicht mehr in der Lobby und wirst nicht mehr eingesetzt. Mit dem Code kommst du jederzeit wieder rein.',
     {title:'Ich bin weg?', ok:'Ich bin weg'})) return;
   try{ const {sb} = await pSb(); const r = await sb.rpc('lobby_remove', {p_lobby:L.lobby.id}); if(r.error) throw r.error }
@@ -1894,7 +1861,7 @@ async function pConfirm(decision){
   if(decision === 'reject'){
     const v = await askText('Was stimmt nicht?',
       {placeholder:'z. B. „war 5:4“', max:200, ok:'Widersprechen',
-       hint:'Der Host sieht deinen Hinweis und kann das Ergebnis innerhalb von 2 Stunden nach Spielende korrigieren. Das Feld darf leer bleiben.'});
+       hint:'Die anderen sehen deinen Hinweis. Korrigieren kann jeder Mitspieler bis 2 Stunden nach Spielende. Das Feld darf leer bleiben.'});
     if(v === null) return;
     comment = v.trim() || null;
   } else {
@@ -2159,10 +2126,10 @@ function pDevText(d){ return d === 'team' ? 'Team-Handy' : d === 'own' ? 'zählt
 function pMyDevice(){ const p = L && PL.me && L.players.find(x=>x.player_id === PL.me.id); return p ? p.device || null : null }
 function pDevCard(){
   const d = pMyDevice(), dbl = L.mode === 'double';
-  const opts = [[null,'Host zählt'],['own','Eigenes Handy']].concat(dbl ? [['team','Team-Handy']] : []);
-  const hint = d === 'own' ? (dbl ? 'Du tippst nur deine eigenen Tore. Dein Partner zählt seine selbst, sonst trägt sie der Host ein.' : 'Du tippst deine Tore selbst.')
+  const opts = [[null,'Zähl-Handy'],['own','Eigenes Handy']].concat(dbl ? [['team','Team-Handy']] : []);
+  const hint = d === 'own' ? (dbl ? 'Du tippst nur deine eigenen Tore. Dein Partner zählt seine selbst, sonst trägt sie das Zähl-Handy ein.' : 'Du tippst deine Tore selbst.')
     : d === 'team' ? 'Du zählst alle Tore deines Teams und tippst jeweils den Schützen an. Dein Partner zählt dann nicht selbst.'
-    : 'Der Host zählt. Du siehst den Stand live.';
+    : esc(pCounterName()) + ' zählt für alle. Du siehst den Stand live.';
   return '<div class="card"><h2>Wie zählst du?</h2><div class="chips sc" id="lobDev">'
     + opts.map(([v,t])=>'<button class="chip' + (d === v ? ' on' : '') + '" data-dev="' + (v || '') + '">' + t + '</button>').join('')
     + '</div><p class="hint">' + hint + ' Bestätigt wird am Ende trotzdem.</p>'
@@ -2238,7 +2205,7 @@ function miPoll(d){
     if(!L || $('#mine').classList.contains('hidden')) return;
     try{
       await pLobbyLoad(L.id); miNet = true;
-      if(L.state === 'running' && pIsHost()){ wake(false); miStop(); toast('Du bist jetzt Host'); const n = L.id; L = null; return pOpen(n) }
+      if(L.state === 'running' && pIsHost()){ wake(false); miStop(); toast('Du zählst jetzt für beide Teams'); const n = L.id; L = null; return pOpen(n) }
       if(L.state !== 'running' || !pMyDevice()){ wake(false); miStop(); return pOpenLobby(L.id) }
     }catch(e){ if(e && e.gone){ wake(false); return pGoneExit() } miNet = false }
     renderMine(); pReqPrompt(L); miPoll();
@@ -2267,7 +2234,7 @@ function renderMine(){
   goalFx('mine', L.id, s.score1, s.score2, s.set_no, x=>x === t ? 0 : 1, $('#miScore'), '.miteam b');
   miLast = key;
   const on = miOnline();
-  $('#miSync').textContent = !on ? 'Verbindung weg – Tippen gesperrt, der Host zählt weiter'
+  $('#miSync').textContent = !on ? 'Verbindung weg – Tippen gesperrt, das Zähl-Handy zählt weiter'
     : miBusy ? 'Wird gezählt …' : 'Live · ' + (dev === 'team' ? 'Team-Handy' : 'eigenes Handy');
   $('#miSync').classList.toggle('bad', !on);
   const dis = !on || miBusy ? ' disabled' : '';
@@ -2283,7 +2250,7 @@ function renderMine(){
   $('#miFoot').innerHTML = '<button id="miUndo"' + dis + '>' + icon('undo') + '<small>Rückgängig</small></button>'
     + (pos ? '<button id="miSwap"' + dis + '>' + icon('swap') + '<small>' + swapT + '</small></button>' : '')
     + (full ? '<button id="miOwn"' + dis + '>Eigentor<small>vom Gegner</small></button>' : '')
-    + (L.lobby && L.lobby.open && L.lobby.host !== PL.me.id && !L.lobby.claim ? '<button id="miClaim"' + dis + '>' + icon('swap') + '<small>Host werden</small></button>' : '')
+    + (L.lobby && L.lobby.open && L.lobby.host !== PL.me.id ? '<button id="miClaim"' + dis + '>' + icon('swap') + '<small>Ich zähle alles</small></button>' : '')
     + '<button id="miEnd"' + (on ? '' : ' disabled') + '>' + icon('stop') + '<small>Abbruch</small></button>';
   const rq = pReq(L);
   if(rq && on && !miBusy) $('#miSync').textContent = rq.mine ? 'Abbruch beantragt – wartet auf die Gegenseite' : rq.who + ' möchte abbrechen';
@@ -2343,8 +2310,8 @@ $('#miBack').onclick = ()=>{ miStop(); wake(false); L = null; go('play') };
 $('#miInfo').onclick = ()=>info('Selbst zählen',
   '<p class="dmsg">Oben steht der Stand, <b>dein Team links</b>. Tippe <b>TOR</b>, wenn ' + (pMyDevice() === 'team' ? 'jemand aus deinem Team' : 'du') + ' getroffen hast.</p>'
   + '<p class="dmsg">Du trägst nur Tore für dein Team ein, nie für den Gegner. Ein <b>Eigentor</b> des Gegners trägst du ein, weil der Punkt an euch geht.</p>'
-  + '<p class="dmsg"><b>Rückgängig</b> nimmt das letzte Tor des Spiels zurück, wenn du es eingetragen hast oder Schütze warst. Sonst kann es der Host.</p>'
-  + '<p class="dmsg">Ohne Netz ist der Knopf gesperrt, damit nichts doppelt zählt. Der Host kann immer für alle zählen.</p>'
+  + '<p class="dmsg"><b>Rückgängig</b> nimmt das letzte Tor des Spiels zurück, wenn du es eingetragen hast oder Schütze warst. Sonst kann es, wer für alle zählt.</p>'
+  + '<p class="dmsg">Ohne Netz ist der Knopf gesperrt, damit nichts doppelt zählt. Wer für alle zählt, kann immer zählen.</p>'
   + '<p class="dmsg">Am Ende bestätigt die Gegenseite das Ergebnis wie gewohnt.</p>');
 window.addEventListener('online', ()=>{ if(L && !$('#mine').classList.contains('hidden')){ miNet = true; renderMine() } });
 window.addEventListener('offline', ()=>{ if(L && !$('#mine').classList.contains('hidden')) renderMine() });
@@ -2352,7 +2319,7 @@ window.addEventListener('offline', ()=>{ if(L && !$('#mine').classList.contains(
 /* ---------- Abbrechen und Löschen mit Zustimmung (v3.27) ----------
    Abbrechen (laufend, ohne Wertung) und Löschen (beendet, endgültig) beantragt
    jeder Mitspieler; zustimmen muss jemand mit Konto aus dem anderen Team. Gegen
-   reine Gäste entscheidet der Host. Maßgeblich ist request_end/answer_end. */
+   reine Gäste entscheidet, wer zählt. Maßgeblich ist request_end/answer_end. */
 function pGone(err){
   // Kein Spiel mehr unter dieser Nummer: gelöscht (oder nie sichtbar)
   if(err && (err.code === 'PGRST116' || /no rows|0 rows/i.test(err.message || ''))) return Object.assign(new Error('gelöscht'), {gone:true});
@@ -2383,38 +2350,6 @@ function pApprovers(o){
 }
 async function pEndRequest(id, kind, ctx){
   const who = pApprovers(ctx), del = kind === 'delete';
-  // Der Host entscheidet selbst; Beantragen bleibt als Option
-  if(who.length && ctx && PL.me && ctx.host === PL.me.id){
-    const v = await dlg('<h3 class="dtitle">' + (del ? 'Spiel löschen' : 'Spiel abbrechen') + '</h3>'
-      + '<p class="dmsg">' + (del ? 'Das Spiel ist danach für alle endgültig weg, auch aus Bilanz und Wertung.' : 'Das Spiel wird nicht gewertet.')
-      + ' Als Host kannst du das allein entscheiden oder die Gegenseite (' + esc(who.join(' oder ')) + ') um Zustimmung bitten.</p>',
-      [{t:del ? 'Jetzt löschen' : 'Jetzt abbrechen', v:'now', cls:'primary danger', primary:true},
-       {t:'Beantragen', v:'ask'}, {t:'Zurück', v:null, cancel:true}]);
-    if(!v) return;
-    if(v === 'now'){
-      try{
-        const {sb} = await pSb();
-        const {data, error} = await sb.rpc('host_end', {p_match:id, p_kind:kind});
-        if(error){
-          // Gewertetes Spiel: hier muss die Gegenseite zustimmen
-          if(/Gegenseite zustimmen/.test(error.message || '')){
-            toast('Gewertetes Spiel: die Gegenseite muss zustimmen');
-            const {data:d2, error:e2} = await sb.rpc('request_end', {p_match:id, p_kind:kind});
-            if(e2) throw e2;
-            return pEndAfter(id, d2, kind);
-          }
-          throw error;
-        }
-        return pEndAfter(id, data, kind);
-      }catch(e){ return toast(errText(e)) }
-    }
-    try{
-      const {sb} = await pSb();
-      const {data, error} = await sb.rpc('request_end', {p_match:id, p_kind:kind});
-      if(error) throw error;
-      return pEndAfter(id, data, kind);
-    }catch(e){ return toast(errText(e)) }
-  }
   const body = (del ? 'Das Spiel ist danach für alle endgültig weg, auch aus Bilanz und Wertung.' : 'Das Spiel wird nicht gewertet.')
     + (who.length ? ' ' + who.join(' oder ') + ' muss zustimmen.' : '');
   if(!await ask(body, {title:(del ? 'Spiel löschen' : 'Spiel abbrechen') + (who.length ? ' beantragen?' : '?'),
@@ -2469,7 +2404,7 @@ async function pReqPrompt(o, force){
   else if(v === 'no') await pEndAnswer(o.id, false);
 }
 
-/* ---------- Ablauf im Lobby-Abend (v3.46): Rotation, Elo-Ausgleich, Host setzt aus ---------- */
+/* ---------- Ablauf im Lobby-Abend (v3.46): Rotation, Elo-Ausgleich ---------- */
 const ROT = {
   bank:{t:'Bank zuerst', d:'Wer wartet, spielt. Dann, wer heute am wenigsten gespielt hat.'},
   king:{t:'Gewinner bleibt', d:'Sieger bleiben, Herausforderer kommen von der Bank. Nach 3 Siegen in Folge auf die Bank.'},
@@ -2477,8 +2412,7 @@ const ROT = {
 };
 function pRotText(lob){
   const r = ROT[lob.rot] || ROT.bank;
-  return r.t + (lob.rot !== 'same' && lob.balance !== false && L && L.mode === 'double' ? ' · Teams nach Elo' : '')
-    + (lob.host_plays === false ? ' · Host setzt aus' : '');
+  return r.t + (lob.rot !== 'same' && lob.balance !== false && L && L.mode === 'double' ? ' · Teams nach Elo' : '');
 }
 async function pLobRot(){
   const lob = L && L.lobby; if(!lob) return;
@@ -2486,18 +2420,16 @@ async function pLobRot(){
   const dbl = L.mode === 'double';
   const html = '<h3 class="dtitle">Nächstes Spiel</h3><p class="dmsg">Nur ein Vorschlag – vor dem Start änderbar.</p>'
     + '<div class="rotopts">' + Object.entries(ROT).map(([k,o])=>'<button type="button" class="rotopt' + (k === rot ? ' on' : '') + '" data-rot="' + k + '"><b>' + o.t + '</b><small>' + o.d + '</small></button>').join('') + '</div>'
-    + (dbl ? '<label class="row"><span>Teams nach Elo ausgleichen<small>Elo-Summen möglichst gleich</small></span><input type="checkbox" id="rotBal"' + (lob.balance !== false ? ' checked' : '') + '></label>' : '')
-    + '<label class="row"><span>Ich spiele mit<small>Aus: du stellst auf und zählst nur</small></span><input type="checkbox" id="rotHost"' + (lob.host_plays !== false ? ' checked' : '') + '></label>';
-  let bal = lob.balance !== false, hp = lob.host_plays !== false;
+    + (dbl ? '<label class="row"><span>Teams nach Elo ausgleichen<small>Elo-Summen möglichst gleich</small></span><input type="checkbox" id="rotBal"' + (lob.balance !== false ? ' checked' : '') + '></label>' : '');
+  let bal = lob.balance !== false;
   const v = await dlg(html, [{t:'Speichern & neu aufstellen', v:'re', cls:'primary'}, {t:'Nur speichern', v:'save'}, {t:'Abbrechen', v:null, cancel:true}], o=>{
     o.querySelectorAll('[data-rot]').forEach(b=>b.onclick = ()=>{ rot = b.dataset.rot; o.querySelectorAll('[data-rot]').forEach(x=>x.classList.toggle('on', x === b)) });
     const cb = o.querySelector('#rotBal'); if(cb) cb.onchange = ()=>{ bal = cb.checked };
-    o.querySelector('#rotHost').onchange = e=>{ hp = e.target.checked };
   });
   if(!v) return;
   try{
     const {sb} = await pSb();
-    const r = await sb.rpc('lobby_set_mode', {p_lobby:lob.id, p_rot:rot, p_balance:bal, p_host_plays:hp});
+    const r = await sb.rpc('lobby_set_mode', {p_lobby:lob.id, p_rot:rot, p_balance:bal, p_host_plays:null});
     if(r.error) throw r.error;
     if(v === 're') return pLobSuggest(true);
     await pLobbyLoad(L.id); renderLobby(); toast('Gespeichert');
@@ -2541,7 +2473,7 @@ async function pLobSettings(){
 
 /* ---------- Lobby neu (v3.60): Kopfzeile, Tisch-Grafik, Plätze selbst belegen ----------
    Sturm immer rechts, Abwehr links. Antippen: freier Platz = hinsetzen, man selbst = Sturm/Abwehr tauschen,
-   jemand anderes = Profil (Host: Auswahl). Der Host kann die Plätze sperren. */
+   jemand anderes = Auswahl (jeder in der Lobby, v3.66). */
 function lpHere(lob){ return lob.members.filter(m=>m.present).length }
 function lpIni(n){ n = String(n || '?').trim(); const w = n.split(/\s+/); return (w.length > 1 ? w[0][0] + w[1][0] : n.slice(0, 2)).toUpperCase() }
 function lpHead(lob){
@@ -2553,7 +2485,7 @@ function lpHead(lob){
     + (lob.code ? '<button type="button" class="lpcode" id="lobCode" aria-label="Code und QR-Code zeigen">' + QR_ICON + '<b>' + esc(lob.code) + '</b></button>' : '') + '</div>'
     + '<div class="ctxbar">' + lpPills(lob, g) + tipBtn('ctx') + '</div></div>';
 }
-// Art-Pille schaltet Locker/Wertung um, Regel-Pille öffnet die Regeln – beides nur für den Host
+// Art-Pille schaltet Locker/Wertung um, Regel-Pille öffnet die Regeln – für jeden in der Lobby (v3.66)
 function lpPills(lob, g){
   const can = pLobHost() && L.state === 'lobby' && lob.open;
   const cat = L.cat === 'casual';
@@ -2562,7 +2494,7 @@ function lpPills(lob, g){
     : '<span class="cx ' + cls + '">' + txt + '</span>';
   return pill('lpCat', cat ? 'ca' : 'rk', cat ? 'Locker' : 'Gewertet', cat ? 'Auf Wertung umschalten' : 'Auf locker umschalten')
     + pill('lpRules', '', (L.mode === 'single' ? 'Einzel' : 'Doppel') + ' · ' + esc(pRuleShort(L.gps, L.stw, L.rules)), 'Regeln ändern')
-    + (g ? '<span class="cx">👥 ' + esc(g) + '</span>' : '') + (lob.locked ? '<span class="cx">🔒 Host verteilt</span>' : '');
+    + (g ? '<span class="cx">👥 ' + esc(g) + '</span>' : '');
 }
 async function pLobToggleCat(){
   if(!L) return; const to = L.cat === 'casual' ? 'ranked' : 'casual', r = L.rules || {};
@@ -2596,13 +2528,13 @@ function lpSeat(p, t, sp, edit){
   const me = PL.me && p && p.player_id === PL.me.id;
   const lbl = sp === 'off' ? 'Sturm' : sp === 'def' ? 'Abwehr' : '';
   if(!p){
-    const lock = L.lobby && L.lobby.locked && !pIsHost();
+    const lock = false;
     return '<button type="button" class="lpseat free' + (lock ? ' lock' : '') + '" data-st="' + t + '"' + (sp ? ' data-sp="' + sp + '"' : '') + (edit ? '' : ' disabled')
       + '><span class="lpav">' + (lock ? '🔒' : '＋') + '</span><span class="lpnm">' + (edit && !lock ? 'Hier spielen' : 'frei') + '</span><span class="lppos">' + lbl + '</span></button>';
   }
   return '<button type="button" class="lpseat t' + t + (me ? ' me' : '') + (p.kind === 'guest' ? ' guest' : '') + '" data-st="' + t + '"' + (sp ? ' data-sp="' + sp + '"' : '') + ' data-pid="' + p.player_id + '">'
     + '<span class="lpav">' + esc(lpIni(p.nickname)) + (p.device && !p.is_host ? '<i class="lpdev">📱</i>' : '') + '</span>'
-    + '<span class="lpnm">' + esc(p.nickname) + (p.is_host ? ' <small>Host</small>' : '') + '</span>' + (p.kind === 'guest' ? '<span class="gtag">Gast</span>' : '') + '<span class="lppos">' + lbl + '</span>'
+    + '<span class="lpnm">' + esc(p.nickname) + (p.is_host ? ' <small>zählt</small>' : '') + '</span>' + (p.kind === 'guest' ? '<span class="gtag">Gast</span>' : '') + '<span class="lppos">' + lbl + '</span>'
     + (p.device && !p.is_host ? '<span class="lpdevt">📱 ' + pDevText(p.device) + '</span>' : '') + '</button>';
 }
 function lpTeam(t, edit){
@@ -2619,14 +2551,14 @@ function lpTeam(t, edit){
     + '<div class="lpseats' + (need === 1 ? ' one' : '') + '">' + seats + '</div></div>';
 }
 function lpPitch(duel){
-  const lob = L.lobby, edit = L.state === 'lobby' && !duel, host = pIsHost(), need = L.mode === 'single' ? 1 : 2;
+  const lob = L.lobby, edit = L.state === 'lobby' && !duel, host = pLobCan(), need = L.mode === 'single' ? 1 : 2;
   const pos = L.detail === 'full' && L.mode === 'double';
   let h = '<div class="card lppitch">' + lpTeam(1, edit) + '<div class="lpvs">gegen</div>' + lpTeam(2, edit);
   const mine = pMyTeam();
   if(L.state === 'lobby' && !duel){
     h += '<p class="hint center lptip">' + (mine && pos ? 'Tippe auf dich, um Sturm und Abwehr zu tauschen.'
       : mine ? 'Tippe auf andere, um ihr Profil zu sehen.'
-      : lob.locked && !host ? 'Der Host verteilt die Plätze.' : 'Tippe auf einen freien Platz, um mitzuspielen.') + '</p>';
+      : 'Tippe auf einen freien Platz, um mitzuspielen.') + '</p>';
   }
   const bench = lob.members.filter(m=>m.present && !L.players.some(p=>p.player_id === m.player_id));
   if(bench.length){
@@ -2643,11 +2575,9 @@ function lpPitch(duel){
     const n = L.players.length;
     if(host) h += full && posOk ? '<button class="big primary lpgo" id="lobStart">Los!</button>'
       : '<button class="big lpgo" id="lobStart" disabled>' + (full ? 'Sturm und Abwehr klären' : 'Warte auf Spieler · ' + n + ' von ' + need * 2) + '</button>';
-    else h += '<p class="hint center">' + (full && posOk ? 'Alle da – der Host startet.' : 'Warte auf Spieler · ' + n + ' von ' + need * 2) + '</p>';
-    if(host && lob.host_plays === false) h += '<p class="hint center">Du setzt aus und zählst nur.</p>';
+    else h += '<p class="hint center">' + (full && posOk ? 'Alle da – gleich geht es los.' : 'Warte auf Spieler · ' + n + ' von ' + need * 2) + '</p>';
     // Selbst auf die Bank: für alle sichtbar, nicht im Menü versteckt (Oliver 10.12.)
-    if(mine) h += host ? '<button class="link lpbenchbtn" id="lobSitOut">Auf die Bank – ich zähle nur</button>'
-                       : '<button class="link lpbenchbtn" id="lobLeave">Auf die Bank setzen</button>';
+    if(mine) h += '<button class="link lpbenchbtn" id="lobLeave">Auf die Bank setzen</button>';
   }
   return h + '</div>';
 }
@@ -2678,10 +2608,7 @@ async function lpPersonSheet(pid){
     b.push({t: pid === me ? 'Ich setze aus' : 'Auf die Bank', v:'bench'});
   }
   if(edit && !p) for(const t of [1,2]) if(free(t)) b.push({t:'In Team ' + t + ' setzen', v:'t' + t});
-  if(pid !== me && lob.host === me){
-    b.push({t:'Aus der Lobby nehmen', v:'out'});
-    if(m.kind === 'account') b.push({t:'Sperren', v:'ban', cls:'danger'});
-  }
+  if(pid !== me && pLobCan()) b.push({t:'Aus der Lobby nehmen', v:'out'});
   b.push({t:'Abbrechen', v:null, cancel:true});
   const v = await dlg('<h3 class="dtitle">' + esc(nick) + gTag(m.kind) + '</h3>', b);
   if(!v) return;
@@ -2692,11 +2619,10 @@ async function lpPersonSheet(pid){
     if(v === 'swap') r = await sb.rpc('lobby_swap_pos', {p_match:L.id, p_player:pid});
     else if(v === 'move') r = await sb.from('match_players').update({team: p.team === 1 ? 2 : 1, position: pos ? (L.players.some(x=>x.team !== p.team && x.position === 'off') ? 'def' : 'off') : null}).eq('match_id', L.id).eq('player_id', pid);
     else if(v === 'bench'){
-      if(pid === me){ r = await sb.rpc('lobby_set_mode', {p_lobby:lob.id, p_rot:null, p_balance:null, p_host_plays:false}); if(!r.error) toast('Du setzt aus und zählst nur') }
+      if(pid === me){ r = await sb.rpc('leave_match', {p_match:L.id}); if(!r.error) toast('Du sitzt auf der Bank') }
       else r = await sb.from('match_players').delete().eq('match_id', L.id).eq('player_id', pid);
     }
     else if(v === 't1' || v === 't2'){
-      if(pid === me && lob.host_plays === false){ const q = await sb.rpc('lobby_set_mode', {p_lobby:lob.id, p_rot:null, p_balance:null, p_host_plays:true}); if(q.error) throw q.error }
       r = await sb.rpc('lobby_seat', {p_match:L.id, p_player:pid, p_team:+v[1]});
     }
     else if(v === 'out' || v === 'ban'){
@@ -2743,7 +2669,7 @@ $('#lobBody').addEventListener('click', e=>{
   const b = e.target.closest('.lpseat,.lpchip');
   if(!b || !L || !L.lobby || b.disabled) return;
   e.stopPropagation();
-  const pid = b.dataset.pid || '', me = PL.me && PL.me.id, host = pIsHost(), edit = L.state === 'lobby' && !L.lobby.q_entry;
+  const pid = b.dataset.pid || '', me = PL.me && PL.me.id, host = pLobCan(), edit = L.state === 'lobby' && !L.lobby.q_entry;
   const pos = L.detail === 'full' && L.mode === 'double';
   if(pid){
     if(pid === me && edit && pos && b.classList.contains('lpseat')) return lpCall('lobby_swap_pos', {p_match:L.id}, 'Tauschen ging nicht');
@@ -2751,8 +2677,8 @@ $('#lobBody').addEventListener('click', e=>{
     return lpProfile(pid);
   }
   if(!edit) return;
-  if(host) return lpFreeSheet(+b.dataset.st, b.dataset.sp || null);
-  if(L.lobby.locked) return toast('Der Host verteilt die Plätze');
+  // Wer noch nicht sitzt, setzt sich mit einem Tipp. Wer schon sitzt, bekommt die Auswahl (andere, Gast, selbst wechseln).
+  if(host && pMyTeam()) return lpFreeSheet(+b.dataset.st, b.dataset.sp || null);
   lpCall('lobby_take_seat', {p_match:L.id, p_team:+b.dataset.st, p_pos:b.dataset.sp || null}, 'Platz ging nicht');
 });
 

@@ -150,8 +150,7 @@ select gtst('Lobby', :'H', $$select create_lobby('single','simple',2::smallint,1
 insert into t3 select 'Lob', id from matches where state='lobby';
 insert into t3c select 'Lob', join_code from matches where state='lobby';
 select gtst('Basti tritt bei', :'B', $$select join_match_by_code((select code from t3c where name='Lob'))$$, 'ok');
-select gmsg('Basti kann die Lobby nicht schließen', :'B', $$select request_end((select id from t3 where name='Lob'),'cancel')$$, 'schließt der Host');
-select gtxt('Host schließt sie sofort', :'H', $$select request_end((select id from t3 where name='Lob'),'cancel')$$, 'done');
+select gtxt('Ohne Host: auch Basti schließt sie sofort', :'B', $$select request_end((select id from t3 where name='Lob'),'cancel')$$, 'done');
 select gnum('… Code entwertet', 'super', $$select count(*) from matches where id=(select id from t3 where name='Lob') and join_code is null and state='cancelled'$$, 1);
 
 \echo
@@ -198,7 +197,8 @@ select '== Bestätigtes Spiel löschen, Elo wird neu gerechnet ==';
 select gtst('Basti bestätigt R4', :'B', $$select confirm_match((select id from t3 where name='R4'),'ok')$$, 'ok');
 select gtxt('R4 bestätigt', 'super', $$select st('R4')$$, 'confirmed');
 select gnum('Elo für Basti vorhanden', 'super', $$select count(*) from ratings where player_id=(select id from t3 where name='Basti')$$, 1);
-select gmsg('Basti kann das Löschen nicht beantragen', :'B', $$select request_end((select id from t3 where name='R4'),'delete')$$, 'Löschen kann nur der Host');
+select gtxt('Ohne Host: auch Basti beantragt Löschen', :'B', $$select request_end((select id from t3 where name='R4'),'delete')$$, 'requested');
+select gtxt('… und zieht zurück', :'B', $$select answer_end((select id from t3 where name='R4'), false)$$, 'withdrawn');
 select gtxt('Host beantragt Löschen', :'H', $$select request_end((select id from t3 where name='R4'),'delete')$$, 'requested');
 select gtxt('… und zieht zurück', :'H', $$select answer_end((select id from t3 where name='R4'), false)$$, 'withdrawn');
 select gtxt('Anfrage weg', 'super', $$select st('R4')$$, 'confirmed');
