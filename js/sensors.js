@@ -2,11 +2,25 @@
 /* KickerTrainer · Ton, Schusserkennung, Spracheingabe, Wake Lock */
 /* ---------- Audio ---------- */
 let actx=null,ignoreUntil=0,quietUntil=0;
-function ensureAudio(){if(!actx){const C=window.AudioContext||window.webkitAudioContext;if(C)actx=new C()}if(actx&&actx.state==='suspended')actx.resume()}
-/* Wie lange eigener Ton nach dem Abspielen noch aus dem Lautsprecher kommen kann: Ausgabe-Latenz des Geräts (Bluetooth-Boxen
-   200–300 ms) – soweit der Browser sie meldet – plus Nachhall. Nur so lange wird das Mikro für eigene Töne ausgeblendet (v3.69). */
-function outLagMs(){if(!actx)return 0;const l=((actx.outputLatency||0)+(actx.baseLatency||0))*1000;return Math.max(0,Math.min(400,l||0))}
-function quietFor(ms){ignoreUntil=Math.max(ignoreUntil,performance.now()+outLagMs()+ms)}
+function ensureAudio(){if(!actx){const C=window.AudioContext||window.webkitAudioContext;if(C)actx=new C()}if(actx&&actx.state==='suspended')actx.resume();clipsLoad()}
+/* Ansagen als fertige Tonaufnahmen über Web Audio (v3.69). Grund: Die Sprachausgabe von iOS (speechSynthesis) schaltet das
+   Mikrofon stumm (WebKit-Bug 218815), Web Audio nicht – die Pieptöne zeigen es. Fehlt eine Aufnahme, bleibt die Sprachausgabe. */
+const CLIPS=['1','2','3','4','5','wall','lane','matchball'],clipBuf={};let clipTry=false;
+function clipsLoad(){
+  if(clipTry||!actx||!window.fetch)return;clipTry=true;
+  const v=(window.KT_VER&&KT_VER.v)||'dev';
+  CLIPS.forEach(k=>fetch('audio/'+k+'.mp3?v='+v).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((ok,no)=>actx.decodeAudioData(b,ok,no)))
+    .then(buf=>{clipBuf[k]=buf}).catch(()=>{}));
+}
+// Spielt die Aufnahmen nacheinander; false, wenn eine fehlt (dann bitte speak() nehmen)
+function sayClips(keys){
+  if(!actx||!keys.length||keys.some(k=>!clipBuf[k]))return false;
+  let t=actx.currentTime+.02,total=0;
+  keys.forEach(k=>{const src=actx.createBufferSource(),g=actx.createGain();src.buffer=clipBuf[k];g.gain.value=1;src.connect(g).connect(actx.destination);src.start(t);t+=clipBuf[k].duration+.05;total+=clipBuf[k].duration+.05});
+  quietFor(total*1000+150);
+  return true;
+}
+function quietFor(ms){ignoreUntil=Math.max(ignoreUntil,performance.now()+ms)}
 function beep(f=880,d=.12,v=.4){if(!actx)return;const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+d+.02);quietFor(d*1000+120)}
 let voices=[],ttsBusy=false,ttsT=0;
 function loadVoices(){voices=speechSynthesis.getVoices()}
@@ -23,10 +37,10 @@ function speak(t,lang='de-DE',force){
   const v=voices.find(x=>x.lang&&x.lang.toLowerCase().startsWith(lang.slice(0,2).toLowerCase()));if(v)u.voice=v;
   u.rate=1.1;quietUntil=performance.now()+3000;ttsBusy=true;clearTimeout(ttsT);
   // Ersatz-Ende, falls iOS kein onend meldet: aus der Textlänge geschätzt statt pauschal 2,5 s – sonst geht ein schneller Schuss verloren
-  ttsT=setTimeout(()=>ttsBusy=false,Math.min(2500,500+String(t).length*90)+outLagMs());
+  ttsT=setTimeout(()=>ttsBusy=false,Math.min(2500,500+String(t).length*90));
   const done=()=>{
     if(id!==ttsId)return; // eine neuere Ansage hat übernommen
-    clearTimeout(ttsFail);quietUntil=performance.now()+1200;clearTimeout(ttsT);ttsT=setTimeout(()=>ttsBusy=false,150+outLagMs()); // Rest der Ansage kann noch aus der Box kommen
+    clearTimeout(ttsFail);quietUntil=performance.now()+1200;clearTimeout(ttsT);ttsT=setTimeout(()=>ttsBusy=false,150);
     setTimeout(()=>{if(id===ttsId)voiceResume()},350);
   };
   u.onend=u.onerror=done;

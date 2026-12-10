@@ -9,7 +9,7 @@
  */
 const VER=new URL(self.location).searchParams.get('v')||'dev';
 const CACHE='kt-'+VER;
-const FILES=['css/app.css','js/core.js','js/ui.js','js/detector.js','js/sensors.js','js/home.js','js/training.js','js/reaktion.js','js/stats.js','js/gamification.js','js/learn.js','js/regeln.js','js/tisch.js','js/play.js','js/groups.js','js/teams.js','js/ergebnis.js','js/tische.js','js/tischpdf.js','tisch.html','js/feedback.js','js/betrieb.js','js/qr.js','js/share.js','js/bilanz.js','js/tools.js','js/lab.js','js/calibrate.js','js/cloud.js','js/main.js'];
+const FILES=['css/app.css','js/core.js','js/ui.js','js/detector.js','js/sensors.js','js/home.js','js/training.js','js/reaktion.js','js/stats.js','js/gamification.js','js/learn.js','js/regeln.js','js/tisch.js','js/play.js','js/groups.js','js/teams.js','js/ergebnis.js','js/tische.js','js/tischpdf.js','tisch.html','js/feedback.js','js/betrieb.js','js/qr.js','js/share.js','js/bilanz.js','js/tools.js','js/lab.js','js/calibrate.js','js/cloud.js','js/main.js','audio/1.mp3','audio/2.mp3','audio/3.mp3','audio/4.mp3','audio/5.mp3','audio/wall.mp3','audio/lane.mp3','audio/matchball.mp3'];
 
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./'].concat(FILES.map(f=>f+'?v='+VER)))).then(()=>self.skipWaiting()));

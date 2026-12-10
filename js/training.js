@@ -88,7 +88,7 @@ function startRep(){
   const rm=readyMode();
   if(rm==='off'){call();return}
   setPhase('ready');
-  if(prMatch())speak('Matchball'); // in der Aufbauzeit ansagen, nicht in der Zielphase (v3.69: Ansage stört sonst die Schusserkennung)
+  if(prMatch()&&S.voiceOut&&!sayClips(['matchball']))speak('Matchball'); // in der Aufbauzeit ansagen, nicht in der Zielphase (v3.69: Ansage stört sonst die Schusserkennung)
   if(rm==='auto')later(goReady,autoMs());
 }
 /* Aufbauzeit nach jedem Versuch (Ball holen, hinlegen, Hände an die Griffe): 'auto' = Countdown, „Ja“/Tippen beendet ihn früher,
@@ -114,9 +114,10 @@ function call(){
   if(R.D.react)rxArm();
   if(sig)beep();
   const k=curKind(),t=R.target,mb=prMatch()&&readyMode()==='off'?'Matchball. ':''; // mit Aufbauzeit kam „Matchball“ schon dort
-  if(k==='shot'&&t>0)speak(mb+NUM[t]);
-  else if(k==='pass'&&t)speak(mb+t,'en-US');
-  else if(mb)speak('Matchball');
+  const mk=mb?['matchball']:[],say=keys=>S.voiceOut&&sayClips(keys); // Aufnahmen statt Sprachausgabe: Mikro bleibt an
+  if(k==='shot'&&t>0){if(!say(mk.concat(String(t))))speak(mb+NUM[t])}
+  else if(k==='pass'&&t){if(!say(mk.concat(String(t))))speak(mb+t,'en-US')}
+  else if(mb){if(!say(mk))speak('Matchball')}
   else if(!sig)beep();
   if(!R.D.react)pulse();
   later(timeUp,sig?R.cfg.window*1000:ruleMs());
