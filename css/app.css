@@ -1086,3 +1086,10 @@ a.big.hlink:not(.primary){color:inherit}
 .fbfoot .link{display:inline-block;margin:0 auto;padding:6px 8px;font-size:13px;color:var(--mute);text-decoration:underline;text-underline-offset:3px;opacity:.85}
 .fbpage{margin:8px 0 0;font-size:14px;color:var(--mute)}
 .fbpage b{color:var(--text)}
+
+/* Tisch-Ort (v3.64) */
+.tplab{display:block;margin:12px 0 0}
+.tpgeo{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel2)}
+.tpgeot{display:block;font-size:15px;margin-bottom:6px}
+.tpgeob{display:flex;gap:18px}
+.tsmap{margin:2px 0 6px;text-align:right}

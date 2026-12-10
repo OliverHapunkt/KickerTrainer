@@ -1,0 +1,76 @@
+/* Browsertest: Tisch-Ort und Seriennummer (v3.64) – Dialog, Standort per Knopf, Anzeige auf der Tischseite, Dublette, Entfernen. */
+const {chromium}=require('playwright');
+const http=require('http'),fs=require('fs'),path=require('path');
+const ROOT=path.resolve(__dirname,'..'), HERE=__dirname;
+const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css'};
+const srv=http.createServer((rq,rs)=>{let p=rq.url.split('?')[0];if(p==='/')p='/index.html';
+  const base=p==='/fake-supabase.js'?HERE:ROOT;
+  try{const b=fs.readFileSync(path.join(base,p));rs.writeHead(200,{'Content-Type':MIME[path.extname(p)]||'application/octet-stream'});rs.end(b)}catch(e){rs.writeHead(404);rs.end()}});
+const ME='11111111-0000-4000-8000-000000000001', G='99990000-0000-4000-8000-000000000001';
+let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails++};
+(async()=>{
+  await new Promise(r=>srv.listen(8163,'127.0.0.1',r));
+  const br=await chromium.launch();
+  const ctx=await br.newContext({viewport:{width:390,height:844},geolocation:{latitude:48.398765,longitude:9.991234},permissions:['geolocation']});
+  await ctx.addInitScript({path:HERE+'/fake-supabase.js'});
+  const pg=await ctx.newPage(); const errs=[];
+  pg.on('pageerror',e=>errs.push('pageerror: '+e.message));
+  pg.on('console',m=>{if(m.type()==='error')errs.push('console: '+m.text())});
+  await pg.addInitScript(u=>{try{
+    localStorage.setItem('sb-ihbyurdtfjwhpladpmwz-auth-token', JSON.stringify({user:{id:u}}));
+    localStorage.setItem('__fakeuid', u); localStorage.setItem('__newstart','1');
+    localStorage.setItem('kt2_settings', JSON.stringify({onb:true, pwa:true, mode:'play'}));
+  }catch(e){}}, ME);
+  await pg.goto('http://127.0.0.1:8163/',{waitUntil:'networkidle'}); await pg.waitForTimeout(600);
+  await pg.evaluate(([a,g])=>{const D=__fake.DB;
+    D.players.push({id:a,user_id:a,nickname:'Oli',kind:'account'});
+    D.groups.push({id:g,name:'Büro',invite_code:'ABCD2345'}); D.group_members.push({group_id:g,player_id:a,role:'owner'});
+    D.kicker_tables=[{id:'t1',name:'Keller',code:'TQ000001',group_id:g,model:'leonhart',created_by:a,locked:false},
+                     {id:'t2',name:'Kantine',code:'TQ000002',group_id:g,model:'leonhart',created_by:a,locked:false,serial:'LT-2019-0042'}]; __fake.persist()},[ME,G]);
+  await pg.reload({waitUntil:'networkidle'}); await pg.waitForTimeout(800);
+  await pg.evaluate(()=>go('groups')); await pg.waitForTimeout(700);
+  await pg.click('[data-gid]'); await pg.waitForTimeout(700);
+  await pg.click('.tqrow:has-text("Keller")'); await pg.waitForTimeout(600);
+  await pg.click('.tsview [data-ts="tab"][data-v="table"]'); await pg.waitForTimeout(200);
+  let t=await pg.textContent('.tsview');
+  ok(!/Seriennummer/.test(t.replace('Ort und Seriennummer',''))&&!/Auf der Karte/.test(t),'Ohne Angaben: keine Ort- und Nummernzeile');
+  ok(/Ort und Seriennummer/.test(t),'Verwalten-Eintrag „Ort und Seriennummer“');
+  await pg.click('.tsview [data-ts="act"][data-v="place"]'); await pg.waitForTimeout(300);
+  ok(/für alle/.test(await pg.textContent('.dsheet'))&&/zu Hause/.test(await pg.textContent('.dsheet')),'Dialog warnt: Standort wäre öffentlich');
+  ok(/Kein Standort/.test(await pg.textContent('.tpgeot')),'Standort zunächst leer');
+  await pg.fill('#tpName','Kneipe Rössle'); await pg.fill('#tpCity','Ulm'); await pg.fill('#tpSerial','lt-2019-0042');
+  await pg.click('#tpGeo'); await pg.waitForTimeout(500);
+  ok(/Standort gesetzt \(48\.3988, 9\.9912\)/.test(await pg.textContent('.tpgeot')),'Standort per Knopf: '+(await pg.textContent('.tpgeot')));
+  await pg.click('.dbtns .primary'); await pg.waitForTimeout(700);
+  const pl=await pg.evaluate(()=>__fake.place);
+  ok(pl&&pl.p_place_name==='Kneipe Rössle'&&pl.p_place_city==='Ulm'&&pl.p_serial==='lt-2019-0042'&&Math.abs(pl.p_lat-48.398765)<1e-6,'table_set_place mit Name, Stadt, Nummer, Koordinaten');
+  ok(/gleichen Modells/.test(await pg.textContent('.dsheet')),'Hinweis: Seriennummer gibt es schon (Dublette)');
+  await pg.click('.dbtns .primary'); await pg.waitForTimeout(500);
+  await pg.click('.tsview [data-ts="tab"][data-v="table"]').catch(()=>{}); await pg.waitForTimeout(300);
+  t=(await pg.textContent('.tsview')).replace(/\s+/g,' ');
+  ok(/OrtKneipe Rössle, Ulm/.test(t),'Tischseite zeigt Ort: '+t.slice(0,80));
+  ok(/Seriennummerlt-2019-0042/.test(t),'Tischseite zeigt Seriennummer');
+  const href=await pg.getAttribute('.tsview .tsmap a','href');
+  ok(/openstreetmap\.org\/\?mlat=48\.39877&mlon=9\.99123/.test(href),'Link zur Karte: '+href);
+  await pg.screenshot({path:'/tmp/tisch-ort.png'});
+  // ändern: Standort entfernen
+  await pg.click('.tsview [data-ts="act"][data-v="place"]'); await pg.waitForTimeout(300);
+  ok(/Standort gesetzt/.test(await pg.textContent('.tpgeot')),'Dialog füllt vorhandene Werte');
+  ok(await pg.inputValue('#tpName')==='Kneipe Rössle'&&await pg.inputValue('#tpSerial')==='lt-2019-0042','Felder vorbelegt');
+  await pg.click('#tpGeoX'); await pg.waitForTimeout(150);
+  ok(/Kein Standort/.test(await pg.textContent('.tpgeot')),'Entfernen leert den Standort');
+  await pg.click('.dbtns .primary'); await pg.waitForTimeout(500);
+  await pg.click('.dbtns .primary').catch(()=>{}); await pg.waitForTimeout(500);
+  t=(await pg.textContent('.tsview')).replace(/\s+/g,' ');
+  ok(/Kneipe Rössle, Ulm/.test(t)&&!/Auf der Karte/.test(t),'Ort bleibt, Kartenlink weg');
+  // Standort verweigert
+  await ctx.clearPermissions();
+  await pg.click('.tsview [data-ts="act"][data-v="place"]'); await pg.waitForTimeout(300);
+  await pg.evaluate(()=>{navigator.geolocation.getCurrentPosition=(ok,no)=>no({code:1})});
+  await pg.click('#tpGeo'); await pg.waitForTimeout(400);
+  ok((await pg.$$eval('.toast',a=>a.map(x=>x.textContent).join('|'))).includes('nicht erlaubt'),'Verweigerter Standort: verständlicher Hinweis');
+  ok(/Kein Standort/.test(await pg.textContent('.tpgeot')),'…und kein Standort gesetzt');
+  await pg.click('.dbtns [data-i="1"]'); await pg.waitForTimeout(200);
+  ok(errs.length===0,'Keine Fehler: '+errs.join(' | '));
+  await br.close(); srv.close(); console.log(fails?fails+' FEHLER':'ALLE BESTANDEN'); process.exit(fails?1:0);
+})();

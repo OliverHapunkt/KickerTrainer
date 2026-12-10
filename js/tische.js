@@ -113,6 +113,7 @@ async function tqAction(t, gid, v){
   }
   if(v === 'watch') return tqWatch(t);
   if(v === 'edit') return tqEdit(t, gid);
+  if(v === 'place') return tqPlace(t, gid);
   if(v === 'house') return tqHouse(t, gid);
   if(v === 'group') return tqGroup(t, gid);
   if(v === 'merge') return tqMerge(t, gid);
@@ -270,6 +271,12 @@ function tsTableHtml(){
   let h = '<div class="card">';
   if(busy) h += '<button class="big primary" data-ts="act" data-v="watch">Zuschauen</button>';
   if(t.model) h += kv('Tischmodell', esc(tblLabel(t.model, t.model_name)));
+  if(t.place){
+    const pl = t.place, nm = [pl.name, pl.city].filter(Boolean).join(', ');
+    h += kv('Ort', esc(nm || 'Standort gesetzt'));
+    if(pl.lat != null) h += '<p class="tsmap"><a class="link" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=' + pl.lat + '&amp;mlon=' + pl.lon + '#map=18/' + pl.lat + '/' + pl.lon + '">Auf der Karte ansehen ›</a></p>';
+  }
+  if(t.serial) h += kv('Seriennummer', esc(t.serial));
   h += kv('Gruppe', esc(t.group_name || 'ohne Gruppe'));
   if(t.house) h += kv('Hausregeln', esc(tqHouseText(t.house)));
   h += '</div>';
@@ -277,7 +284,7 @@ function tsTableHtml(){
     + '<p class="dmsg">Scannen öffnet die Lobby an diesem Tisch oder tritt ihr bei. In der App: Spiel › „Spiel beitreten“ › Code scannen, oder mit der Handy-Kamera.</p>'
     + '<button class="big" data-ts="act" data-v="print">QR-Code drucken</button></div>';
   if(t.manage){
-    const b = [['house', 'Hausregeln'], ['edit', 'Name und Tischmodell'], ['group', 'Gruppe ändern'], ['merge', 'Doppelt angelegt? Zusammenführen'],
+    const b = [['house', 'Hausregeln'], ['edit', 'Name und Tischmodell'], ['place', 'Ort und Seriennummer'], ['group', 'Gruppe ändern'], ['merge', 'Doppelt angelegt? Zusammenführen'],
       ['lock', t.locked ? 'Entsperren' : 'Sperren'], ['code', 'Code erneuern'], ['del', 'Tisch löschen']];
     h += '<div class="card"><h2>Verwalten</h2><div class="picklist">' + b.map(([v, l])=>'<button class="pickrow' + (v === 'del' ? ' danger' : '') + '" data-ts="act" data-v="' + v + '">' + l + '<small>›</small></button>').join('') + '</div></div>';
   }
@@ -479,6 +486,44 @@ async function tqForm(title, t){
 async function tqEdit(t, gid){
   const f = await tqForm('Tisch bearbeiten', t); if(!f) return;
   return tqSave(t, gid, f, 'Gespeichert');
+}
+/* Ort und Seriennummer (v3.64): Standort nur per Knopf, einmalig vom Gerät geholt. Tische mit Standort sind später auf der Karte öffentlich. */
+async function tqPlace(t, gid){
+  const p = t.place || {};
+  let geo = p.lat != null ? {lat:+p.lat, lon:+p.lon} : null;
+  const lab = (id, txt) => '<label class="hint tplab" for="' + id + '">' + txt + '</label>';
+  const v = await dlg('<h3 class="dtitle">Ort und Seriennummer</h3>'
+    + '<p class="dmsg">Wo steht der Tisch? Ein Tisch mit Standort erscheint später <b>für alle</b> auf einer Karte. Steht er bei dir zu Hause, setz lieber keinen Standort.</p>'
+    + lab('tpName', 'Ortsname') + '<input type="text" class="dinput" id="tpName" maxlength="60" placeholder="z. B. Kneipe Rössle" value="' + esc(p.name || '') + '">'
+    + lab('tpCity', 'Stadt') + '<input type="text" class="dinput" id="tpCity" maxlength="60" placeholder="z. B. Ulm" value="' + esc(p.city || '') + '">'
+    + lab('tpSerial', 'Seriennummer des Tisches (optional)') + '<input type="text" class="dinput" id="tpSerial" maxlength="40" autocapitalize="characters" placeholder="steht meist am Rahmen" value="' + esc(t.serial || '') + '">'
+    + '<div class="tpgeo"><span class="tpgeot"></span><div class="tpgeob"><button type="button" class="link" id="tpGeo">Standort hier setzen</button><button type="button" class="link" id="tpGeoX">Entfernen</button></div></div>',
+    [{t:'Speichern', cls:'primary', v:x => ({name:x.querySelector('#tpName').value, city:x.querySelector('#tpCity').value, serial:x.querySelector('#tpSerial').value, geo})},
+     {t:'Abbrechen', v:null, cancel:true}],
+    x => {
+      const out = x.querySelector('.tpgeot'), setB = x.querySelector('#tpGeo'), delB = x.querySelector('#tpGeoX');
+      const draw = () => { out.textContent = geo ? '📍 Standort gesetzt (' + geo.lat.toFixed(4) + ', ' + geo.lon.toFixed(4) + ')' : 'Kein Standort'; delB.classList.toggle('hidden', !geo); setB.textContent = geo ? 'Neu setzen' : 'Standort hier setzen' };
+      draw();
+      delB.onclick = () => { geo = null; draw() };
+      setB.onclick = () => {
+        if(!navigator.geolocation){ toast('Standort wird hier nicht unterstützt'); return }
+        out.textContent = 'Suche Standort …';
+        navigator.geolocation.getCurrentPosition(
+          pos => { geo = {lat:pos.coords.latitude, lon:pos.coords.longitude}; draw() },
+          err => { draw(); toast(err && err.code === 1 ? 'Standort nicht erlaubt – bitte in den Browser-Einstellungen freigeben' : 'Standort nicht gefunden, bitte noch einmal'); },
+          {enableHighAccuracy:true, timeout:12000, maximumAge:0});
+      };
+    });
+  if(!v) return;
+  try{
+    const {sb} = await pSb();
+    const {data, error} = await sb.rpc('table_set_place', {p_table:t.id, p_place_name:v.name, p_place_city:v.city,
+      p_lat:v.geo ? v.geo.lat : null, p_lon:v.geo ? v.geo.lon : null, p_serial:v.serial});
+    if(error) throw error;
+    if(data && data.serial_dup) await dlg('<h3 class="dtitle">Gespeichert</h3><p class="dmsg">Diese Seriennummer gibt es schon bei einem anderen Tisch gleichen Modells. Vielleicht ist der Tisch doppelt angelegt? Dann kannst du die Tische zusammenführen.</p>', [{t:'OK', v:null, cancel:true, cls:'primary'}]);
+    else toast('Gespeichert');
+  }catch(e){ toast(errText(e, 'Nicht gespeichert')) }
+  return tqLoad(gid);
 }
 async function tqCreate(gid){
   if(TQ.busy) return;

@@ -15,14 +15,14 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
  ok(await pg.$$eval('.tile',e=>e.length)===7,'Start: 7 Themen-Kacheln');
  await pg.screenshot({path:'/tmp/h1_start.png'});
  await pg.click('.tile:has-text("Tische")'); await pg.waitForTimeout(400);
- ok(/Tische & QR-Code/.test(await pg.textContent('.crumb')) && (await pg.$$eval('.row',e=>e.length))===10,'Thema Tische: 10 Einträge');
+ ok(/Tische & QR-Code/.test(await pg.textContent('.crumb')) && (await pg.$$eval('.row',e=>e.length))===11,'Thema Tische: 11 Einträge');
  await pg.screenshot({path:'/tmp/h2_thema.png'});
  await pg.click('.row:has-text("Zusammenführen")'); await pg.waitForTimeout(500);
  ok(/Doppelt angelegt/.test(await pg.textContent('h2')) && await pg.isVisible('.shots img'),'Detail mit Bild');
  await pg.screenshot({path:'/tmp/h3_detail.png'});
  await pg.evaluate(()=>window.scrollTo(0,99999)); await pg.waitForTimeout(200); await pg.screenshot({path:'/tmp/h3b_detail.png'});
  await pg.click('.pager .nx'); await pg.waitForTimeout(300);
- ok(/Kneipe/.test(await pg.textContent('h2')),'Weiter › nächstes Thema');
+ ok(/Ort und Seriennummer/.test(await pg.textContent('h2')),'Weiter › nächstes Thema');
  await pg.goBack(); await pg.waitForTimeout(300); ok(/Doppelt angelegt/.test(await pg.textContent('h2')),'Zurück im Browser');
  await pg.click('.shots [data-z]'); await pg.waitForTimeout(200); ok(await pg.isVisible('.zoom'),'Bild antippen vergrößert'); await pg.click('.zoom'); 
  // Suche

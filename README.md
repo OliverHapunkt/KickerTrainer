@@ -711,6 +711,15 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - Hilfe: Eintrag „Die Lobby“ neu, Bild `lobby.webp` ersetzt (`lobby2.webp` zeigt noch die alte Aufstellung)
 - Bekannt, unabhängig davon: `bilanz-bereich` (2 Prüfungen zu Spieltagen) schlägt schon vorher fehl
 
+## v3.64.0 (10.12.2026) – Tisch-Ort und Seriennummer
+
+- Jeder Tisch kann **Ortsname, Stadt, Koordinaten und Seriennummer** bekommen (Tischseite › Tisch › Verwalten › „Ort und Seriennummer“, nur Ersteller/Admins). Standort nur per Knopf „Standort hier setzen“ (Geolocation, einmalig, auf 5 Nachkommastellen gerundet). Die Tischseite zeigt Ort, Kartenlink (OpenStreetMap) und Seriennummer.
+- Entscheidung Oliver: **Tische mit Ort sind später auf der Karte öffentlich** (kein extra Freigabeschalter). Der Dialog warnt, dass Tische zu Hause besser keinen Standort bekommen. Karte selbst und öffentliche Kartenabfrage sind **nicht gebaut**.
+- Seriennummer nur Hinweis (kein Unique): `table_set_place` meldet `serial_dup`, wenn ein anderer Tisch gleichen Modells dieselbe Nummer hat (Groß-/Kleinschreibung und Leerzeichen egal); die App weist aufs Zusammenführen hin.
+- Datenbank `20261210180000_tisch_ort.sql`: Spalten `place_name, place_city, lat, lon, serial` auf `kicker_tables` (Breite/Länge nur zusammen), `table_json` liefert `place` und `serial`, `table_set_place`. Tests `99_test_tisch_ort.sql` (31 PASS), `tisch-ort.test.js`.
+- Datenschutz § 7 und Hilfe („Ort und Seriennummer“) ergänzt. **`LEGAL_VER` nicht erhöht**: erst beim Start der öffentlichen Karte nötig.
+- Offen: Karte (Kartenanbieter, Datenschutz wegen Tile-Abfragen), öffentliche Funktion „Tische in der Nähe“, Tisch-Zusammenführen übernimmt Ort/Seriennummer noch nicht automatisch.
+
 ## v3.63.0 (10.12.2026) – Feedback
 
 - **Feedback-Link unten auf jeder Seite** („Etwas aufgefallen? Feedback zu dieser Seite“; Spiel, Gruppen, Bilanz, Lobby, Training, Challenges, Statistik, Mehr): öffnet den Dialog mit „Betrifft: <Seite>“, die Seite geht mit. Für die Beta-Phase gedacht, abschaltbar über `FB_FOOT` in `js/feedback.js`.
