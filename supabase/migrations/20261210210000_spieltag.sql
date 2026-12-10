@@ -28,6 +28,7 @@ language sql
 immutable
 set search_path = ''
 as $$ select ((p_ts at time zone 'Europe/Berlin') - interval '6 hours')::date $$;
+revoke execute on function public.spieltag(timestamptz) from public, anon;
 grant execute on function public.spieltag(timestamptz) to authenticated;
 
 create or replace function public.lobby_live(p_lobby uuid)
