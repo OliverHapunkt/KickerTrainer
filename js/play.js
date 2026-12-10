@@ -1342,13 +1342,7 @@ function renderLobby(){
   const duel = !!(L.state === 'lobby' && lob && lob.open && lob.q_entry && !det);
   if(duel) h += pDuelCard();
   if(L.state === 'lobby' && lob){
-    // Am Tisch kommen die anderen über den Aufkleber; der Code ist dann nur der Ausweichweg (v3.53)
-    if(lob.code && lpHere(lob) < 4) h += '<div class="card codecard"><h2>' + (lob.table_name ? 'Mitspieler dazuholen' : 'Lobby-Code') + qrBtn(lob.code) + '</h2>'
-      + (lob.table_name ? '<p class="lead">Die anderen scannen einfach den QR-Code am Tisch „' + esc(lob.table_name) + '“ und sind dabei.</p>'
-          + '<p class="hint">Klappt das nicht, geht es auch mit diesem Code unter „Spiel beitreten“:</p><div class="code">' + esc(lob.code) + '</div>'
-        : '<div class="code">' + esc(lob.code) + '</div>'
-          + '<p class="hint">Mitspieler tippen auf „Spiel beitreten“ und geben den Code ein – oder scannen ihn (Symbol oben rechts). Gilt den ganzen Abend.</p>')
-      + (lhost ? '<button class="link lnew" id="lobNewCode">Neuen Code erzeugen</button>' : '') + '</div>';
+    // Code und QR stehen oben in der Pille (v3.60.2); hier nur noch eine schlanke Einladungszeile unter der Tisch-Grafik
   } else if(L.state === 'lobby'){
     if(host && L.code)
       h += '<div class="card codecard"><h2>Code zum Beitreten' + qrBtn(L.code) + '</h2><div class="code">' + esc(L.code) + '</div>'
@@ -1382,7 +1376,8 @@ function renderLobby(){
   if(det) h += pGoalsCard() + pFactsCard();
 
   // Lobby-Abend (v3.60): Tisch-Grafik statt Liste; Start, Bank und Mehr gehören dazu
-  if(lob){ h += lpPitch(duel) }
+  if(lob){ h += lpPitch(duel);
+    if(L.state === 'lobby' && lob.open && lob.code && lpHere(lob) < 4) h += '<button type="button" class="lpinvite" id="lobInvite">＋ Mitspieler dazuholen<small>' + (lob.table_name ? 'QR am Tisch oder Code' : 'Code · QR') + '</small></button>' }
   else {
   // Aufstellung, je Team. Die Art steht dabei, damit jeder vor dem Start weiß, ob es zählt.
   h += '<div class="card"><h2>Aufstellung</h2>';
@@ -1477,6 +1472,7 @@ function renderLobby(){
     if(cl){
       const mine = PL.me && cl.by === PL.me.id;
       h += '<div class="card todo"><h2>' + (mine ? 'Dein Antrag läuft' : esc(cl.nickname) + ' möchte Host werden') + '</h2>'
+        + '<div class="clbar" role="progressbar" aria-label="Restzeit des Antrags"><i style="--s:' + Math.min(1, cl.left / 60).toFixed(3) + ';animation-duration:' + cl.left + 's"></i></div>'
         + (lhost ? '<p class="lead">Ohne Antwort wechselt die Rolle in ca. ' + cl.left + ' s.</p>'
                    + '<div class="two"><button class="big primary" id="lobClaimOk">Übergeben</button><button class="big" id="lobClaimNo">Ablehnen</button></div>'
           : mine ? '<p class="lead">In ca. ' + cl.left + ' s bist du Host, wenn niemand ablehnt.</p><button class="big" id="lobClaimBack">Zurückziehen</button>'
@@ -1535,6 +1531,9 @@ function renderLobby(){
   document.querySelectorAll('#lobDev [data-dev]').forEach(b=>b.onclick = ()=>pSetDevice(b.dataset.dev || null));
   on('lobLock', ()=>lpCall('lobby_set_lock', {p_lobby:L.lobby.id, p_locked:!L.lobby.locked}, 'Nicht geändert', L.lobby.locked ? 'Plätze sind frei' : 'Nur du verteilst die Plätze'));
   on('lobCode', ()=>lpCodeDlg());
+  on('lobInvite', ()=>lpCodeDlg());
+  on('lpCat', pLobToggleCat);
+  on('lpRules', pEditRulesLobby);
   on('lobSitOut', ()=>lpCall('lobby_set_mode', {p_lobby:L.lobby.id, p_rot:null, p_balance:null, p_host_plays:false}, 'Nicht möglich', 'Du setzt aus und zählst nur'));
   qWire();
 }
@@ -2496,10 +2495,29 @@ function lpHead(lob){
   const g = lob.group_name;
   return '<div class="lphead"><div class="lprow">' + kind
     + (lob.code ? '<button type="button" class="lpcode" id="lobCode" aria-label="Code und QR-Code zeigen">' + QR_ICON + '<b>' + esc(lob.code) + '</b></button>' : '') + '</div>'
-    + '<div class="ctxbar"><span class="cx ' + (L.cat === 'casual' ? 'ca">Locker' : 'rk">Gewertet') + '</span>'
-    + '<span class="cx">' + (L.mode === 'single' ? 'Einzel' : 'Doppel') + ' · ' + esc(pRuleShort(L.gps, L.stw, L.rules)) + '</span>'
-    + (g ? '<span class="cx">👥 ' + esc(g) + '</span>' : '') + (lob.locked ? '<span class="cx">🔒 Host verteilt</span>' : '')
-    + tipBtn('ctx') + '</div></div>';
+    + '<div class="ctxbar">' + lpPills(lob, g) + tipBtn('ctx') + '</div></div>';
+}
+// Art-Pille schaltet Locker/Wertung um, Regel-Pille öffnet die Regeln – beides nur für den Host
+function lpPills(lob, g){
+  const can = pLobHost() && L.state === 'lobby' && lob.open;
+  const cat = L.cat === 'casual';
+  const pill = (id, cls, txt, hint)=> can
+    ? '<button type="button" class="cx tp ' + cls + '" id="' + id + '" aria-label="' + hint + '">' + txt + '<i>›</i></button>'
+    : '<span class="cx ' + cls + '">' + txt + '</span>';
+  return pill('lpCat', cat ? 'ca' : 'rk', cat ? 'Locker' : 'Gewertet', cat ? 'Auf Wertung umschalten' : 'Auf locker umschalten')
+    + pill('lpRules', '', (L.mode === 'single' ? 'Einzel' : 'Doppel') + ' · ' + esc(pRuleShort(L.gps, L.stw, L.rules)), 'Regeln ändern')
+    + (g ? '<span class="cx">👥 ' + esc(g) + '</span>' : '') + (lob.locked ? '<span class="cx">🔒 Host verteilt</span>' : '');
+}
+async function pLobToggleCat(){
+  if(!L) return; const to = L.cat === 'casual' ? 'ranked' : 'casual', r = L.rules || {};
+  try{
+    const {sb} = await pSb();
+    const {error} = await sb.rpc('update_match_rules', {p_match:L.id, p_mode:L.mode, p_category:to, p_detail:L.detail,
+      p_gps:L.gps, p_stw:L.stw, p_win_by:r.win_by, p_scope:r.scope, p_cap:r.cap == null ? null : r.cap, p_draw_at:r.draw_at == null ? null : r.draw_at,
+      p_clear_cap:r.cap == null, p_clear_draw:r.draw_at == null});
+    if(error) throw error;
+    await pLobbyLoad(L.id); renderLobby(); toast(to === 'ranked' ? 'Zählt jetzt für die Wertung' : 'Locker – zählt nicht für Wertungen');
+  }catch(e){ toast(errText(e, 'Nicht geändert')) }
 }
 async function lpCodeDlg(){
   const lob = L && L.lobby; if(!lob || !lob.code) return;

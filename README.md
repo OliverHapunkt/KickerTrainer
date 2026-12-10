@@ -711,6 +711,12 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - Hilfe: Eintrag „Die Lobby“ neu, Bild `lobby.webp` ersetzt (`lobby2.webp` zeigt noch die alte Aufstellung)
 - Bekannt, unabhängig davon: `bilanz-bereich` (2 Prüfungen zu Spieltagen) schlägt schon vorher fehl
 
+## v3.60.2 (10.12.2026) – Lobby: Pillen antippbar, Code nur in der Pille, Ladebalken beim Host-Antrag
+- **Regel-Pille** („Doppel · bis 5 · 2 Gewinnsätze“) öffnet für den Host direkt die Regeln; **Art-Pille** („Locker“/„Gewertet“) schaltet mit einem Tipp um.
+- Die große Code-Karte ist weg: Code und QR stehen nur noch in der Pille oben rechts; unter der Tisch-Grafik bleibt eine schlanke Zeile „Mitspieler dazuholen“ (nur solange weniger als vier da sind).
+- **Host übernehmen**: Der Antrag zeigt einen Balken, der über die 60 Sekunden herunterläuft.
+- Reine App-Änderung, keine Migration. Tests angepasst (Code-Pille statt Code-Karte), neue Prüfungen in `lobby-neu.test.js`.
+
 ## v3.60.1 (10.12.2026) – Abbruch hält die Lobby, Bank-Knopf, Gäste gekennzeichnet
 - **Fehler behoben**: Nach dem Abbruch eines laufenden Lobby-Spiels war die Lobby weg (`lobby_current` überspringt abgebrochene Spiele, `my_lobby` fand kein Spiel). Jetzt legt der Trigger sofort ein neues offenes Spiel an – gleiche Regeln, gleiche Aufstellung, außer eine Herausforderung wartet (`lobby_after_cancel`). Hängende Lobbys werden beim Einspielen repariert. Migration `20261210130000_abbruch_lobby.sql`
 - **Auf die Bank** direkt unter dem Tisch statt im Menü (Host: „Auf die Bank – ich zähle nur“)

@@ -990,3 +990,13 @@ a.big.hlink:not(.primary){color:inherit}
 .lpseat.guest .lpav,.lpchip.guest .lpav{background:var(--panel2)!important;color:var(--text)!important;border:2px dashed var(--mute)}
 .lpseat.t1.guest .lpav{border-color:var(--acc)}.lpseat.t2.guest .lpav{border-color:#f0845c}
 .lpbenchbtn{display:block;margin:10px auto 0;font-size:15px}
+
+/* v3.60.2: antippbare Kopf-Pillen, schlanke Einladungszeile, Ladebalken beim Host-Antrag */
+.ctxbar button.cx.tp{font:inherit;font-size:13.5px;cursor:pointer;gap:6px}
+.ctxbar button.cx.tp i{font-style:normal;opacity:.6}
+.ctxbar button.cx.tp:active{filter:brightness(1.15)}
+.lpinvite{display:flex;align-items:baseline;justify-content:center;gap:8px;width:100%;margin:8px 0 0;padding:10px 12px;border:1px dashed var(--line);border-radius:12px;background:none;color:var(--mute);font:inherit;font-size:14.5px;font-weight:600;cursor:pointer}
+.lpinvite small{font-size:12.5px;font-weight:400}
+.clbar{height:8px;border-radius:4px;background:var(--panel2);overflow:hidden;margin:2px 0 10px}
+.clbar i{display:block;height:100%;width:100%;background:var(--acc);transform-origin:left center;animation:clbar linear forwards}
+@keyframes clbar{from{transform:scaleX(var(--s,1))}to{transform:scaleX(0)}}

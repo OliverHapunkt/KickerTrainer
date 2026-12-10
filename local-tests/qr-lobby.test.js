@@ -38,12 +38,10 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#pcInvite button:has-text("Per Code einladen")').catch(()=>{}); await pg.waitForTimeout(200);
   await pg.click('#pLobby'); await pg.waitForTimeout(900);
   ok(await vis('lobby'),'Host: Lobby offen');
-  const code=(await pg.textContent('#lobBody .code')).trim();
-  ok(await pg.$('#lobBody .codecard .qrbtn'),'Kleines QR-Symbol in der Code-Karte');
-  const cardH=await pg.$eval('#lobBody .codecard',e=>e.getBoundingClientRect().height);
-  ok(cardH<260,'Karte bleibt kompakt ('+Math.round(cardH)+' px)');
-  await pg.screenshot({path:'/tmp/qr_card.png'});
-  await pg.click('#lobBody .qrbtn'); await pg.waitForTimeout(700);
+  const code=(await pg.textContent('#lobCode b')).trim();
+  ok(!(await pg.$('#lobBody .codecard')),'Keine große Code-Karte mehr in der Lobby');
+  await pg.click('#lobCode'); await pg.waitForTimeout(300);
+  await pg.click('.dlg .dbtns button:has-text("QR-Code zeigen")'); await pg.waitForTimeout(700);
   ok(await pg.$('.dlg .qrbig svg'),'Antippen: großer QR-Code im Dialog');
   await pg.screenshot({path:'/tmp/qr_show.png'});
   // Inhalt des QR-Codes mit jsQR lesen

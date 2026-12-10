@@ -90,7 +90,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   console.log('== Konto gegen Konto: zählt nach Bestätigung ==');
   await pg.click('#pcInvite button:has-text("Per Code")'); await pg.waitForTimeout(250);
   await pg.click('#pLobby'); await pg.waitForTimeout(800);
-  const code=(await txt('.codecard .code')).trim();
+  const code=(await txt('#lobCode b')).trim();
   await asUser(BB);
   await pg.click('#pJoinBtn'); await pg.waitForTimeout(250);
   await pg.evaluate(c=>{for(const d of String(c))document.querySelector('.kp [data-k="'+d+'"]').click()},code); await pg.waitForTimeout(900);

@@ -56,7 +56,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   const m=lob && await pg.evaluate(id=>__fake.DB.matches.find(x=>x.lobby_id===id),lob.id);
   ok(m && m.mode==='double' && m.goals_per_set===7 && m.sets_to_win===2,'Lobby startet mit den Hausregeln (Doppel bis 7, 2 Sätze)');
   const lt=await pg.evaluate(()=>document.body.innerText);
-  ok(/scannen einfach den QR-Code am Tisch „Keller“/.test(lt),'Lobby erklärt: die anderen scannen den Tisch-QR');
+  ok(/QR am Tisch oder Code/.test(lt),'Lobby: Einladungszeile nennt den Tisch-QR');
   ok(!/Tisch Tisch/.test(lt),'Kein „Tisch Tisch“');
   ok(errs.length===0,'Keine Fehler: '+errs.join(' | '));
   await br.close(); srv.close(); console.log(fails?fails+' FEHLER':'ALLE BESTANDEN'); process.exit(fails?1:0);

@@ -56,7 +56,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#pcStw button:has-text("Nur ein Satz")'); await pg.waitForTimeout(150);
   await pg.click('#pcInvite button:has-text("Per Code")'); await pg.waitForTimeout(250);
   await pg.click('#pLobby'); await pg.waitForTimeout(800);
-  const code=(await txt('.codecard .code')).trim();
+  const code=(await txt('#lobCode b')).trim();
   ok(/^\d{6}$/.test(code),'Lobby offen, Code '+code);
 
   await asUser(MIT);

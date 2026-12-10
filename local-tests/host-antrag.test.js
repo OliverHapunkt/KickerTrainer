@@ -72,7 +72,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#pcStw button:has-text("Nur ein Satz")'); await pg.waitForTimeout(150);
   await pg.click('#pcInvite button:has-text("Per Code einladen")'); await pg.waitForTimeout(200);
   await pg.click('#pLobby'); await pg.waitForTimeout(900);
-  const code=(await txt('#lobBody .code')).trim();
+  const code=(await txt('#lobCode b')).trim();
   await asUser(B); await setNick('Basti'); await join(code);
   await asUser(C); await setNick('Cleo'); await join(code);
 
@@ -120,7 +120,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   console.log('== Eine Lobby pro Person ==');
   await asUser(H); await pg.click('#pcInvite button:has-text("Per Code einladen")').catch(()=>{}); await pg.waitForTimeout(200);
   await pg.click('#pLobby'); await pg.waitForTimeout(900);
-  const code2=(await txt('#lobBody .code')).trim();
+  const code2=(await txt('#lobCode b')).trim();
   await asUser(C); await join(code2);
   await asUser(H); await pg.click('#pcInvite button:has-text("Per Code einladen")').catch(()=>{}); await pg.waitForTimeout(200);
   await pg.evaluate(()=>go('play')); await pg.waitForTimeout(1200);

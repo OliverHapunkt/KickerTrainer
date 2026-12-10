@@ -61,7 +61,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
 
   const dlgBtn=t=>pg.click('.dlg .dbtns button:has-text("'+t+'")');
   const lob=()=>txt('#lobBody');
-  const code=async()=>(await txt('#lobBody .code')).trim();
+  const code=async()=>(await txt('#lobCode b')).trim();
 
   await asUser(H); await setNick('Olli');
   // Neue Nutzer: Standard-Einstellungen; keine alten Felder mehr

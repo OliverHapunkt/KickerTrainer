@@ -100,7 +100,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#pcMode button:has-text("Doppel")'); await pg.waitForTimeout(150);
   await pg.click('#pcInvite button:has-text("Per Code")'); await pg.waitForTimeout(250);
   await pg.click('#pLobby'); await pg.waitForTimeout(800);
-  const code=(await txt('.codecard .code')).trim();
+  const code=(await txt('#lobCode b')).trim();
   await asUser(B); await setNick('Basti'); await join(code);
   await pg.click('#lobDev [data-dev="own"]'); await pg.waitForTimeout(500);
   await asUser(C); await setNick('Chris'); await join(code);
@@ -157,7 +157,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#pcStw button:has-text("Nur ein Satz")'); await pg.waitForTimeout(150);
   await pg.click('#pcInvite button:has-text("Per Code")'); await pg.waitForTimeout(250);
   await pg.click('#pLobby'); await pg.waitForTimeout(800);
-  const code2=(await txt('.codecard .code')).trim();
+  const code2=(await txt('#lobCode b')).trim();
   await asUser(B); await join(code2);
   await asUser(H); await pg.click('#pResume'); await pg.waitForTimeout(800);
   await pg.click('#lobStart'); await pg.waitForTimeout(900);

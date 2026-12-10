@@ -68,7 +68,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#pcMode button:has-text("Einzel")'); await pg.waitForTimeout(150);
   await pg.click('#pcInvite button:has-text("Per Code einladen")'); await pg.waitForTimeout(200);
   await pg.click('#pLobby'); await pg.waitForTimeout(1200);
-  const code=(await txt('#lobBody .code')).trim();
+  const code=(await txt('#lobCode b')).trim();
   await pg.evaluate(([b,c,d])=>{ [[b,'Basti'],[c,'Cleo'],[d,'Dani']].forEach(([u,n])=>__fake.DB.players.push({id:'p-'+n,user_id:u,nickname:n,kind:'account'})) },[B,C,D]);
   ok(await pg.evaluate(()=>RT.live),'Kanäle verbunden (RT.live)');
   ok(await pg.evaluate(()=>Object.keys(RT.ch).some(t=>t.startsWith('lobby:'))&&Object.keys(RT.ch).some(t=>t.startsWith('match:'))),'Lobby- und Spielkanal abonniert');

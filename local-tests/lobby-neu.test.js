@@ -60,7 +60,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
 
   const dlgBtn=t=>pg.click('.dlg .dbtns button:has-text("'+t+'")');
   const lob=()=>txt('#lobBody');
-  const code=async()=>(await txt('#lobBody .code')).trim();
+  const code=async()=>(await txt('#lobCode b')).trim();
 
   await pg.addInitScript(()=>{ try{ localStorage.setItem('__ktMoreClosed','1') }catch(e){} });
   await asUser(H); await setNick('Olli');
@@ -69,7 +69,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#pcInvite button:has-text("Per Code einladen")').catch(()=>{}); await pg.waitForTimeout(200);
   await pg.click('#pLobby'); await pg.waitForTimeout(900);
   ok(/Freie Lobby/.test(await lob()),'Kopfzeile: „Freie Lobby“');
-  ok(!!(await pg.$('#lobBody .codecard')),'Wenige da: Code groß sichtbar');
+  ok(!(await pg.$('#lobBody .codecard'))&&!!(await pg.$('#lobInvite')),'Wenige da: keine große Code-Karte, nur schlanke Einladungszeile');
   ok(!!(await pg.$('#lobCode')),'Code-Pille oben');
   const c=await code();
   const seats=()=>pg.$$eval('#lobBody .lpteam',ts=>ts.map(t=>[...t.querySelectorAll('.lpseat')].map(s=>(s.querySelector('.lpnm').textContent.replace(/\s*Host$/,''))+'/'+s.querySelector('.lppos').textContent).join(' ')));
@@ -123,6 +123,22 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#lobCode'); await pg.waitForTimeout(300);
   ok((await pg.textContent('.dlg')).includes(c),'Code-Pille zeigt den Code');
   await pg.click('.dlg .dbtns button:has-text("Schließen")'); await pg.waitForTimeout(200);
+  // v3.60.2: Pillen antippbar, Ladebalken beim Host-Antrag
+  const cat0=await DB(()=>__fake.DB.matches.filter(x=>x.state==='lobby').pop().category||__fake.DB.matches.filter(x=>x.state==='lobby').pop().cat);
+  await pg.click('#lpCat'); await pg.waitForTimeout(700);
+  const cat1=await DB(()=>__fake.DB.matches.filter(x=>x.state==='lobby').pop().category||__fake.DB.matches.filter(x=>x.state==='lobby').pop().cat);
+  ok(cat0!==cat1,'Art-Pille schaltet Locker/Wertung um ('+cat0+' → '+cat1+')');
+  ok(/Gewertet|Locker/.test(await pg.textContent('#lpCat')),'Art-Pille zeigt die neue Art');
+  await pg.click('#lpRules'); await pg.waitForTimeout(400);
+  ok(/Regeln ändern/.test(await pg.textContent('.dlg')),'Regel-Pille öffnet die Regeln');
+  await pg.click('.dlg .dbtns button:has-text("Abbrechen")'); await pg.waitForTimeout(200);
+  await DB(()=>{ const D=__fake.DB, m=D.matches.filter(x=>x.state==='lobby').pop(), l=D.lobbies.find(x=>x.id===m.lobby_id);
+    l.claim_by=D.players.find(p=>p.nickname==='Basti').id; l.claim_at=Date.now()-20000; __fake.persist() });
+  await pg.evaluate(()=>pLobbyPoll(0)); await pg.waitForTimeout(800);
+  const bar=await pg.$eval('#lobBody .clbar i',e=>({s:e.style.getPropertyValue('--s'),d:e.style.animationDuration}));
+  ok(Math.abs(parseFloat(bar.s)-0.667)<0.05&&parseInt(bar.d)>=38&&parseInt(bar.d)<=41,'Host-Antrag: Ladebalken mit Restzeit ('+bar.s+', '+bar.d+')');
+  await DB(()=>{ const D=__fake.DB, m=D.matches.filter(x=>x.state==='lobby').pop(), l=D.lobbies.find(x=>x.id===m.lobby_id); l.claim_by=null; l.claim_at=null; __fake.persist() });
+  await pg.evaluate(()=>pLobbyPoll(0)); await pg.waitForTimeout(500);
   // Gast gekennzeichnet; Bank-Knopf sichtbar ohne Menü
   ok(!!(await pg.$('#lobSitOut'))&&await pg.isVisible('#lobSitOut'),'Host sieht „Auf die Bank“ direkt am Tisch');
   // Abbruch eines laufenden Spiels: Lobby bleibt (Fehler 09.12.)

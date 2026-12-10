@@ -56,7 +56,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(await pg.isVisible('#pLobby'),'Knopf heißt jetzt „Lobby öffnen“');
   await pg.click('#pLobby'); await pg.waitForTimeout(800);
   ok(await vis('lobby'),'Lobby-Bildschirm offen');
-  const code=(await txt('.codecard .code')).trim();
+  const code=(await txt('#lobCode b')).trim();
   ok(/^\d{6}$/.test(code),'Sechsstelliger Code wird angezeigt: '+code);
   ok((await pg.$$('#lobBody .lpseat.free')).length>=1,'Freie Plätze sind ausgewiesen');
   ok(await pg.isDisabled('#lobStart'),'Start gesperrt, solange Plätze frei sind');
@@ -146,7 +146,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#pcInvite button:has-text("Per Code")').catch(()=>{});
   await pg.waitForTimeout(200);
   await pg.click('#pLobby'); await pg.waitForTimeout(800);
-  const code2=(await txt('.codecard .code')).trim();
+  const code2=(await txt('#lobCode b')).trim();
   await asUser(GUEST2);
   await pg.click('#pJoinBtn'); await pg.waitForTimeout(250);
   await pg.evaluate(c=>{for(const d of String(c))document.querySelector('.kp [data-k=\"'+d+'\"]').click()},code2); await pg.waitForTimeout(250); await pg.waitForTimeout(800);

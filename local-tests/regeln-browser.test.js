@@ -160,7 +160,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#pcMode button:has-text("Doppel")'); await pg.waitForTimeout(150);
   await pg.click('#pcInvite button:has-text("Per Code")'); await pg.waitForTimeout(250);
   await pg.click('#pLobby'); await pg.waitForTimeout(800);
-  const code=(await txt('.codecard .code')).trim();
+  const code=(await txt('#lobCode b')).trim();
   ok((await txt('#lobBody')).includes('Doppel'),'Lobby ist Doppel');
   await pg.click('#lobSet'); await pg.waitForTimeout(300); await pg.click('.dlg [data-s="rules"]'); await pg.waitForTimeout(300);
   await pg.click('.dlg [data-f="mode"] button:has-text("Einzel")'); await pg.waitForTimeout(200);
