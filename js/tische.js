@@ -31,6 +31,26 @@ function tqStatus(s){
   return {cls:'play', t:'Spiel läuft · ' + t1 + ' gegen ' + t2 + ' · ' + sc};
 }
 
+/* Eine Zeile der Tischliste (v3.62): Status, darunter Spiele gesamt und zuletzt gespielt; rechts Spiele je Wochentag als Mini-Balken */
+function tqAgo(iso){
+  const d = new Date(iso), t = new Date(), day = x=>Math.floor((new Date(x.getFullYear(), x.getMonth(), x.getDate())) / 864e5);
+  const n = day(t) - day(d);
+  if(n <= 0) return 'heute'; if(n === 1) return 'gestern'; if(n < 7) return 'vor ' + n + ' Tagen';
+  return d.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit'}) + (d.getFullYear() !== t.getFullYear() ? '.' + String(d.getFullYear()).slice(2) : '');
+}
+function tqRow(t){
+  const st = tqStatus(t.status), u = t.use || null;
+  let use = '', bars = '';
+  if(u && u.games){
+    use = '<small class="tquse">' + u.games + (u.games === 1 ? ' Spiel' : ' Spiele') + (u.last ? ' · zuletzt ' + tqAgo(u.last) : '') + '</small>';
+    const wd = u.wd || [], mx = Math.max(1, ...wd);
+    bars = '<span class="tqbars" aria-label="Spiele je Wochentag">' + wd.map((n,i)=>'<span><i style="height:' + Math.max(8, Math.round(n / mx * 100)) + '%" class="'
+      + (!n ? 'z' : n === mx ? 'hi' : '') + '"></i><em>' + 'MDMDFSS'[i] + '</em></span>').join('') + '</span>';
+  } else if(u) use = '<small class="tquse">noch kein Spiel</small>';
+  return '<button class="pickrow tqrow' + (bars ? ' wbars' : '') + '" data-tq="' + t.id + '"><span class="tqdot ' + st.cls + '"></span><b>' + esc(t.name) + '</b>'
+    + '<small>' + (t.locked ? 'gesperrt' : esc(st.t)) + '</small>' + use + bars + '</button>';
+}
+
 /* Karte „Tische“ für eine Gruppe (gid) oder die eigenen ohne Gruppe (gid = null) */
 function tqCard(gid){
   if(gid === 'played') return tqPlayedCard();
@@ -41,9 +61,7 @@ function tqCard(gid){
   else if(rows === null) h += '<p class="hint" style="margin:0">Konnte nicht geladen werden.</p>';
   else if(!rows.length) h += '<p class="lead">Noch kein Tisch. Ein Tisch bekommt einen festen QR-Code zum Aufkleben: '
     + 'Wer ihn scannt, landet in der Lobby am Tisch oder eröffnet sie.</p>';
-  else h += rows.map(t=>{ const st = tqStatus(t.status);
-      return '<button class="pickrow tqrow" data-tq="' + t.id + '"><span class="tqdot ' + st.cls + '"></span><b>' + esc(t.name) + '</b>'
-        + '<small>' + (t.locked ? 'gesperrt' : esc(st.t)) + '</small></button>' }).join('');
+  else h += rows.map(tqRow).join('');
   if(gid) h += '<button class="big" id="tqNew" style="margin-top:8px">Tisch anlegen</button>';
   return h + '</div>';
 }
@@ -62,9 +80,7 @@ function tqPlayedCard(){
   if(TQ.rows.played === undefined || Date.now() - (TQ.at.played || 0) > 20e3){ TQ.at.played = Date.now(); tqLoadPlayed() }
   const rows = TQ.rows.played;
   if(!rows || !rows.length) return '';
-  return '<div class="card"><h2>Hier hast du gespielt</h2>' + rows.map(t=>{ const st = tqStatus(t.status);
-      return '<button class="pickrow tqrow" data-tq="' + t.id + '"><span class="tqdot ' + st.cls + '"></span><b>' + esc(t.name) + '</b>'
-        + '<small>' + (t.locked ? 'gesperrt' : esc(st.t)) + '</small></button>' }).join('')
+  return '<div class="card"><h2>Hier hast du gespielt</h2>' + rows.map(tqRow).join('')
     + '<p class="hint" style="margin:6px 0 0">Tischbuch und Zuschauen. Mitspielen nur über den QR-Code am Tisch.</p></div>';
 }
 function tqWire(gid){

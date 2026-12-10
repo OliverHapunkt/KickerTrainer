@@ -192,6 +192,10 @@
   function lobLeaveOthers(me, keep){
     DB.lobby_members.filter(x=>x.player_id===me&&!x.left_at&&!x.banned&&x.lobby_id!==keep).forEach(x=>{
       const l = DB.lobbies.find(y=>y.id===x.lobby_id); if(l && l.state==='open') lobLeaveAs(l, me, false) }) }
+  function useOf(tid){ const lobs=DB.lobbies.filter(l=>l.table_id===tid).map(l=>l.id);
+    const at=DB.matches.filter(m=>lobs.includes(m.lobby_id)&&['finished','confirmed'].includes(m.state)).map(m=>m.finished_at||m.created_at);
+    const wd=[0,0,0,0,0,0,0]; at.forEach(x=>wd[(new Date(x).getDay()+6)%7]++);
+    return {games:at.length, last:at.length?at.slice().sort().pop():null, wd} }
   function state(id){
     const m = DB.matches.find(x=>x.id===id);
     const ss = DB.match_sets.filter(s=>s.match_id===id).sort((a,b)=>a.set_no-b.set_no);
@@ -534,7 +538,7 @@
         return {state:'lobby', players:DB.lobby_members.filter(x=>x.lobby_id===lob.id&&!x.left_at&&!x.banned).map(x=>nm(x.player_id))} };
       return res(DB.kicker_tables.filter(t=>a.p_group ? t.group_id===a.p_group : (!t.group_id && t.created_by===me.id))
         .map(t=>({id:t.id, name:t.name, code:t.code, group:t.group_id||null, model:t.model||null, model_name:t.model_name||null, locked:!!t.locked, house:t.house||null,
-          manage:t.created_by===me.id, mine:t.created_by===me.id, status:st(t)})));
+          manage:t.created_by===me.id, mine:t.created_by===me.id, status:st(t), use:useOf(t.id)})));
     },
     table_create: a => {
       const me = DB.players.find(p=>p.user_id===UID()); DB.kicker_tables = DB.kicker_tables||[];
@@ -616,7 +620,7 @@
       const me = DB.players.find(p=>p.user_id===UID()); if(!me) return res([]);
       const ids = [...new Set(DB.lobby_members.filter(x=>x.player_id===me.id&&!x.banned).map(x=>(DB.lobbies.find(l=>l.id===x.lobby_id)||{}).table_id).filter(Boolean))];
       return res((DB.kicker_tables||[]).filter(t=>ids.includes(t.id) && t.created_by!==me.id && !(t.group_id && DB.group_members && DB.group_members.some(g=>g.group_id===t.group_id&&g.player_id===me.id)))
-        .map(t=>({id:t.id, name:t.name, code:t.code, group:t.group_id||null, locked:!!t.locked, manage:false, mine:false, status:{state:'free'}})));
+        .map(t=>({id:t.id, name:t.name, code:t.code, group:t.group_id||null, locked:!!t.locked, manage:false, mine:false, status:{state:'free'}, use:useOf(t.id)})));
     },
     tables_managed: () => {
       const me = DB.players.find(p=>p.user_id===UID());

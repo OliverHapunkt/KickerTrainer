@@ -711,6 +711,11 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - Hilfe: Eintrag „Die Lobby“ neu, Bild `lobby.webp` ersetzt (`lobby2.webp` zeigt noch die alte Aufstellung)
 - Bekannt, unabhängig davon: `bilanz-bereich` (2 Prüfungen zu Spieltagen) schlägt schon vorher fehl
 
+## v3.62.0 (10.12.2026) – Tischliste mit Nutzung
+- Jeder Tisch in der Gruppe und unter „Hier hast du gespielt“ zeigt unter dem Status **Spiele gesamt** und **zuletzt gespielt** („heute“, „gestern“, „vor 3 Tagen“, Datum), rechts **Mini-Balken je Wochentag** (Mo–So, stärkster Tag hervorgehoben). Ohne Spiele: „noch kein Spiel“.
+- Zeilen der Tischliste jetzt volle Breite, Status linksbündig.
+- Migration `20261210160000_tischliste_nutzung.sql`: `table_usage` (intern), `tables_list`/`tables_played` liefern `use`. SQL-Test 42 PASS.
+
 ## v3.61.1 (10.12.2026) – Torschützen: Sturm, Abwehr und Einzel getrennt
 - Unter jedem Namen steht jetzt die Aufteilung, die zusammen die Zahl rechts ergibt: „26 Sturm · 3 Abwehr · 13 Einzel“. Einzel-Tore haben keine Position und fehlten bisher unter dem Namen.
 - Sturm/Abwehr-Balken ist als „im Doppel“ gekennzeichnet und zählt nur Doppel-Tore.

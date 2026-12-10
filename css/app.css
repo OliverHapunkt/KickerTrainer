@@ -1047,3 +1047,15 @@ a.big.hlink:not(.primary){color:inherit}
 .tsbars.thin{gap:2px}
 .tsqr .qrbig{min-height:120px}
 .pickrow.danger{color:#e07a6a}
+/* v3.62: Tischliste mit Nutzung */
+.tqrow.wbars{grid-template-columns:auto 1fr auto}
+.tqrow .tquse{grid-column:2;color:var(--mute);font-size:12.5px;margin-top:1px}
+.tqrow .tqdot{grid-row:1 / span 3}
+.tqbars{grid-column:3;grid-row:1 / span 3;display:flex;align-items:flex-end;gap:3px;height:40px;padding-left:10px}
+.tqbars>span{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;width:8px}
+.tqbars i{display:block;width:8px;border-radius:2px 2px 0 0;background:var(--acc);opacity:.55}
+.tqbars i.hi{opacity:1}.tqbars i.z{background:var(--line);opacity:1}
+.tqbars em{font-style:normal;font-size:8.5px;line-height:10px;color:var(--mute);margin-top:2px}
+.tqrow{width:100%;margin:0 0 8px;color:var(--text);font:inherit;font-size:17px;cursor:pointer}
+.tqrow small{margin-left:0}
+.tqrow b{font-weight:600}

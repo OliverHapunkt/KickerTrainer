@@ -162,3 +162,9 @@ insert into public.goals (match_id, set_no, seq, team, scorer_id, scorer_positio
 update public.matches set detail = 'full' where id = '55550000-0000-4000-8000-000000000003';
 select gtxt('Oli: 3 Sturm, 0 Abwehr, 2 Einzel = 5', :b, $$select (s->>'off') || (s->>'def') || (s->>'single') || (s->>'n') from (select public.table_stats(tid())->'scorers'->0 s) q$$, '3025');
 select gtxt('Gesamt: Einzel-Tore extra gezählt', :b, $$select public.table_stats(tid())->'goals'->>'single'$$, '2');
+-- v3.62: Tischliste mit Nutzung
+select gtxt('Tischliste: Spiele gesamt', :a, $$select public.tables_list(null)->0->'use'->>'games'$$, '4');
+select gnum('… Wochentage zusammen = Spiele', :a, $$select sum(x::int) from jsonb_array_elements_text(public.tables_list(null)->0->'use'->'wd') x$$, 4);
+select gtxt('… zuletzt gespielt gesetzt', :a, $$select (public.tables_list(null)->0->'use'->>'last' is not null)::text$$, 'true');
+select gtxt('Hier hast du gespielt: Nutzung dabei', :b, $$select public.tables_played()->0->'use'->>'games'$$, '4');
+select gmsg('table_usage nicht direkt aufrufbar', :b, $$select public.table_usage(tid())$$, 'permission');
