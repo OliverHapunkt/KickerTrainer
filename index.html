@@ -11,7 +11,7 @@
 <title>KickerApp</title>
 <script>
 // Version und Datum: nur hier ändern. Hängt an CSS/JS als ?v=…, damit iOS nach einem Update keine alten Dateien mischt.
-window.KT_VER={v:'3.68.0',d:'2026-12-10'};
+window.KT_VER={v:'3.69.0',d:'2026-12-10'};
 // Kamera-Labor: für Nutzer ausgeblendet. Nur für Oliver: einmal mit ?lab=1 öffnen (bleibt auf diesem Gerät), ?lab=0 schaltet es wieder ab.
 // Kein Schutz, nur ein Versteck – der Code liegt öffentlich in js/lab.js.
 window.KT_LAB=window.KT_LAB===true||(function(){try{var q=new URLSearchParams(location.search).get('lab');if(q==='1')localStorage.setItem('kt_lab','1');if(q==='0')localStorage.removeItem('kt_lab');return localStorage.getItem('kt_lab')==='1'}catch(e){return false}})();

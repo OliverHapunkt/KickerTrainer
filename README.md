@@ -808,3 +808,9 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - Tabelle `group_requests` ohne Clientzugriff (RLS, alle Rechte entzogen). Migration `20261210220000_gruppen_finden.sql`, Test `99_test_gruppen_finden.sql` (46 Prüfungen), Browsertest `gruppen-finden.test.js`.
 - Datenschutz und Hilfe ergänzt (Datenschutz-Satz zur Lobby-Dauer an v3.67 angepasst).
 
+## v3.69.0 (10.12.2026) – App-Töne stören die Schusserkennung nicht mehr
+- Eigene Töne werden genau so lange ausgeblendet, wie sie (inkl. gemeldeter Lautsprecher-Latenz, `outLagMs()`, max. 400 ms) zu hören sind – statt fester Fenster. Gilt für Piep, Reaktionsschießen-Signal und Ansage.
+- Ansage: Ersatz-Ende ohne `onend` aus der Textlänge geschätzt statt pauschal 2,5 s – ein schneller Schuss nach „Drei“ geht nicht mehr verloren.
+- „Matchball“ kommt in der Aufbauzeit, nicht mehr vor der Zielansage.
+- Hilfe: Tipp Kopfhörer/kein Bluetooth bei Schusserkennung.
+

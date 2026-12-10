@@ -3,7 +3,11 @@
 /* ---------- Audio ---------- */
 let actx=null,ignoreUntil=0,quietUntil=0;
 function ensureAudio(){if(!actx){const C=window.AudioContext||window.webkitAudioContext;if(C)actx=new C()}if(actx&&actx.state==='suspended')actx.resume()}
-function beep(f=880,d=.12,v=.4){if(!actx)return;const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+d+.02);ignoreUntil=performance.now()+d*1000+150}
+/* Wie lange eigener Ton nach dem Abspielen noch aus dem Lautsprecher kommen kann: Ausgabe-Latenz des Geräts (Bluetooth-Boxen
+   200–300 ms) – soweit der Browser sie meldet – plus Nachhall. Nur so lange wird das Mikro für eigene Töne ausgeblendet (v3.69). */
+function outLagMs(){if(!actx)return 0;const l=((actx.outputLatency||0)+(actx.baseLatency||0))*1000;return Math.max(0,Math.min(400,l||0))}
+function quietFor(ms){ignoreUntil=Math.max(ignoreUntil,performance.now()+outLagMs()+ms)}
+function beep(f=880,d=.12,v=.4){if(!actx)return;const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+d+.02);quietFor(d*1000+120)}
 let voices=[],ttsBusy=false,ttsT=0;
 function loadVoices(){voices=speechSynthesis.getVoices()}
 if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
@@ -17,10 +21,12 @@ function speak(t,lang='de-DE',force){
   voicePause();
   speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=lang;
   const v=voices.find(x=>x.lang&&x.lang.toLowerCase().startsWith(lang.slice(0,2).toLowerCase()));if(v)u.voice=v;
-  u.rate=1.1;quietUntil=performance.now()+3000;ttsBusy=true;clearTimeout(ttsT);ttsT=setTimeout(()=>ttsBusy=false,2500);
+  u.rate=1.1;quietUntil=performance.now()+3000;ttsBusy=true;clearTimeout(ttsT);
+  // Ersatz-Ende, falls iOS kein onend meldet: aus der Textlänge geschätzt statt pauschal 2,5 s – sonst geht ein schneller Schuss verloren
+  ttsT=setTimeout(()=>ttsBusy=false,Math.min(2500,500+String(t).length*90)+outLagMs());
   const done=()=>{
     if(id!==ttsId)return; // eine neuere Ansage hat übernommen
-    clearTimeout(ttsFail);quietUntil=performance.now()+1200;clearTimeout(ttsT);ttsT=setTimeout(()=>ttsBusy=false,150);
+    clearTimeout(ttsFail);quietUntil=performance.now()+1200;clearTimeout(ttsT);ttsT=setTimeout(()=>ttsBusy=false,150+outLagMs()); // Rest der Ansage kann noch aus der Box kommen
     setTimeout(()=>{if(id===ttsId)voiceResume()},350);
   };
   u.onend=u.onerror=done;
