@@ -109,12 +109,18 @@ select gtxt('Basti zieht zurück', :b, $$select public.group_request_cancel(gid(
 select gnum('… keine Anfrage mehr', :a, $$select jsonb_array_length(public.group_requests_list(gid()))$$, 0);
 select gtxt('Basti fragt neu', :b, $$select public.group_request(gid())$$, 'requested');
 
-select gtxt('Oli lehnt ab', :a, $$select public.group_request_answer(gid(), 'b0000000-0000-4000-8000-0000000000bb', false)$$, 'declined');
-select gmsg('Basti darf nicht sofort erneut anfragen (7 Tage)', :b, $$select public.group_request(gid())$$, 'nach 7 Tagen');
+select gtxt('Oli lehnt ab (1. Mal)', :a, $$select public.group_request_answer(gid(), 'b0000000-0000-4000-8000-0000000000bb', false)$$, 'declined');
+select gtxt('Basti darf sofort wieder anfragen (keine Sperre nach 1. Ablehnung)', :b, $$select public.group_request(gid())$$, 'requested');
+select gtxt('Oli lehnt ab (2. Mal)', :a, $$select public.group_request_answer(gid(), 'b0000000-0000-4000-8000-0000000000bb', false)$$, 'declined');
+select gtxt('… Basti darf auch nach der 2. Ablehnung wieder', :b, $$select public.group_request(gid())$$, 'requested');
+select gtxt('Liste markiert noch nicht „abgelehnt“', :b, $$select (public.groups_discover()->0->>'declined')$$, 'false');
+select gtxt('Oli lehnt ab (3. Mal)', :a, $$select public.group_request_answer(gid(), 'b0000000-0000-4000-8000-0000000000bb', false)$$, 'declined');
+select gmsg('Nach der 3. Ablehnung: 7 Tage Sperre', :b, $$select public.group_request(gid())$$, 'nach 7 Tagen');
 select gtxt('Liste markiert „abgelehnt“', :b, $$select (public.groups_discover()->0->>'declined')$$, 'true');
-select gnum('Abgelehnte stehen nicht mehr in der Anfragenliste', :a, $$select jsonb_array_length(public.group_requests_list(gid()))$$, 0);
+select gnum('Abgelehnte stehen nicht in der Anfragenliste', :a, $$select jsonb_array_length(public.group_requests_list(gid()))$$, 0);
 update public.group_requests set declined_at = now() - interval '8 days';
 select gtxt('Nach 8 Tagen wieder möglich', :b, $$select public.group_request(gid())$$, 'requested');
+select gnum('… der Zähler beginnt von vorn', 'super', $$select declines from public.group_requests where player_id = 'b0000000-0000-4000-8000-0000000000bb'$$, 0);
 
 select gmsg('Cara (kein Admin) kann nicht annehmen', :c, $$select public.group_request_answer(gid(), 'b0000000-0000-4000-8000-0000000000bb', true)$$, 'nur Gründer');
 select gtxt('Oli nimmt an', :a, $$select public.group_request_answer(gid(), 'b0000000-0000-4000-8000-0000000000bb', true)$$, 'accepted');

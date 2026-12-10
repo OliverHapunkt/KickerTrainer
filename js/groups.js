@@ -76,7 +76,7 @@ async function grAnswer(gid, pid, ok){
     const {sb} = await pSb();
     const {error} = await sb.rpc('group_request_answer', {p_group:gid, p_player:pid, p_ok:ok});
     if(error) throw error;
-    toast(ok ? 'Aufgenommen' : 'Abgelehnt – neue Anfrage erst in 7 Tagen');
+    toast(ok ? 'Aufgenommen' : 'Abgelehnt');
     GR.reqs = null; GR.list = null; await grLoadDetail(gid);
   }catch(e){ toast(errText(e, 'Antwort nicht möglich')) }
   finally{ GR.busy = false }

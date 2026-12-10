@@ -1119,7 +1119,7 @@
         && (!q || g.name.toLowerCase().includes(q) || String(g.place||'').toLowerCase().includes(q))).map(g=>{
           const r=DB.group_requests.find(x=>x.group_id===g.id&&x.player_id===me.id);
           return {id:g.id,name:g.name,place:g.place||null,members:DB.group_members.filter(m=>m.group_id===g.id).length,
-            requested:!!r&&!r.declined_at, declined:!!r&&!!r.declined_at&&Date.now()-r.declined_at<7*864e5}});
+            requested:!!r&&!r.declined_at, declined:!!r&&(r.declines||0)>=3&&!!r.declined_at&&Date.now()-r.declined_at<7*864e5}});
       rows.sort((x,y)=>y.members-x.members||x.name.localeCompare(y.name,'de')); return res(rows.slice(0,Math.min(a.p_limit||30,50)));
     },
     group_request: a => {
@@ -1130,9 +1130,9 @@
       if(DB.group_members.some(m=>m.group_id===g.id&&m.player_id===me.id)) return res(null,{message:'Du bist schon in dieser Gruppe',code:'P0001'});
       const r=DB.group_requests.find(x=>x.group_id===g.id&&x.player_id===me.id);
       if(r&&!r.declined_at) return res('requested');
-      if(r&&r.declined_at&&Date.now()-r.declined_at<7*864e5) return res(null,{message:'Die Gruppe hat deine Anfrage abgelehnt. Eine neue ist nach 7 Tagen möglich',code:'P0001'});
+      if(r&&(r.declines||0)>=3&&r.declined_at&&Date.now()-r.declined_at<7*864e5) return res(null,{message:'Die Gruppe hat deine Anfrage dreimal abgelehnt. Eine neue ist nach 7 Tagen möglich',code:'P0001'});
       if(DB.group_requests.filter(x=>x.player_id===me.id&&!x.declined_at).length>=5) return res(null,{message:'Du hast schon 5 offene Anfragen. Ziehe eine zurück oder warte auf die Antwort',code:'P0001'});
-      if(r){ r.declined_at=null; r.created_at=Date.now() } else DB.group_requests.push({group_id:g.id,player_id:me.id,created_at:Date.now(),declined_at:null});
+      if(r){ r.declined_at=null; r.created_at=Date.now(); if((r.declines||0)>=3) r.declines=0 } else DB.group_requests.push({group_id:g.id,player_id:me.id,created_at:Date.now(),declined_at:null});
       persist(); return res('requested');
     },
     group_request_cancel: a => {
@@ -1151,7 +1151,7 @@
       if(!r) return res(null,{message:'Die Anfrage gibt es nicht mehr',code:'P0001'});
       if(a.p_ok){ if(!DB.group_members.some(m=>m.group_id===a.p_group&&m.player_id===a.p_player)) DB.group_members.push({group_id:a.p_group,player_id:a.p_player,role:'member'});
         DB.group_requests=DB.group_requests.filter(x=>x!==r); persist(); return res('accepted') }
-      r.declined_at=Date.now(); persist(); return res('declined');
+      r.declined_at=Date.now(); r.declines=(r.declines||0)+1; persist(); return res('declined');
     },
     group_view: a => {
       const me=DB.players.find(p=>p.user_id===UID());

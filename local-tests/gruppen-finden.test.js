@@ -83,12 +83,19 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('[data-gid]'); await pg.waitForTimeout(900);
   ok((await txt('#groupsBody')).includes('Anfragen (1)') && (await txt('#groupsBody')).includes('Basti'),'Detail: Anfrage von Basti');
   await pg.click('[data-gans][data-ok="0"]'); await pg.waitForTimeout(900);
-  ok((await toasts()).includes('7 Tage'),'Ablehnen: Hinweis auf 7 Tage');
+  ok((await toasts()).includes('Abgelehnt'),'Ablehnen: Hinweis');
   ok(!(await txt('#groupsBody')).includes('Anfragen (1)'),'Anfrage verschwindet');
 
-  // --- Basti: abgelehnt, nach 8 Tagen wieder möglich, Hanna nimmt auf ---
+  // --- Basti: nach 1. Ablehnung sofort wieder, nach der 3. gesperrt, nach 8 Tagen wieder möglich ---
   await asUser(B); await toGroups();
-  ok((await txt('#grFres')).includes('abgelehnt') && !(await pg.$('[data-greq]')),'Basti: „abgelehnt“, kein Anfragen-Knopf');
+  ok(!!(await pg.$('[data-greq]')) && !(await txt('#grFres')).includes('abgelehnt'),'Nach 1. Ablehnung: Anfragen-Knopf bleibt');
+  for(let i=0;i<2;i++){
+    await pg.click('[data-greq]'); await pg.waitForTimeout(300); await dlgOk(); await pg.waitForTimeout(500);
+    await asUser(H); await toGroups(); await pg.click('[data-gid]'); await pg.waitForTimeout(900);
+    await pg.click('[data-gans][data-ok="0"]'); await pg.waitForTimeout(900);
+    await asUser(B); await toGroups();
+  }
+  ok((await txt('#grFres')).includes('abgelehnt') && !(await pg.$('[data-greq]')),'Nach der 3. Ablehnung: „abgelehnt“, kein Anfragen-Knopf');
   await pg.evaluate(()=>{ window.__fake.DB.group_requests.forEach(r=>r.declined_at=Date.now()-8*864e5) });
   await pg.evaluate(()=>{ GRF.res=null; return grFindLoad() }); await pg.waitForTimeout(500);
   await pg.click('[data-greq]'); await pg.waitForTimeout(300); await dlgOk(); await pg.waitForTimeout(500);

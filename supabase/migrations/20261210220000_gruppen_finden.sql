@@ -1,6 +1,6 @@
 -- Gruppen finden (v3.68), Entscheidung Oliver 10.12.:
 -- * Opt-in: Ein Admin macht die Gruppe „auffindbar“ (Standard: aus). Sichtbar sind dann nur Name, Ort und Mitgliederzahl.
--- * Beitritt per Anfrage: Ein Admin bestätigt oder lehnt ab. Wer abgelehnt wurde, kann 7 Tage nicht erneut anfragen.
+-- * Beitritt per Anfrage: Ein Admin bestätigt oder lehnt ab. Erst nach der dritten Ablehnung gilt eine Sperre von 7 Tagen.
 -- * Nichts Persönliches (Rangliste, Mitglieder, Spiele) ist vor der Bestätigung sichtbar.
 
 alter table public.groups
@@ -12,6 +12,7 @@ create table public.group_requests (
   player_id   uuid not null references public.players (id) on delete cascade,
   created_at  timestamptz not null default now(),
   declined_at timestamptz,
+  declines    smallint not null default 0,
   primary key (group_id, player_id)
 );
 alter table public.group_requests enable row level security;
@@ -60,7 +61,7 @@ begin
                             where gm.group_id = g.id and p.deleted_at is null),
                'requested', exists (select 1 from public.group_requests r where r.group_id = g.id and r.player_id = me and r.declined_at is null),
                'declined', exists (select 1 from public.group_requests r where r.group_id = g.id and r.player_id = me
-                                    and r.declined_at > now() - interval '7 days')) as x,
+                                    and r.declines >= 3 and r.declined_at > now() - interval '7 days')) as x,
              (select count(*) from public.group_members gm join public.players p on p.id = gm.player_id
                where gm.group_id = g.id and p.deleted_at is null) as members, g.name
         from public.groups g
@@ -98,14 +99,15 @@ begin
   end if;
   select * into r from public.group_requests where group_id = p_group and player_id = me;
   if r.group_id is not null and r.declined_at is null then return 'requested'; end if;
-  if r.declined_at is not null and r.declined_at > now() - interval '7 days' then
-    raise exception 'Die Gruppe hat deine Anfrage abgelehnt. Eine neue ist nach 7 Tagen möglich' using errcode = 'P0001';
+  if r.declines >= 3 and r.declined_at > now() - interval '7 days' then
+    raise exception 'Die Gruppe hat deine Anfrage dreimal abgelehnt. Eine neue ist nach 7 Tagen möglich' using errcode = 'P0001';
   end if;
   if (select count(*) from public.group_requests where player_id = me and declined_at is null) >= 5 then
     raise exception 'Du hast schon 5 offene Anfragen. Ziehe eine zurück oder warte auf die Antwort' using errcode = 'P0001';
   end if;
   insert into public.group_requests (group_id, player_id) values (p_group, me)
-  on conflict (group_id, player_id) do update set created_at = now(), declined_at = null;
+  on conflict (group_id, player_id) do update set created_at = now(), declined_at = null,
+    declines = case when public.group_requests.declines >= 3 then 0 else public.group_requests.declines end;
   return 'requested';
 end;
 $$;
@@ -163,7 +165,7 @@ begin
     delete from public.group_requests where group_id = p_group and player_id = p_player;
     return 'accepted';
   end if;
-  update public.group_requests set declined_at = now() where group_id = p_group and player_id = p_player;
+  update public.group_requests set declined_at = now(), declines = declines + 1 where group_id = p_group and player_id = p_player;
   return 'declined';
 end;
 $$;
