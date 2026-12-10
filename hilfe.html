@@ -189,7 +189,7 @@ const T = [
   <tr><td><b>Gewertet</b></td><td>Zählt für die Elo jedes Spielers mit Konto – für die Person, egal mit wem oder an welchem Tisch. Voraussetzung: auf beiden Seiten mindestens ein Konto, und das Ergebnis ist bestätigt.</td></tr>
   <tr><td><b>Locker</b></td><td>Zählt für keine Wertung, steht aber in deiner Bilanz.</td></tr>
   <tr><td><b>👥 Gruppe</b></td><td>Mitglieder sehen das Spiel, Gäste der Gruppe können mitspielen. Es gibt keine eigene Gruppen-Elo – die Gruppen-Rangliste zeigt die Elo ihrer Mitglieder.</td></tr>
-  <tr><td><b>📍 Tisch</b></td><td>Das Spiel kommt ins Tischbuch dieses Tisches, gewertet oder locker. Antippen öffnet das Tischbuch.</td></tr></table>`},
+  <tr><td><b>📍 Tisch</b></td><td>Das Spiel kommt in die Statistik dieses Tisches, gewertet oder locker. Antippen öffnet die Tischseite.</td></tr></table>`},
  {id:'zaehlen', t:'Tore zählen', s:'Antippen, wer getroffen hat', img:[[P+'spiel.webp','Zählbildschirm im Doppel']], b:`
   <p>Beim Zählen tippst du auf den Spieler, der getroffen hat. Die App merkt sich Position und Zeitpunkt, Sätze und Spielzeit laufen mit.</p>
   <ul class="chk"><li><b>Rückgängig</b> nimmt das letzte Tor zurück.</li><li><b>Eigentor</b>: erst antippen, dann die Person, der es passiert ist. Der Punkt geht ans andere Team.</li><li><span class="k">⇆ Seiten</span> tauscht die Seiten, <span class="k">tauschen</span> unter einem Team Sturm und Abwehr.</li><li><b>Ende</b> beendet das Spiel vorzeitig – mit Zustimmung der Gegenseite.</li></ul>
@@ -244,13 +244,15 @@ const T = [
   <div class="box warn">iPhone-Kamera öffnet Safari statt der installierten App – dort bist du nicht angemeldet. Besser in der App scannen.</div>`},
  {id:'hausregeln', t:'Hausregeln', s:'Jede Lobby am Tisch startet gleich', img:[[IMG+'hausregeln.webp','Hausregeln eines Tisches']], b:`
   <p>Wer den Tisch verwaltet, legt fest, wie dort gespielt wird: Einzel oder Doppel, Satz bis, Gewinnsätze, Vorsprung und Wertung.</p>
-  <ol class="steps"><li>Tisch antippen › <b>Hausregeln</b>.</li><li>Regeln einstellen und speichern.</li></ol>
+  <ol class="steps"><li>Tisch antippen › Reiter <b>Tisch</b> › <b>Hausregeln</b>.</li><li>Regeln einstellen und speichern.</li></ol>
   <p>Jede neue Lobby, die per Scan an diesem Tisch entsteht, startet damit. Der Host kann sie in der Lobby noch ändern.</p>`},
- {id:'tischbuch', t:'Tischbuch', s:'Was an diesem Tisch gespielt wurde', img:[[IMG+'tischbuch.webp','Tischbuch mit meisten Siegen und letzten Spielen']], b:`
-  <p>Das Tischbuch zeigt, was an einem Tisch los war: wie viele Spiele, seit wann, <b>meiste Siege</b> (nur Konten) und die <b>letzten Spiele</b> mit Namen und Ergebnis – gewertet und locker.</p>
-  <h3>Wer es sieht</h3><ul class="chk"><li>Alle, die an diesem Tisch <b>gespielt haben</b>, also gescannt haben und in der Lobby waren.</li><li>Alle Mitglieder der Gruppe des Tisches.</li><li>Wer den Tisch angelegt hat.</li></ul>
-  <p>Das lässt sich nicht abschalten. Wer nicht ins Tischbuch möchte, scannt den Code nicht und spielt ohne App. Wer vom Host aus der Lobby genommen wurde, sieht es nicht mehr.</p>
-  <h3>So kommst du hin</h3><ul class="chk"><li>In der Lobby oben auf <span class="k">📍 Tisch … ›</span> tippen.</li><li>Gruppen › Tische › Tisch antippen › <b>Tischbuch</b>.</li><li>Fremde Tische, an denen du gespielt hast: Gruppen › <b>Hier hast du gespielt</b>.</li></ul>`},
+ {id:'tischbuch', t:'Tischseite (früher Tischbuch)', s:'Statistik und Einstellungen eines Tisches', img:[[IMG+'tischbuch.webp','Tischseite mit Tischkönig und Rangliste']], b:`
+  <p>Jeder Tisch hat eine eigene Seite mit zwei Reitern:</p>
+  <ul class="chk"><li><b>Statistik</b>: Tischkönig (meiste Siege, ab 3 Spielen), Rangliste am Tisch, Elo am Tisch (am meisten gewonnen/verloren, Ø Elo), Tore mit Torschützenkönig und Anteil Sturm/Abwehr, Rekorde (Siegesserie, längstes Spiel, bestes Duo), <b>Krabbeln</b> (Sätze zu null), wann gespielt wird (Wochen, Wochentag, Uhrzeit) und die letzten Spiele.</li><li><b>Tisch</b>: QR-Code und Code, Drucken, Hausregeln, Zuschauen – und für Ersteller und Admins der Gruppe das Verwalten.</li></ul>
+  <p>Oben filterst du nach Zeitraum (alles, 30 Tage, 7 Tage) und nach Einzel/Doppel. Namen in der Rangliste und beim Tischkönig antippen öffnet das Profil.</p>
+  <p>Gezählt werden beendete Spiele aus Lobbys an diesem Tisch, gewertet und locker; Ranglisten nur mit Konto. Elo-Zahlen einzelner Spieler stehen nur bei denen, die der allgemeinen Rangliste zugestimmt haben.</p>
+  <p>Sichtbar für alle, die an diesem Tisch gespielt haben, für die Mitglieder der Gruppe des Tisches und für den Ersteller. Das lässt sich nicht abschalten. Wer nicht auf die Tischseite möchte, scannt den Code nicht und spielt ohne App. Wer vom Host aus der Lobby genommen wurde, sieht sie nicht mehr.</p>
+  <h3>So kommst du hin</h3><ul class="chk"><li>In der Lobby oben auf <span class="k">📍 Tisch … ›</span> tippen – die Lobby bleibt dahinter offen.</li><li>Gruppen › Tische › Tisch antippen.</li><li>Fremde Tische, an denen du gespielt hast: Gruppen › „Hier hast du gespielt“.</li></ul>`},
  {id:'zuschauen', t:'Zuschauen', s:'Das laufende Spiel live verfolgen', img:[[IMG+'zuschauen.webp','Live-Ansicht eines laufenden Spiels']], b:`
   <p>Läuft am Tisch ein Spiel, erscheint im Tisch-Dialog <b>Zuschauen</b>. Du siehst Teams, Stand, Spieluhr und – bei Erfassung „Erweitert“ – den Torverlauf mit Schützen.</p>
   <p>Die Ansicht aktualisiert sich alle 4 Sekunden von selbst. Mitspielen kann man von hier nicht, nur ansehen.</p>

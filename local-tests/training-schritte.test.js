@@ -11,7 +11,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await new Promise(r=>srv.listen(8157,'127.0.0.1',r));
   const br=await chromium.launch();
   const ctx=await br.newContext({viewport:{width:390,height:844}});await ctx.addInitScript({path:HERE+'/fake-supabase.js'});
-  await ctx.addInitScript(()=>{if(!localStorage.getItem('kt2_settings')){localStorage.setItem('kt2_legal',JSON.stringify({v:'2026-12-09',at:'2026-12-06'}));localStorage.setItem('kt2_settings',JSON.stringify({onb:true,pwa:true,mode:'train',lvl:'pro'}))}});
+  await ctx.addInitScript(()=>{if(!localStorage.getItem('kt2_settings')){localStorage.setItem('kt2_legal',JSON.stringify({v:'2026-12-10',at:'2026-12-06'}));localStorage.setItem('kt2_settings',JSON.stringify({onb:true,pwa:true,mode:'train',lvl:'pro'}))}});
   const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
   await pg.goto('http://127.0.0.1:8157/',{waitUntil:'networkidle'});await pg.waitForTimeout(600);
   const st=()=>pg.evaluate(()=>[...document.querySelectorAll('.stp.open')].map(e=>e.dataset.st).join(','));

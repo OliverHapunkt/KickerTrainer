@@ -603,7 +603,7 @@ function renderLeaderboard(el){
 async function bzToggleOptIn(){
   if(!PL.me) return;
   const on = !PL.me.ranking_opt_in;
-  if(on && !await ask('Alle Nutzer der App sehen dann deinen Nickname, deine Wertung und deine Bilanz in der Rangliste. '
+  if(on && !await ask('Alle Nutzer der App sehen dann deinen Nickname, deine Wertung und deine Bilanz in der Rangliste. Auf der Tischseite eines Tisches, an dem du gespielt hast, steht außerdem, wie viel Elo du dort gewonnen oder verloren hast. '
       + 'Du kannst das jederzeit zurücknehmen; dein Eintrag verschwindet dann sofort.', {title:'In der Rangliste erscheinen?', ok:'Zustimmen'})) return;
   try{
     const {sb} = await pSb();

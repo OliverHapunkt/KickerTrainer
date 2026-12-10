@@ -711,6 +711,18 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - Hilfe: Eintrag „Die Lobby“ neu, Bild `lobby.webp` ersetzt (`lobby2.webp` zeigt noch die alte Aufstellung)
 - Bekannt, unabhängig davon: `bilanz-bereich` (2 Prüfungen zu Spieltagen) schlägt schon vorher fehl
 
+## v3.61.0 (10.12.2026) – Tischseite statt Tischbuch
+- **Eigene Seite je Tisch** (legt sich über Gruppen bzw. Lobby, „‹ Zurück“ führt zurück) mit zwei Reitern:
+  - **Statistik** (Standard): Tischkönig (meiste Siege, ab 3 Spielen), Eckzahlen (Spiele, Spieler, diese Woche ± Vorwoche, Ø Spielzeit), Rangliste am Tisch, **Elo am Tisch** (am meisten gewonnen/verloren, Ø Elo Einzel/Doppel), Tore (Torschützenkönig, Anteil Sturm/Abwehr, Eigentore), Rekorde (Siegesserie, längstes Spiel, bestes Duo), **Krabbeln** (Sätze zu null), Spiele je Woche/Wochentag/Uhrzeit, letzte Spiele mit Satzstand
+  - **Tisch**: QR und Code, Drucken, Hausregeln, Zuschauen, Verwalten (nur Ersteller/Admins)
+- Filter Zeitraum (alles/30/7 Tage) und Einzel/Doppel/beide, gemerkt
+- Namen in Rangliste und beim Tischkönig antippen → Profil
+- Elo-Zahlen einzelner Spieler nur mit Ranglisten-Zustimmung; Ø Elo erst ab 3 Spielern
+- Neuer Tisch öffnet gleich den Reiter „Tisch“ (QR, Drucken)
+- Server: `table_stats(p_table, p_days, p_mode)` in Migration `20261210140000_tischseite.sql` (`table_book` bleibt für ältere Clients)
+- Datenschutz § 7 und Ranglisten-Zustimmung ergänzt, `LEGAL_VER` 2026-12-10; Hilfe/Info und Hilfebild aktualisiert
+- Tests: SQL `99_test_tischseite.sql` (35), Browser `tische.test.js` umgestellt
+
 ## v3.60.4 (10.12.2026) – Torverlauf je Satz mit Dominanzlinie
 - Das Spieldetail zeigt den Torverlauf **je Satz**: Zeile „Satz 1 · 3:5 · 7:00 min“, darunter die Zeitleiste mit den Toren (Team 1 oben, Team 2 unten).
 - **Dominanzlinie** in der Zeitleiste: der Vorsprung im Satz. Abwechselnde Tore halten sie flach in der Mitte, eine Serie zieht sie zum führenden Team.

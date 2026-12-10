@@ -37,9 +37,9 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('.dlg .pickrow[data-t="bonzini"]'); await pg.waitForTimeout(600);
   const tc=await pg.evaluate(()=>__fake.tableCreate);
   ok(tc && tc.p_name==='Keller' && tc.p_group==='99990000-0000-4000-8000-000000000001' && tc.p_model==='bonzini','table_create mit Name, Gruppe, Modell');
-  ok(await pg.isVisible('.dlg .qrbig svg'),'Nach dem Anlegen: QR-Dialog');
+  ok(await pg.isVisible('.tsview #tsQr svg') && /Verwalten/.test(await pg.textContent('.tsview')),'Nach dem Anlegen: Tischseite, Reiter „Tisch“ mit QR');
   // Bierdeckel als PDF
-  await pg.click('.dlg .dbtns button:has-text("QR-Code drucken")'); await pg.waitForTimeout(300);
+  await pg.click('.tsview [data-ts="act"][data-v="print"]'); await pg.waitForTimeout(300);
   const dlP=pg.waitForEvent('download'); await pg.click('.dlg .dbtns button:has-text("Bierdeckel")'); const dl=await dlP;
   ok(/^KickerApp-Tisch-Keller\.pdf$/.test(dl.suggestedFilename()),'Bierdeckel-PDF wird geladen: '+dl.suggestedFilename());
   const pdf=await pg.evaluate(()=>window.__lastCoaster||'');
@@ -47,16 +47,22 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(/Neu hier\?/.test(pdf) && /Home-Bildschirm/.test(pdf) && /Mit der KickerApp scannen/.test(pdf) && !/Tisch: /.test(pdf),'PDF: zwei getrennte Wege; kurzer Name steht im Code, nicht als Überschrift');
   const lang=await pg.evaluate(()=>{const q=qrcode(0,'H');q.addData('https://x/?t=ABCD2345');q.make();return tpPdf({name:'Vereinsheim Obergeschoss Tisch Nummer 12 A',code:'x'},'',q)});
   ok(/Tisch: Vereinsheim/.test(lang),'PDF: langer Name wird Überschrift, nicht ins Namensfeld gepresst');
-  await pg.click('.tqrow'); await pg.waitForTimeout(500);
-  ok(/QR-Code drucken/.test(await pg.textContent('.dlg')) && /Code erneuern/.test(await pg.textContent('.dlg')),'Verwalten-Knöpfe für den Ersteller');
-  await pg.click('.dlg .dbtns button:has-text("Schließen")'); await pg.waitForTimeout(300);
+  ok(/QR-Code drucken/.test(await pg.textContent('.tsview')) && /Code erneuern/.test(await pg.textContent('.tsview')),'Verwalten-Knöpfe für den Ersteller');
+  await pg.click('.tsview [data-ts="back"]'); await pg.waitForTimeout(300);
+  ok(!(await pg.$('.tsview')),'Zurück schließt die Tischseite');
+  await pg.click('.tqrow'); await pg.waitForTimeout(600);
+  ok(/Statistik/.test(await pg.textContent('.tsview .tstabs')) && /noch kein Spiel/.test(await pg.textContent('.tsview')),'Tisch antippen: Tischseite, Statistik zuerst (noch leer)');
+  await pg.click('.tsview [data-ts="back"]'); await pg.waitForTimeout(300);
   ok(/Keller/.test(await pg.textContent('#groupsBody')) && /frei/.test(await pg.textContent('.tqrow')),'Tisch in der Liste, frei');
   // Hausregeln setzen: Doppel
   await pg.click('.tqrow'); await pg.waitForTimeout(500);
-  await pg.click('.dlg .dbtns button:has-text("Hausregeln")'); await pg.waitForTimeout(400);
+  await pg.click('.tsview [data-ts="tab"][data-v="table"]'); await pg.waitForTimeout(200);
+  await pg.click('.tsview [data-ts="act"][data-v="house"]'); await pg.waitForTimeout(400);
   await pg.click('.dlg [data-f="mode"] button:has-text("Doppel")'); await pg.waitForTimeout(150);
   await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(600);
   ok(await pg.evaluate(()=>__fake.house && __fake.house.mode==='double'),'Hausregeln gespeichert (Doppel)');
+  await pg.waitForTimeout(400); ok(/Hausregeln/.test(await pg.textContent('.tsview')),'… Tischseite lädt neu und zeigt sie');
+  await pg.click('.tsview [data-ts="back"]'); await pg.waitForTimeout(200);
   const code=await pg.evaluate(()=>__fake.DB.kicker_tables[0].code);
   // Druckseite
   const pp=await ctx.newPage(); await pp.goto('http://127.0.0.1:8155/tisch.html?c='+code+'&n=Keller&m=Bonzini%20B90'); await pp.waitForTimeout(300);
@@ -74,9 +80,10 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(await pg.isVisible('.ctxbar .cx.rk, .ctxbar .cx.ca'),'Lobby-Kopfzeile zeigt Gewertet/Locker');
   ok(/Tisch Keller/.test(await pg.textContent('#lobBook')),'… und den Tisch als Knopf');
   await pg.click('#lobBook'); await pg.waitForTimeout(500);
-  ok(/Tischbuch · Keller/.test(await pg.textContent('.dlg')) && /gespielt haben/.test(await pg.textContent('.dlg')),'Tisch antippen öffnet das Tischbuch mit Sichtbarkeitshinweis');
+  ok(/Keller/.test(await pg.textContent('.tsview .tshead')) && !!(await pg.$('.tsview .tstabs')),'Tisch antippen öffnet die Tischseite');
   await pg.screenshot({path:'/tmp/qrt/z1_lobbybuch.png'});
-  await pg.click('.dlg .dbtns button:has-text("Schließen")'); await pg.waitForTimeout(200);
+  await pg.click('.tsview [data-ts="back"]'); await pg.waitForTimeout(200);
+  ok(await pg.isVisible('#lobby'),'… Zurück: Lobby ist noch da');
   await pg.screenshot({path:'/tmp/qrt/z0_lobby.png'});
   // Oli scannt im Beitritts-Dialog nicht (Kamera) – direkt pTableEnter → tritt bei
   await pg.evaluate(a=>localStorage.setItem('__fakeuid', a), ME);
@@ -94,11 +101,14 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
     D.matches.push({id:'mb1',host_id:D.players[0].id,mode:'single',detail:'simple',goals_per_set:5,sets_to_win:1,state:'confirmed',lobby_id:lob.id,finished_at:new Date().toISOString(),created_at:new Date().toISOString(),category:'ranked'});
     D.match_players.push({match_id:'mb1',player_id:D.players[0].id,team:1},{match_id:'mb1',player_id:D.players[1].id,team:2});
     D.match_sets.push({match_id:'mb1',set_no:1,score1:5,score2:2,winner_team:1}); __fake.persist(); TQ.rows={}; renderGroups() }); await pg.waitForTimeout(900);
-  await pg.click('.tqrow'); await pg.waitForTimeout(600);
-  await pg.click('.dlg .dbtns button:has-text("Tischbuch")'); await pg.waitForTimeout(500);
-  const bk=await pg.textContent('.dlg');
-  ok(/Tischbuch · Keller/.test(bk) && /1 Spiel/.test(bk) && /Meiste Siege/.test(bk) && /Letzte Spiele/.test(bk),'Tischbuch zeigt Spiel, Siege, letzte Spiele');
-  await pg.click('.dlg .dbtns button:has-text("Schließen")'); await pg.waitForTimeout(200);
+  await pg.click('.tqrow'); await pg.waitForTimeout(700);
+  const bk=await pg.textContent('.tsview');
+  ok(/Rangliste am Tisch/.test(bk) && /Letzte Spiele/.test(bk) && /Krabbeln/.test(bk) && /Wann wird gespielt/.test(bk),'Tischseite zeigt Rangliste, Krabbeln, Zeiten, letzte Spiele');
+  ok(/Noch keiner – dafür braucht es mindestens 3 Spiele/.test(bk),'… Tischkönig erst ab 3 Spielen');
+  await pg.click('.tsview [data-ts="f"][data-k="mode"][data-v="double"]'); await pg.waitForTimeout(500);
+  ok(await pg.evaluate(()=>__fake.tsArgs.p_mode==='double') && /kein Spiel/.test(await pg.textContent('.tsview')),'Filter Doppel: neu geladen, hier keins');
+  await pg.click('.tsview [data-ts="f"][data-k="mode"][data-v=""]'); await pg.waitForTimeout(500);
+  await pg.click('.tsview [data-ts="back"]'); await pg.waitForTimeout(200);
   // Zuschauen: laufendes Spiel am Tisch mit einem Tor
   await pg.evaluate(()=>{ const D=__fake.DB, lob=D.lobbies.find(l=>l.table_id&&l.state==='open');
     D.matches.push({id:'mw1',host_id:D.players[1].id,mode:'single',detail:'full',goals_per_set:5,sets_to_win:1,state:'running',lobby_id:lob.id,started_at:new Date(Date.now()-90e3).toISOString(),played_ms:90000,run_since:new Date().toISOString(),category:'ranked'});
@@ -106,10 +116,8 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
     D.match_sets.push({match_id:'mw1',set_no:1,score1:1,score2:0,winner_team:null});
     D.goals.push({match_id:'mw1',set_no:1,seq:1,team:1,scorer_id:D.players[1].id,scorer_position:null,own_goal:false,t:new Date(Date.now()-30e3).toISOString()});
     __fake.persist(); TQ.rows={}; renderGroups() }); await pg.waitForTimeout(900);
-  await pg.click('.tqrow'); await pg.waitForTimeout(600);
-  ok(/Zuschauen/.test(await pg.textContent('.dlg .dbtns')),'Bei laufendem Spiel: Knopf „Zuschauen“');
+  await pg.evaluate(()=>tqWatch(TQ.rows[Object.keys(TQ.rows).find(k=>TQ.rows[k]&&TQ.rows[k].length)][0])); await pg.waitForTimeout(900);
   ok(await pg.evaluate(()=>getComputedStyle(document.body).position==='fixed'),'Offenes Fenster sperrt den Hintergrund');
-  await pg.click('.dlg .dbtns button:has-text("Zuschauen")'); await pg.waitForTimeout(900);
   const tw=await pg.textContent('.twview');
   ok(/live/.test(tw) && /1 : 0/.test(tw) && /Basti/.test(tw) && /Oli/.test(tw),'Zuschauer sieht Teams und Stand live');
   ok(/Torverlauf/.test(tw) && /1:0/.test(tw),'… und den Torverlauf');
@@ -128,10 +136,11 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.evaluate(()=>{ L=null; go('groups') }); await pg.waitForTimeout(400);
   await pg.evaluate(()=>{ GR.open=null; TQ.rows={}; TQ.at={}; renderGroups() }); await pg.waitForTimeout(900);
   ok(/Hier hast du gespielt/.test(await pg.textContent('#groupsBody')) && /Keller/.test(await pg.textContent('#groupsBody')),'Mitspielerin ohne Gruppe: Karte „Hier hast du gespielt“');
-  await pg.click('.tqrow'); await pg.waitForTimeout(500);
-  const dc=await pg.textContent('.dlg .dbtns');
-  ok(/Tischbuch/.test(dc) && !/Zusammenführen|Löschen/.test(dc),'… nur ansehen, nicht verwalten');
-  await pg.click('.dlg .dbtns button:has-text("Schließen")'); await pg.waitForTimeout(200);
+  await pg.click('.tqrow'); await pg.waitForTimeout(600);
+  await pg.click('.tsview [data-ts="tab"][data-v="table"]'); await pg.waitForTimeout(200);
+  const dc=await pg.textContent('.tsview');
+  ok(/QR-Code drucken/.test(dc) && !/Zusammenführen|Löschen|Verwalten/.test(dc),'… nur ansehen, nicht verwalten');
+  await pg.click('.tsview [data-ts="back"]'); await pg.waitForTimeout(200);
   // v3.57: Oli legt den Tisch versehentlich ein zweites Mal an und führt zusammen
   await pg.evaluate(a=>localStorage.setItem('__fakeuid', a), ME);
   await pg.reload({waitUntil:'networkidle'}); await pg.waitForTimeout(800);
@@ -141,7 +150,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(/schon ein QR-Code der KickerApp/.test(await pg.textContent('.dlg')),'Anlegen: Hinweis „erst scannen, sonst doppelt“');
   await pg.fill('.dlg .dinput','Keller 2'); await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(250);
   await pg.click('.dlg .pickrow[data-t="leonhart"]'); await pg.waitForTimeout(700);
-  await pg.click('.dlg .dbtns button:has-text("Zusammenführen")'); await pg.waitForTimeout(500);
+  await pg.click('.tsview [data-ts="act"][data-v="merge"]'); await pg.waitForTimeout(500);
   ok(/Keller/.test(await pg.textContent('.dlg .picklist')) && !/Keller 2/.test(await pg.textContent('.dlg .picklist')),'Zusammenführen: Auswahl ohne sich selbst');
   await pg.screenshot({path:'/tmp/qrt/z2_merge.png'});
   await pg.click('.dlg .pickrow[data-m]'); await pg.waitForTimeout(300);

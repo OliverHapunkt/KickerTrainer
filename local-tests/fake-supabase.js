@@ -21,7 +21,7 @@
   let DB, seq;
   // Zustimmungsfenster (v3.41): Tests laufen mit schon erteilter Zustimmung, außer __nolegal ist gesetzt.
   // LEGAL_VER in js/ui.js hochgezählt → hier mitziehen.
-  try{ if(!localStorage.getItem('kt2_legal') && !localStorage.getItem('__nolegal')) localStorage.setItem('kt2_legal', JSON.stringify({v:'2026-12-09'})) }catch(e){}
+  try{ if(!localStorage.getItem('kt2_legal') && !localStorage.getItem('__nolegal')) localStorage.setItem('kt2_legal', JSON.stringify({v:'2026-12-10'})) }catch(e){}
   try{ const raw = JSON.parse(localStorage.getItem('__fakedb') || 'null');
        DB = raw ? raw.db : JSON.parse(JSON.stringify(EMPTY)); seq = raw ? raw.seq : 0; }
   catch(e){ DB = JSON.parse(JSON.stringify(EMPTY)); seq = 0 }
@@ -573,6 +573,43 @@
       return res({games:gs.length, players:Object.keys(cnt).length, first:gs.length?gs[0].at:null,
         top:Object.entries(cnt).map(([nick,v])=>({id:nick,nick,games:v.games,wins:v.wins})).sort((a,b)=>b.wins-a.wins),
         last:gs.slice().reverse().slice(0,8)});
+    },
+    // v3.61: Tischseite (vereinfachte Nachbildung von table_stats)
+    table_stats: a => {
+      const t=(DB.kicker_tables||[]).find(x=>x.id===a.p_table); if(!t) return res(null,{message:'Tisch nicht gefunden',code:'P0001'});
+      window.__fake.tsArgs=a;
+      const lobs=DB.lobbies.filter(l=>l.table_id===a.p_table).map(l=>l.id), since=a.p_days?Date.now()-a.p_days*864e5:null;
+      const pl=id=>DB.players.find(p=>p.id===id)||{}, me=DB.players.find(p=>p.user_id===UID())||{};
+      const gs=DB.matches.filter(m=>lobs.includes(m.lobby_id)&&['finished','confirmed'].includes(m.state)&&(!a.p_mode||m.mode===a.p_mode)
+          &&(!since||Date.parse(m.finished_at||m.created_at)>=since)).map(m=>{
+        const ss=DB.match_sets.filter(x=>x.match_id===m.id), w1=ss.filter(x=>x.winner_team===1).length, w2=ss.filter(x=>x.winner_team===2).length;
+        const names=k=>DB.match_players.filter(x=>x.match_id===m.id&&x.team===k).map(x=>({n:pl(x.player_id).nickname,g:pl(x.player_id).kind==='guest'}));
+        return {m, id:m.id, at:m.finished_at||m.created_at, w1, w2, ss, t1:names(1), t2:names(2)} }).sort((u,v)=>Date.parse(u.at)-Date.parse(v.at));
+      const rk={}; gs.forEach(g=>DB.match_players.filter(x=>x.match_id===g.id).forEach(x=>{ const p=pl(x.player_id); if(p.kind!=='account') return;
+        const r=rk[p.id]=rk[p.id]||{id:p.id,nick:p.nickname,games:0,wins:0,losses:0}; r.games++; if(g.w1!==g.w2){ if((g.w1>g.w2)===(x.team===1)) r.wins++; else r.losses++ } }));
+      const rank=Object.values(rk).sort((u,v)=>v.wins-u.wins||v.wins/v.games-u.wins/u.games||u.games-v.games||u.nick.localeCompare(v.nick));
+      const gl=DB.goals.filter(g=>gs.some(x=>x.id===g.match_id)), sc={};
+      gl.filter(g=>!g.own_goal&&pl(g.scorer_id).kind==='account').forEach(g=>{ const n=pl(g.scorer_id).nickname; sc[n]=sc[n]||{nick:n,n:0,off:0,def:0}; sc[n].n++; sc[n][g.scorer_position==='def'?'def':'off']++ });
+      const zs=[]; gs.forEach(g=>g.ss.forEach(s=>{ if(s.winner_team&&(s.score1===0||s.score2===0)&&s.score1+s.score2>0) zs.push({at:g.at,set:s.set_no,s1:s.score1,s2:s.score2,loser:s.score1===0?1:2,t1:g.t1,t2:g.t2}) }));
+      const wd=[0,0,0,0,0,0,0], hr=Array(24).fill(0), wk=Array(8).fill(0);
+      gs.forEach(g=>{ const d=new Date(g.at); wd[(d.getDay()+6)%7]++; hr[d.getHours()]++; const w=Math.floor((Date.now()-d)/6048e5); if(w<8) wk[7-w]++ });
+      const eh=(DB.rating_history||[]).filter(h=>gs.some(g=>g.id===h.match_id)), el={};
+      eh.forEach(h=>{ const p=pl(h.player_id); if(!p.ranking_opt_in) return; el[p.nickname]=el[p.nickname]||{nick:p.nickname,d:0,n:0}; el[p.nickname].d+=Math.round(h.after-h.before); el[p.nickname].n++ });
+      const els=Object.values(el), withMs=gs.filter(g=>g.m.played_ms>0), wk7=gs.filter(g=>Date.parse(g.at)>=Date.now()-6048e5).length;
+      const king=rank.find(r=>r.games>=3)||null, longest=withMs.slice().sort((u,v)=>v.m.played_ms-u.m.played_ms)[0];
+      return res({table:{id:t.id,name:t.name,code:t.code,group:t.group_id||null,group_name:null,model:t.model||null,model_name:t.model_name||null,locked:!!t.locked,house:t.house||null,
+          manage:t.created_by===me.id,mine:t.created_by===me.id,status:{state:'free'}},
+        days:a.p_days||null, mode:a.p_mode||null, games:gs.length, players:rank.length, first:gs.length?gs[0].at:null, last_at:gs.length?gs[gs.length-1].at:null,
+        week:wk7, prev_week:gs.filter(g=>{ const x=Date.parse(g.at); return x<Date.now()-6048e5&&x>=Date.now()-12096e5 }).length,
+        avg_ms:withMs.length?Math.round(withMs.reduce((u,g)=>u+g.m.played_ms,0)/withMs.length):null,
+        rank:rank.slice(0,10), king:king&&{id:king.id,nick:king.nick,wins:king.wins,games:king.games},
+        elo_up:els.filter(x=>x.d>0).sort((u,v)=>v.d-u.d).slice(0,3), elo_down:els.filter(x=>x.d<0).sort((u,v)=>u.d-v.d).slice(0,3), elo_avg:null,
+        goals:{total:gl.filter(g=>!g.own_goal).length,off:gl.filter(g=>!g.own_goal&&g.scorer_position!=='def').length,def:gl.filter(g=>!g.own_goal&&g.scorer_position==='def').length,
+          own:gl.filter(g=>g.own_goal).length,games:gs.filter(g=>g.m.detail==='full').length},
+        scorers:Object.values(sc).sort((u,v)=>v.n-u.n).slice(0,5), duo:[], streak:null,
+        longest:longest?{ms:longest.m.played_ms,at:longest.at,t1:longest.t1,t2:longest.t2}:null,
+        zero_count:zs.length, zero:zs.reverse().slice(0,10), zero_most:null, weekday:wd, hours:hr, weeks:wk,
+        last:gs.slice().reverse().slice(0,8).map(g=>({id:g.id,at:g.at,mode:g.m.mode,cat:g.m.category,w1:g.w1,w2:g.w2,sets:g.ss.slice().sort((u,v)=>u.set_no-v.set_no).map(q=>[q.score1,q.score2]),t1:g.t1,t2:g.t2}))});
     },
     // v3.57: gespielte und verwaltete Tische, Zusammenführen
     tables_played: () => {

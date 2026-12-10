@@ -287,7 +287,7 @@ document.addEventListener('click',e=>{
    (LEGAL_VER = Datum der Fassung, bei Textänderung hochzählen → alle sehen das Fenster erneut;
    dann auch local-tests/fake-supabase.js und die Texte in datenschutz.html/nutzung.html anpassen) lokal und,
    mit Konto, über accept_legal() in der Datenbank. Reines Üben ohne Konto bleibt davon frei. */
-const LEGAL_VER='2026-12-09',LS_LEGAL='kt2_legal';
+const LEGAL_VER='2026-12-10',LS_LEGAL='kt2_legal';
 function legalLocal(){try{const o=JSON.parse(localStorage.getItem(LS_LEGAL)||'null');return !!(o&&o.v===LEGAL_VER)}catch(e){return false}}
 function legalDialog(must){
   const html='<h3 class="dtitle">Bevor es losgeht</h3>'
@@ -325,7 +325,7 @@ async function legalGate(must){
    overscroll-behavior allein reicht auf iOS nicht, wenn der Inhalt des Fensters nicht selbst scrollt.
    Deshalb wird der Körper fixiert und die Scrollposition beim Schließen wiederhergestellt. Gilt für alle Fenster zentral. */
 (function(){
-  const SEL = '.overlay:not(.hidden), .twview, .qrscan';
+  const SEL = '.overlay:not(.hidden), .twview, .tsview, .qrscan';
   let y = null;
   const sync = ()=>{
     const open = !!document.querySelector(SEL), b = document.body;

@@ -1575,7 +1575,7 @@ function renderLobby(){
   on('lobRules', pEditRulesLobby);
   on('lobRot', pLobRot);
   on('lobSet', pLobSettings);
-  on('lobBook', ()=>{ const lb = L && L.lobby; if(lb && lb.table && typeof tqBook === 'function') tqBook({id:lb.table, name:lb.table_name}) });
+  on('lobBook', ()=>{ const lb = L && L.lobby; if(lb && lb.table && typeof tsOpen === 'function') tsOpen({id:lb.table, name:lb.table_name}, null, 'stats') });
   on('lobGroup', pLobGroup);
   on('lobSuggest', ()=>pLobSuggest());
   on('lobCount', ()=>pMineOpen(L.id));

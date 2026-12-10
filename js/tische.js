@@ -84,19 +84,9 @@ async function tqQr(t){
   }catch(e){ return '' }
 }
 
-async function tqOpen(t, gid){
-  const st = tqStatus(t.status), svg = await tqQr(t);
-  const busy = t.status && t.status.state !== 'free';
-  const btns = (busy ? [{t:'Zuschauen', v:'watch', cls:'primary'}, {t:'Tischbuch', v:'book'}] : [{t:'Tischbuch', v:'book', cls:'primary'}])
-    .concat([{t:'QR-Code drucken', v:'print'}]);
-  if(t.manage) btns.push({t:'Hausregeln', v:'house'}, {t:'Bearbeiten', v:'edit'}, {t:'Gruppe ändern', v:'group'}, {t:'Doppelt angelegt? Zusammenführen', v:'merge'}, {t:t.locked ? 'Entsperren' : 'Sperren', v:'lock'}, {t:'Code erneuern', v:'code'}, {t:'Löschen', v:'del', cls:'dangerbtn'});
-  btns.push({t:'Schließen', v:null, cancel:true});
-  const v = await dlg('<h3 class="dtitle">' + esc(t.name) + '</h3>'
-    + '<p class="dmsg"><span class="tqdot ' + st.cls + '"></span>' + (t.locked ? 'gesperrt – Scannen öffnet keine Lobby' : esc(st.t)) + '</p>'
-    + (t.model ? '<p class="dmsg">Tischmodell: ' + esc(tblLabel(t.model, t.model_name)) + '</p>' : '')
-    + (t.house ? '<p class="dmsg"><b>Hausregeln:</b> ' + esc(tqHouseText(t.house)) + '</p>' : '')
-    + (svg ? '<div class="qrbig">' + svg + '</div>' : '') + '<div class="qrcode-num grp">' + esc(t.code) + '</div>'
-    + '<p class="dmsg">Scannen öffnet die Lobby an diesem Tisch oder tritt ihr bei. In der App: Spiel › „Spiel beitreten“ › Code scannen, oder mit der Handy-Kamera.</p>', btns);
+/* Tisch antippen → Tischseite (v3.61). Die Aktionen von früher stehen im Reiter „Tisch“ und laufen über tqAction. */
+function tqOpen(t, gid){ return tsOpen(t, gid, 'stats') }
+async function tqAction(t, gid, v){
   if(v === 'print'){
     const w = await dlg('<h3 class="dtitle">QR-Code drucken</h3><p class="dmsg"><b>Bierdeckel:</b> 10,7 × 10,7 cm, als PDF – zum Aufkleben auf den Tisch oder auf einen Bierdeckel. '
       + 'Beim Drucken „Tatsächliche Größe“ bzw. 100 % wählen.</p><p class="dmsg"><b>Aushang:</b> A4-Seite mit großem Code und kurzer Anleitung.</p>',
@@ -105,7 +95,6 @@ async function tqOpen(t, gid){
     if(w === 'a4') return tqPrint(t);
     return;
   }
-  if(v === 'book') return tqBook(t, gid);
   if(v === 'watch') return tqWatch(t);
   if(v === 'edit') return tqEdit(t, gid);
   if(v === 'house') return tqHouse(t, gid);
@@ -115,12 +104,178 @@ async function tqOpen(t, gid){
   if(v === 'code'){
     if(await ask('Der alte QR-Code funktioniert danach nicht mehr. Den Aufkleber musst du neu drucken.', {title:'Code erneuern?', ok:'Erneuern'}))
       return tqSave(t, gid, {newCode:true}, 'Neuer Code – bitte neu drucken');
+    return;
   }
   if(v === 'del'){
     if(!await ask('„' + t.name + '“ wird gelöscht, der QR-Code funktioniert nicht mehr. Gespielte Spiele bleiben.', {title:'Tisch löschen?', ok:'Löschen', danger:true})) return;
-    try{ const {sb} = await pSb(); const {error} = await sb.rpc('table_delete', {p_table:t.id}); if(error) throw error; toast('Tisch gelöscht') }
+    try{ const {sb} = await pSb(); const {error} = await sb.rpc('table_delete', {p_table:t.id}); if(error) throw error; toast('Tisch gelöscht'); tsClose() }
     catch(e){ toast(errText(e, 'Nicht gelöscht')) }
     return tqLoad(gid);
+  }
+}
+
+/* ---------- Tischseite (v3.61) ----------
+   Eigene Seite über allem (auch über der Lobby, die dahinter offen bleibt). Zwei Reiter:
+   „Statistik“ (Standard) aus table_stats in einem Aufruf, „Tisch“ mit QR, Hausregeln, Zuschauen, Drucken, Verwalten.
+   Filter Zeitraum (alles / 30 / 7 Tage) und Einzel/Doppel werden gemerkt. */
+const TS = {t:null, gid:null, tab:'stats', d:null, el:null, tok:0, err:null, f:{days:null, mode:null}};
+try{ Object.assign(TS.f, JSON.parse(localStorage.getItem('kt_ts') || '{}')) }catch(e){}
+function tsClose(){ if(TS.el) TS.el.remove(); TS.el = null; TS.d = null }
+function tsOpen(t, gid, tab){
+  tsClose();
+  TS.t = t; TS.gid = gid || null; TS.tab = tab || 'stats'; TS.d = null; TS.err = null;
+  const o = document.createElement('div'); o.className = 'tsview'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Tischseite');
+  o.innerHTML = '<div class="tsbody"></div>';
+  o.addEventListener('click', tsClick);
+  document.body.appendChild(o); TS.el = o;
+  tsDraw(); tsLoad();
+}
+async function tsLoad(){
+  const tok = ++TS.tok;
+  try{
+    const {sb} = await pSb();
+    const {data, error} = await sb.rpc('table_stats', {p_table:TS.t.id, p_days:TS.f.days, p_mode:TS.f.mode});
+    if(error) throw error;
+    if(tok !== TS.tok || !TS.el) return;
+    TS.d = data; TS.err = null; if(data && data.table) TS.t = data.table;
+  }catch(e){ if(tok !== TS.tok) return; TS.err = errText(e, 'Tischseite konnte nicht geladen werden') }
+  tsDraw();
+}
+function tsNames(a){ return (a || []).map(x=>esc(x.n) + (x.g ? gTag('guest') : '')).join(' &amp; ') || '?' }
+/* Ein Satz: der Stand (5:3). Mehrere: Sätze fett, Stände klein darunter */
+function tsScore(x){ const ss = x.sets || [];
+  if(ss.length === 1) return '<b>' + ss[0][0] + ':' + ss[0][1] + '</b>';
+  return '<b>' + x.w1 + ':' + x.w2 + '</b>' + (ss.length ? '<small class="tssets">' + ss.map(q=>q[0] + ':' + q[1]).join(' · ') + '</small>' : '') }
+function tsPlay(n){ return n === 1 ? '1 Spiel' : n + ' Spiele' }
+function tsDraw(){
+  if(!TS.el) return;
+  const t = TS.t, st = t.status ? tqStatus(t.status) : null;
+  let h = '<div class="tshead"><button class="link" data-ts="back">‹ Zurück</button><div><b>' + esc(t.name) + '</b>'
+    + (st ? '<small><span class="tqdot ' + st.cls + '"></span>' + (t.locked ? 'gesperrt' : esc(st.t)) + '</small>' : '<small>Tischseite</small>') + '</div><span></span></div>'
+    + '<div class="tstabs" role="tablist">' + [['stats', 'Statistik'], ['table', 'Tisch']].map(([k, l])=>
+        '<button role="tab" data-ts="tab" data-v="' + k + '" class="' + (TS.tab === k ? 'on' : '') + '" aria-selected="' + (TS.tab === k) + '">' + l + '</button>').join('') + '</div>';
+  h += TS.tab === 'stats' ? tsStatsHtml() : tsTableHtml();
+  TS.el.querySelector('.tsbody').innerHTML = h;
+  if(TS.tab === 'table') tsQrFill();
+}
+function tsChips(){
+  const c = (k, v, l)=>'<button class="' + (TS.f[k] === v ? 'on' : '') + '" data-ts="f" data-k="' + k + '" data-v="' + (v == null ? '' : v) + '">' + l + '</button>';
+  return '<div class="tsfilter"><div class="tsseg" aria-label="Zeitraum">' + c('days', null, 'Alles') + c('days', 30, '30 T.') + c('days', 7, '7 T.') + '</div>'
+    + '<div class="tsseg" aria-label="Modus">' + c('mode', null, 'Beide') + c('mode', 'single', 'Einzel') + c('mode', 'double', 'Doppel') + '</div></div>';
+}
+function tsBars(vals, labels, cls){
+  const mx = Math.max(1, ...vals);
+  return '<div class="tsbars ' + (cls || '') + '">' + vals.map((v,i)=>'<div><i style="height:' + Math.round(v / mx * 100) + '%"' + (v ? '' : ' class="z"') + '></i>'
+    + (labels ? '<small>' + labels[i] + '</small>' : '') + '</div>').join('') + '</div>';
+}
+function tsStatsHtml(){
+  let h = tsChips();
+  if(TS.err) return h + '<div class="card"><p class="lead">' + esc(TS.err) + '</p><button class="big" data-ts="reload">Nochmal laden</button></div>';
+  const d = TS.d;
+  if(!d) return h + '<div class="card"><p class="hint" style="margin:0">Wird geladen …</p></div>';
+  if(!d.games) return h + '<div class="card"><p class="lead">' + (TS.f.days || TS.f.mode ? 'In diesem Zeitraum bzw. Modus gab es hier kein Spiel.'
+    : 'Hier wurde noch kein Spiel gespielt. Gezählt werden beendete Spiele aus Lobbys an diesem Tisch – also nach einem Scan des QR-Codes.') + '</p></div>';
+  // Kopf: Tischkönig und Eckzahlen
+  const k = d.king, dw = d.week - d.prev_week;
+  h += '<div class="card tsking">' + (k ? '<div class="tscrown" aria-hidden="true">👑</div><div><small>Tischkönig</small><button class="tsname big1" data-ts="prof" data-id="' + k.id + '" data-n="' + esc(k.nick) + '">' + esc(k.nick) + '</button>'
+      + '<span>' + k.wins + (k.wins === 1 ? ' Sieg' : ' Siege') + ' aus ' + tsPlay(k.games) + '</span></div>'
+      : '<div><small>Tischkönig</small><span>Noch keiner – dafür braucht es mindestens 3 Spiele.</span></div>') + '</div>';
+  h += '<div class="tsnums">'
+    + '<div><b>' + d.games + '</b><small>Spiele</small></div>'
+    + '<div><b>' + d.players + '</b><small>Spieler</small></div>'
+    + '<div><b>' + d.week + '</b><small>diese Woche' + (d.week || d.prev_week ? ' · <span class="' + (dw > 0 ? 'up' : dw < 0 ? 'down' : '') + '">' + (dw > 0 ? '+' : dw < 0 ? '−' : '±') + Math.abs(dw) + '</span>' : '') + '</small></div>'
+    + '<div><b>' + (d.avg_ms ? pMMSS(d.avg_ms) : '–') + '</b><small>Ø Spielzeit</small></div></div>';
+  if(d.first) h += '<p class="hint tsseit">Seit ' + esc(fmtDate(Date.parse(d.first))) + (d.last_at ? ' · zuletzt ' + esc(fmtDate(Date.parse(d.last_at), true)) : '') + '</p>';
+  // Rangliste
+  h += '<div class="card"><h2>Rangliste am Tisch</h2>' + d.rank.map((r,i)=>'<div class="mrow tsrank"><div><b>' + (i + 1) + '.</b> <button class="tsname" data-ts="prof" data-id="' + r.id + '" data-n="' + esc(r.nick) + '">' + esc(r.nick) + '</button>'
+      + '<small>' + r.wins + '–' + r.losses + ' · ' + tsPlay(r.games) + '</small></div><span><b>' + Math.round(r.wins / r.games * 100) + ' %</b></span></div>').join('')
+    + '<p class="hint">Nach Siegen, bei Gleichstand nach Quote. Nur Spieler mit Konto.</p></div>';
+  // Elo am Tisch
+  const eloRow = (x)=>'<div class="mrow"><div><b>' + esc(x.nick) + '</b><small>' + tsPlay(x.n) + ' gewertet</small></div><span class="' + (x.d > 0 ? 'up' : 'down') + '"><b>' + bzSigned(x.d) + '</b></span></div>';
+  const avg = d.elo_avg || {};
+  if(d.elo_up.length || d.elo_down.length || avg.single || avg.double){
+    h += '<div class="card"><h2>Elo am Tisch</h2>';
+    if(avg.single || avg.double) h += '<div class="tsnums two">' + (avg.single ? '<div><b>' + avg.single + '</b><small>Ø Elo Einzel</small></div>' : '')
+      + (avg.double ? '<div><b>' + avg.double + '</b><small>Ø Elo Doppel</small></div>' : '') + '</div>';
+    if(d.elo_up.length) h += '<div class="blockh">Am meisten gewonnen</div>' + d.elo_up.map(eloRow).join('');
+    if(d.elo_down.length) h += '<div class="blockh">Am meisten verloren</div>' + d.elo_down.map(eloRow).join('');
+    h += '<p class="hint">Summe der Elo-Änderungen aus bestätigten, gewerteten Spielen an diesem Tisch. Namen nur bei Spielern, die der Rangliste zugestimmt haben; Ø ab 3 Spielern.</p></div>';
+  }
+  // Tore
+  const go = d.goals || {};
+  if(go.games){
+    const tot = go.off + go.def;
+    h += '<div class="card"><h2>Tore</h2><div class="tsnums"><div><b>' + go.total + '</b><small>Tore</small></div><div><b>' + (go.total / go.games).toFixed(1).replace('.', ',') + '</b><small>je Spiel</small></div>'
+      + '<div><b>' + go.own + '</b><small>Eigentore</small></div></div>';
+    if(tot) h += '<div class="tssplit" aria-label="Sturm ' + go.off + ', Abwehr ' + go.def + '"><i style="width:' + Math.round(go.def / tot * 100) + '%"></i></div>'
+      + '<div class="tssplitl"><span>Abwehr ' + Math.round(go.def / tot * 100) + ' %</span><span>Sturm ' + Math.round(go.off / tot * 100) + ' %</span></div>';
+    if(d.scorers.length) h += '<div class="blockh">Torschützenkönig</div>' + d.scorers.map((x,i)=>'<div class="mrow"><div><b>' + (i ? (i + 1) + '. ' : '⚽ ') + esc(x.nick) + '</b><small>'
+      + x.off + ' Sturm · ' + x.def + ' Abwehr</small></div><span><b>' + x.n + '</b></span></div>').join('');
+    h += '<p class="hint">Nur aus ' + tsPlay(go.games) + ' mit Torschützen.</p></div>';
+  }
+  // Rekorde und Duo
+  let rec = '';
+  if(d.streak) rec += '<div class="mrow"><div><b>Längste Siegesserie</b><small>' + esc(d.streak.nick) + '</small></div><span><b>' + d.streak.n + '</b> in Folge</span></div>';
+  if(d.longest) rec += '<div class="mrow"><div><b>Längstes Spiel</b><small>' + tsNames(d.longest.t1) + ' gegen ' + tsNames(d.longest.t2) + '</small></div><span><b>' + pMMSS(d.longest.ms) + '</b> min</span></div>';
+  if(d.duo.length) rec += '<div class="blockh">Bestes Duo</div>' + d.duo.map(x=>'<div class="mrow"><div><b>' + esc(x.n1) + ' &amp; ' + esc(x.n2) + '</b><small>' + tsPlay(x.games) + '</small></div><span><b>' + x.wins + '</b> ' + (x.wins === 1 ? 'Sieg' : 'Siege') + '</span></div>').join('');
+  if(rec) h += '<div class="card"><h2>Rekorde</h2>' + rec + '</div>';
+  // Krabbeln
+  h += '<div class="card"><h2>Krabbeln <small class="tssub">Sätze zu null</small></h2>';
+  if(!d.zero_count) h += '<p class="lead" style="margin:0">Noch keiner musste krabbeln.</p>';
+  else {
+    h += '<div class="tsnums two"><div><b>' + d.zero_count + '</b><small>' + (d.zero_count === 1 ? 'Satz' : 'Sätze') + ' zu null</small></div>'
+      + (d.zero_most ? '<div><b>' + esc(d.zero_most.nick) + '</b><small>am häufigsten gekrabbelt (' + d.zero_most.n + '×)</small></div>' : '') + '</div>'
+      + '<details class="tlgoals"><summary>Alle anzeigen (' + d.zero.length + ')</summary>'
+      + d.zero.map(z=>'<div class="mrow"><div><b>' + tsNames(z.loser === 1 ? z.t1 : z.t2) + '</b><small>gegen ' + tsNames(z.loser === 1 ? z.t2 : z.t1) + ' · ' + esc(fmtDate(Date.parse(z.at))) + '</small></div>'
+        + '<span><b>' + Math.max(z.s1, z.s2) + ':0</b></span></div>').join('') + '</details>';
+  }
+  h += '</div>';
+  // Wann wird gespielt
+  h += '<div class="card"><h2>Wann wird gespielt</h2><div class="blockh">Spiele je Woche <small class="tssub">die letzten 8 Wochen</small></div>'
+    + tsBars(d.weeks, d.weeks.map((x,i)=>i === 7 ? 'jetzt' : i === 0 ? '−7' : ''))
+    + '<div class="blockh">Wochentag</div>' + tsBars(d.weekday, ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'])
+    + '<div class="blockh">Uhrzeit</div>' + tsBars(d.hours, d.hours.map((x,i)=>i % 6 === 0 ? String(i) : ''), 'thin') + '</div>';
+  // Letzte Spiele
+  h += '<div class="card"><h2>Letzte Spiele</h2>' + d.last.map(x=>'<div class="mrow"><div><b>' + tsNames(x.t1) + '</b> gegen <b>' + tsNames(x.t2) + '</b><small>'
+      + esc(fmtDate(Date.parse(x.at), true)) + ' · ' + (x.mode === 'single' ? 'Einzel' : 'Doppel') + (x.cat === 'casual' ? ' · locker' : '') + '</small></div><span>' + tsScore(x) + '</span></div>').join('') + '</div>';
+  return h + '<p class="hint" style="text-align:center">Sichtbar für alle, die an diesem Tisch gespielt haben, und für die Gruppe des Tisches.</p>';
+}
+function tsTableHtml(){
+  const t = TS.t, busy = t.status && t.status.state !== 'free';
+  let h = '<div class="card">';
+  if(busy) h += '<button class="big primary" data-ts="act" data-v="watch">Zuschauen</button>';
+  if(t.model) h += kv('Tischmodell', esc(tblLabel(t.model, t.model_name)));
+  h += kv('Gruppe', esc(t.group_name || 'ohne Gruppe'));
+  if(t.house) h += kv('Hausregeln', esc(tqHouseText(t.house)));
+  h += '</div>';
+  if(t.code) h += '<div class="card tsqr"><div class="qrbig" id="tsQr"></div><div class="qrcode-num grp">' + esc(t.code) + '</div>'
+    + '<p class="dmsg">Scannen öffnet die Lobby an diesem Tisch oder tritt ihr bei. In der App: Spiel › „Spiel beitreten“ › Code scannen, oder mit der Handy-Kamera.</p>'
+    + '<button class="big" data-ts="act" data-v="print">QR-Code drucken</button></div>';
+  if(t.manage){
+    const b = [['house', 'Hausregeln'], ['edit', 'Name und Tischmodell'], ['group', 'Gruppe ändern'], ['merge', 'Doppelt angelegt? Zusammenführen'],
+      ['lock', t.locked ? 'Entsperren' : 'Sperren'], ['code', 'Code erneuern'], ['del', 'Tisch löschen']];
+    h += '<div class="card"><h2>Verwalten</h2><div class="picklist">' + b.map(([v, l])=>'<button class="pickrow' + (v === 'del' ? ' danger' : '') + '" data-ts="act" data-v="' + v + '">' + l + '<small>›</small></button>').join('') + '</div></div>';
+  }
+  return h;
+}
+async function tsQrFill(){ const el = TS.el && TS.el.querySelector('#tsQr'); if(!el) return; const svg = await tqQr(TS.t); if(el.isConnected) el.innerHTML = svg }
+async function tsClick(e){
+  const b = e.target.closest('[data-ts]'); if(!b) return;
+  const k = b.dataset.ts;
+  if(k === 'back') return tsClose();
+  if(k === 'tab'){ TS.tab = b.dataset.v; return tsDraw() }
+  if(k === 'reload'){ TS.err = null; tsDraw(); return tsLoad() }
+  if(k === 'f'){
+    const key = b.dataset.k, raw = b.dataset.v, v = raw === '' ? null : key === 'days' ? +raw : raw;
+    if(TS.f[key] === v) return;
+    TS.f[key] = v; try{ localStorage.setItem('kt_ts', JSON.stringify(TS.f)) }catch(err){}
+    TS.d = null; tsDraw(); return tsLoad();
+  }
+  if(k === 'prof'){ if(typeof bzProfile === 'function') bzProfile(b.dataset.id, b.dataset.n); return }
+  if(k === 'act'){
+    const t = TS.t, v = b.dataset.v;
+    await tqAction(t, TS.gid, v);
+    if(TS.el && v !== 'watch' && v !== 'print'){ TS.d = null; tsLoad() }   // nach dem Verwalten neu laden (Name, Code, Sperre)
   }
 }
 
@@ -186,28 +341,8 @@ function tqWatch(t){
   TW.tick = setInterval(()=>{ const c = TW.el && TW.el.querySelector('[data-wclk]'); if(c && TW.d) c.textContent = clkFmt(twMs(TW.d)) }, 1000);
 }
 
-/* Tischbuch (v3.51): was an diesem Tisch gespielt wurde */
-async function tqBook(t, gid){
-  let b = null;
-  try{
-    const {sb} = await pSb();
-    const r = await sb.rpc('table_book', {p_table:t.id});
-    if(r.error) throw r.error; b = r.data;
-  }catch(e){ toast(errText(e, 'Tischbuch konnte nicht geladen werden')); return }
-  const team = a => (a || []).map(esc).join(' &amp; ');
-  let h = '<h3 class="dtitle">Tischbuch · ' + esc(t.name) + '</h3>';
-  if(!b.games) h += '<p class="dmsg">Hier wurde noch kein Spiel gespielt. Gezählt werden beendete Spiele, die in einer Lobby an diesem Tisch gespielt wurden.</p>';
-  else {
-    h += '<p class="dmsg"><b>' + b.games + (b.games === 1 ? ' Spiel' : ' Spiele') + '</b> · ' + b.players + (b.players === 1 ? ' Spieler' : ' Spieler')
-      + (b.first ? ' · seit ' + esc(fmtDate(Date.parse(b.first))) : '') + '</p>';
-    h += '<p class="dmsg" style="margin:10px 0 2px">Meiste Siege am Tisch</p>'
-      + b.top.map((x,i)=>'<div class="mrow"><div><b>' + (i + 1) + '. ' + esc(x.nick) + '</b><small>' + x.games + (x.games === 1 ? ' Spiel' : ' Spiele') + '</small></div><span><b>' + x.wins + '</b> ' + (x.wins === 1 ? 'Sieg' : 'Siege') + '</span></div>').join('');
-    h += '<p class="dmsg" style="margin:10px 0 2px">Letzte Spiele</p>'
-      + b.last.map(x=>'<div class="mrow"><div><b>' + team(x.team1) + '</b> gegen <b>' + team(x.team2) + '</b><small>' + esc(fmtDate(Date.parse(x.at))) + '</small></div><span><b>' + x.w1 + ':' + x.w2 + '</b></span></div>').join('');
-  }
-  h += '<p class="dmsg" style="margin-top:10px">Sichtbar für alle, die an diesem Tisch gespielt haben.</p>';
-  await dlg(h, [{t:'Schließen', v:null, cancel:true, cls:'primary'}]);
-}
+/* Tischbuch (v3.51) – seit v3.61 durch die Tischseite ersetzt; Aufrufe landen dort */
+function tqBook(t, gid){ return tsOpen(t, gid, 'stats') }
 
 /* Gruppe des Tisches ändern (v3.57): nötig vor dem Löschen einer Gruppe und zum Zusammenführen über eine gemeinsame Gruppe */
 async function tqGroup(t, gid){
@@ -330,7 +465,7 @@ async function tqCreate(gid){
     if(error) throw error;
     await tqLoad(gid);
     toast('Tisch angelegt');
-    tqOpen(data, gid);
+    tsOpen(data, gid, 'table');   // gleich QR und Drucken
   }catch(e){ toast(errText(e, 'Tisch nicht angelegt')) }
   finally{ TQ.busy = false }
 }
