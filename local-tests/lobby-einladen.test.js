@@ -76,9 +76,9 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#lpInvQr'); await pg.waitForTimeout(400);
   ok(!!(await pg.$('.dlg .qrbig svg'))&&(await pg.textContent('.dlg')).includes(c),'QR antippen: groß im Fenster');
   await dlgBtn('Schließen'); await pg.waitForTimeout(200);
-  // Tischlobby: Hinweis auf den Aufkleber
-  await pg.evaluate(()=>{L.lobby.table_name='Vereinsheim';renderLobby()}); await pg.waitForTimeout(300);
-  ok(/QR-Code-Aufkleber am Tisch/.test(await txt('#lobBody .lpinv'))&&(await txt('#lobBody .lpinv .qrcode-num')).trim()===c,'Tischlobby: Aufkleber-QR + Code');
+  // Tischlobby: gleiche Karte, kein Aufkleber-Hinweis
+  await pg.evaluate(()=>{L.lobby.table_name='Vereinsheim';renderLobby()}); await pg.waitForTimeout(500);
+  ok(!!(await pg.$('#lobBody .lpinv .qrbig svg'))&&!/Aufkleber/.test(await txt('#lobBody')),'Tischlobby: auch QR + Code, kein Hinweis auf Aufkleber');
   await pg.evaluate(()=>{L.lobby.table_name=null;renderLobby()});
   // Basti kommt dazu
   await asUser(B); await setNick('Basti'); await join(c);

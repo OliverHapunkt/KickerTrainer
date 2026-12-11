@@ -1087,7 +1087,7 @@ function pPickTable(){
         const c = await qrScan('lobby');
         if(!c) return;
         if(/^T:/.test(c)) done({code:c.slice(2)});
-        else toast('Das ist kein Tisch-QR-Code. Am Tisch klebt der Aufkleber der KickerApp.');
+        else toast('Das ist kein Tisch-QR-Code.');
       };
       draw();
       (async () => {
@@ -1149,7 +1149,7 @@ async function pJoin(pre){
   } : null;
   const v = typeof pre === 'string' ? pre : await askCode('Einem Spiel beitreten',
     {len:6, ok:'Beitreten', scan,
-     hint:'Der Code steht auf jedem Handy in der Lobby. Er gilt nur, solange die Lobby offen ist. Scannen geht auch mit dem QR-Code am Tisch.'});
+     hint:'Der Code steht auf jedem Handy in der Lobby. Er gilt nur, solange die Lobby offen ist.'});
   if(tc) return pTableEnter(tc);
   if(v === null) return;
   const code = v.replace(/\D/g, '');
@@ -1555,7 +1555,7 @@ function renderLobby(){
 
   // Lobby-Abend (v3.60): Tisch-Grafik statt Liste; Start, Bank und Mehr gehören dazu
   if(lob){ h += lpPitch(duel);
-    if(L.state === 'lobby' && lob.open && lob.code && lpHere(lob) < 4) h += '<button type="button" class="lpinvite" id="lobInvite">＋ Mitspieler dazuholen<small>' + (lob.table_name ? 'QR am Tisch oder Code' : 'Code · QR') + '</small></button>' }
+    if(L.state === 'lobby' && lob.open && lob.code && lpHere(lob) < 4) h += '<button type="button" class="lpinvite" id="lobInvite">＋ Mitspieler dazuholen<small>' + 'Code · QR' + '</small></button>' }
   else {
   // Aufstellung, je Team. Die Art steht dabei, damit jeder vor dem Start weiß, ob es zählt.
   h += '<div class="card"><h2>Aufstellung</h2>';
@@ -1959,7 +1959,7 @@ async function pLobGone(){
   const lh = L.lobby && PL.me && L.lobby.host === PL.me.id;
   const tbl = !!(L.lobby && L.lobby.table);
   if(!await ask((lh ? 'Das Zählen geht an den, der am längsten in der Lobby ist. ' + (tbl ? '' : 'Ist niemand mehr da, schließt die Lobby. ') : '')
-      + (tbl ? 'Du bist dann nicht mehr in der Lobby am Tisch und wirst nicht mehr eingesetzt. Über den QR-Code am Tisch oder „Spiel starten › Tischlobby“ kommst du jederzeit wieder rein.'
+      + (tbl ? 'Du bist dann nicht mehr in der Lobby am Tisch und wirst nicht mehr eingesetzt. Über „Spiel starten › Tischlobby“ kommst du jederzeit wieder rein.'
              : 'Du bist dann nicht mehr in der Lobby und wirst nicht mehr eingesetzt. Mit dem Code kommst du jederzeit wieder rein.'),
     {title:tbl ? 'Tisch verlassen?' : 'Ich bin weg?', ok:tbl ? 'Verlassen' : 'Ich bin weg'})) return;
   try{ const {sb} = await pSb(); const r = await sb.rpc('lobby_remove', {p_lobby:L.lobby.id}); if(r.error) throw r.error }
@@ -2658,11 +2658,6 @@ let lpQrSvg = {code:null, svg:''};
 function lpInviteHtml(lob, duel){
   if(!lob.open || !lob.code || duel) return '';
   if(lpHere(lob) <= 1){
-    if(lob.table_name)
-      return '<div class="card lpinv"><h2>Zeig das deinen Mitspielern</h2>'
-        + '<p class="lead">Die anderen scannen den QR-Code-Aufkleber am Tisch und sind sofort in dieser Lobby.</p>'
-        + '<p class="hint center">Oder unter „Spiel beitreten“ den Code eintippen:</p><div class="qrcode-num">' + esc(lob.code) + '</div>'
-        + '<button type="button" class="lpinvmore" id="lpInvQr">' + QR_ICON + ' QR-Code der Lobby zeigen</button></div>';
     const svg = lpQrSvg.code === lob.code ? lpQrSvg.svg : '';
     return '<div class="card lpinv"><h2>Zeig das deinen Mitspielern</h2>'
       + '<button type="button" class="qrbig lpinvqr" id="lpInvQr" aria-label="QR-Code groß zeigen" data-code="' + esc(lob.code) + '">' + svg + '</button>'
@@ -2698,7 +2693,7 @@ async function lpCodeDlg(){
     + (svg ? '<div class="qrbig">' + svg + '</div>' : '')
     + '<div class="qrcode-num">' + esc(lob.code) + '</div>'
     + '<p class="dmsg">Die anderen scannen den QR-Code (App oder Handy-Kamera) oder tippen unter „Spiel beitreten“ den Code ein. Gilt den ganzen Abend.'
-    + (lob.table_name ? ' Am Tisch „' + esc(lob.table_name) + '“ reicht auch der QR-Code auf dem Aufkleber.' : '') + '</p>',
+    + '</p>',
     (pLobHost() ? [{t:'Neuen Code erzeugen', v:'new'}] : []).concat([{t:'Schließen', v:null, cancel:true, cls:'primary'}]));
   if(v === 'new') pLobNewCode();
 }

@@ -844,7 +844,7 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - Test: `anmelden-geraetedaten.test.js`.
 
 ## v3.74.0 (11.12.2026) – Lobby: Mitspieler dazuholen auf den ersten Blick
-- Allein in einer offenen Lobby steht in der Mitte die Karte „Zeig das deinen Mitspielern“ mit QR-Code und Code. QR antippen öffnet ihn groß. In der Tischlobby verweist sie auf den QR-Code-Aufkleber am Tisch, darunter der Code; der Lobby-QR liegt hinter einem Link.
+- Allein in einer offenen Lobby steht in der Mitte die Karte „Zeig das deinen Mitspielern“ mit QR-Code und Code. QR antippen öffnet ihn groß. In Tischlobbys genauso; die App setzt keinen QR-Aufkleber am Tisch voraus und erwähnt ihn nicht.
 - Sobald ein Zweiter in der Lobby ist, verschwindet die Karte. Stattdessen steht ein kleiner Hinweis „Der Code zum Dazuholen steht jetzt oben rechts“ mit „Nicht mehr zeigen“ (merkt sich das Gerät, `S.lobQrHint`).
 - Kein Pop-up mit Pfeil: würde weggeklickt und ist auf wechselnden Bildschirmgrößen schwer sauber zu platzieren.
 - Test: `lobby-einladen.test.js`.

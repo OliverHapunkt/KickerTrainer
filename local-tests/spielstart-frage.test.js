@@ -70,7 +70,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   // Verlassen: offen sichtbar (nicht unter „Mehr“), auch als Einziger am Tisch
   ok(await pg.isVisible('#lobGone')&&/Tisch verlassen/.test(await pg.textContent('#lobGone')),'Allein am Tisch: „Tisch verlassen“ steht offen da');
   await pg.click('#lobGone'); await pg.waitForTimeout(300);
-  ok(/Tisch verlassen\?/.test(await pg.textContent('.dsheet'))&&/QR-Code am Tisch/.test(await pg.textContent('.dsheet')),'Rückfrage nennt den Weg zurück');
+  ok(/Tisch verlassen\?/.test(await pg.textContent('.dsheet'))&&/Tischlobby/.test(await pg.textContent('.dsheet')),'Rückfrage nennt den Weg zurück');
   await pg.click('.dbtns .primary'); await pg.waitForTimeout(900);
   ok(await pg.isVisible('#pLobby'),'Nach dem Verlassen: zurück auf „Spiel starten“');
   ok(await pg.evaluate(()=>__fake.DB.lobby_members.every(m=>m.left_at)),'Austritt eingetragen');
