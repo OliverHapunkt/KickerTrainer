@@ -222,13 +222,31 @@ async function sendCode(again){
     startCd(60);acStep('code');$('#acToken').value='';setTimeout(()=>$('#acToken').focus(),50)
   }catch(e){toast(/signups? not allowed|user not found|otp_disabled/i.test((e&&(e.message||e.code))||'')?'Zu dieser Adresse gibt es kein Konto. Neue Konten gehen vorerst nur mit Code.':errText(e,'Code konnte nicht gesendet werden'))}
   finally{b.disabled=false;renderAcct()}}
+/* Gerätedaten beim Anmelden (v3.73): zusammenführen, löschen oder wieder abmelden.
+   „Löschen“ ist der Weg, sich mit einem ganz anderen Konto anzumelden (Testkonto, geliehenes Gerät): Das Gerät startet leer mit den Daten des neuen Kontos. */
+async function adoptChoice(n,other){
+  const mail=other&&SY.email?' ('+esc(SY.email)+')':'';
+  return dlg('<h3 class="dtitle">'+(other?'Anderes Konto':'Daten übernehmen')+'</h3>'
+    +'<p class="dmsg">'+(other?'Auf diesem Gerät liegen Daten eines anderen Kontos'+mail+(n?' ('+n+' Einträge)':'')+'.'
+        :'Auf diesem Gerät liegen '+n+' Einträge, die noch zu keinem Konto gehören.')+' Was soll damit passieren?</p>'
+    +'<p class="hint"><b>'+(other?'Zusammenführen':'Übernehmen')+'</b>: Die Gerätedaten kommen in dein Konto dazu.<br>'
+    +'<b>Gerätedaten löschen</b>: Das Gerät startet leer, nur mit den Daten deines Kontos. So meldest du dich mit einem ganz anderen Konto an.</p>',
+    [{t:other?'Zusammenführen':'Übernehmen',v:'merge',cls:'primary',primary:true},{t:'Gerätedaten löschen',v:'wipe',cls:'dangerbtn'},{t:'Wieder abmelden',v:null,cancel:true}]);
+}
 async function adopt(user,nick){ // nach erfolgreicher Anmeldung: Gerätedaten zuordnen
-  const n=D.shots.length;
-  if(SY.uid&&SY.uid!==user.id){
-    if(!await ask('Auf diesem Gerät liegen Daten eines anderen Kontos'+(SY.email?' ('+SY.email+')':'')+'. Mit diesem Konto zusammenführen?',{title:'Anderes Konto',ok:'Zusammenführen',cancel:'Wieder abmelden'})){await signOutLocal();return}
-    SY=SY0();
-  }else if(!SY.uid&&n>0){
-    if(!await ask('Deine '+n+' bisherigen Einträge auf diesem Gerät in dein Konto übernehmen? Daten, die schon im Konto liegen, werden dazugemischt.',{title:'Daten übernehmen',ok:'Übernehmen',cancel:'Wieder abmelden'})){await signOutLocal();return}
+  const n=D.shots.length,other=!!(SY.uid&&SY.uid!==user.id);
+  if(other&&!n)SY=SY0();   // nichts auf dem Gerät: nur die Verknüpfung zum alten Konto lösen
+  else if(other||(!SY.uid&&n>0)){
+    const how=await adoptChoice(n,other);
+    if(how!=='merge'&&how!=='wipe'){await signOutLocal();return}
+    if(how==='wipe'){
+      const nOff=typeof offMine==='function'?offMine().length:0;
+      if(!await ask('Die '+n+' Einträge auf diesem Gerät werden gelöscht'+(other?'. Was in '+(SY.email?SY.email:'dem anderen Konto')+' noch nicht abgeglichen war, geht verloren; was dort schon liegt, bleibt dort':'')+'. Du startest mit den Daten deines Kontos.'+(nOff?' Offline-Spiele, die noch warten, bleiben auf dem Gerät.':''),
+        {title:'Gerätedaten löschen?',ok:'Löschen',cancel:'Zurück',danger:true})){await signOutLocal();return}
+      D={v:2,sessions:[],shots:[]};
+    }
+    if(other||how==='wipe')SY=SY0();
+    if(how==='wipe'){save(LS_DATA,D);if(typeof renderHome==='function')renderHome()}
   }
   SY.uid=user.id;SY.email=isCodeUser(user)?null:(user.email||null);if(nick)SY.nick=nick;saveSY();
   CL.user=user;CL.step='out';CL.err='';renderAcct();cloudSync(true);legalSync()}

@@ -836,3 +836,9 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - **„Ich bin weg“ / „Tisch verlassen“ steht offen unter dem Tisch**, nicht mehr versteckt unter „Mehr“. „Lobby schließen“ bleibt bewusst unter „Mehr“.
 - **Tischwahl beim Spielstart:** oben „QR-Code am Tisch scannen“, darunter die Liste (Meine Tische, Suche, In der Nähe, neu anlegen). Ein anderer QR-Code (z. B. Lobby-Code) gibt einen Hinweis.
 - Test: `spielstart-frage.test.js` erweitert, `99_test_tisch_oeffentlich.sql` um Verlassen als Einziger.
+
+## v3.73.0 (11.12.2026) – Anmelden: Gerätedaten löschen als dritter Weg
+- Beim Anmelden mit Daten auf dem Gerät gibt es jetzt drei Wege statt zwei: **Zusammenführen** (bzw. „Übernehmen“), **Gerätedaten löschen** und **Wieder abmelden**. „Gerätedaten löschen“ ist der Weg, sich mit einem ganz anderen Konto anzumelden (Testkonto, geliehenes Gerät): Das Gerät startet leer mit den Daten des neuen Kontos.
+- Löschen fragt noch einmal nach und nennt die Folgen (was im alten Konto noch nicht abgeglichen war, geht verloren; was dort schon liegt, bleibt dort). Wartende Offline-Spiele bleiben auf dem Gerät.
+- Liegen keine Daten auf dem Gerät, wechselt das Konto ohne Rückfrage.
+- Test: `anmelden-geraetedaten.test.js`.
