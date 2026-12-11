@@ -848,3 +848,11 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - Sobald ein Zweiter in der Lobby ist, verschwindet die Karte. Stattdessen steht ein kleiner Hinweis „Der Code zum Dazuholen steht jetzt oben rechts“ mit „Nicht mehr zeigen“ (merkt sich das Gerät, `S.lobQrHint`).
 - Kein Pop-up mit Pfeil: würde weggeklickt und ist auf wechselnden Bildschirmgrößen schwer sauber zu platzieren.
 - Test: `lobby-einladen.test.js`.
+
+## v3.75.0 (11.12.2026) – Beitreten: erst die Kamera
+- „Spiel beitreten“ öffnet zuerst den QR-Scanner. Abbrechen oder keine Kamera → Code eintippen (Rückfall wie bisher). Tisch-QR-Codes wirken weiter. Untertitel am Knopf: „QR-Code scannen oder Code eintippen“.
+- Test: `beitreten-scan.test.js`.
+- **Zählen am eigenen Handy als Standard:** Wer mit Konto mitspielt und nicht der Zähler ist, steht automatisch auf „Eigenes Handy“ (einmal pro Spiel; wer selbst „Zähl-Handy“ oder „Team-Handy“ wählt, wird nicht zurückgestellt; schlägt die Serverregel fehl, bleibt es still beim Alten).
+- **Bugfix Abbruch:** Nach einem bestätigten Abbruch (oder Löschen) eines Lobby-Spiels geht es zurück in die Lobby statt ins Spielmenü (`pBackToLobby`, nutzt `my_lobby`; der Server legt das nächste Spiel schon bereit).
+- **Herausfordern erst, wenn das Spiel steht:** Knopf „⚔ Herausfordern“, „Gast fordert heraus“ und die leere Karte erscheinen nur, wenn alle Plätze besetzt sind (`qGameSet`). Im Doppel fordert man mit einem Partner heraus („＋ Platz frei“, „wartet auf Partner“) – das gilt unverändert.
+- Test: `v375.test.js`.

@@ -333,7 +333,7 @@ function renderPlayHome(){
       + '<button class="big primary" id="pLobby">Spiel starten</button>'
       + '<p class="hint">Öffnet eine Lobby. Mitspieler kommen per Code oder QR dazu, freie Plätze besetzt du mit Gästen. '
       + 'Modus und Regeln stellst du in der Lobby ein – zuletzt: <b>' + esc(pCfgShort()) + '</b>.</p>'
-      + '<button class="big" id="pJoinBtn">Spiel beitreten<small>per Code oder QR-Code</small></button>'
+      + '<button class="big" id="pJoinBtn">Spiel beitreten<small>QR-Code scannen oder Code eintippen</small></button>'
       + '<button class="link plink2" id="pResult">Ergebnis nachtragen ›</button>'
       + '</div><div id="pOff"></div><div id="pTodo"></div><div id="pRunning"></div><div id="pRecent"></div>';
     $('#pNick2').onclick = async ()=>{ if(await pSetNickname()) renderPlayHome() };
@@ -924,7 +924,18 @@ async function pNext(id){
   }catch(e){ toast(errText(e, 'Nächstes Spiel nicht angelegt')) }
 }
 
-function pClose(){
+/* Nach Abbruch/Löschen eines Lobby-Spiels (v3.75): Die Lobby bleibt, der Server legt ein neues Spiel bereit.
+   Dorthin zurück statt ins Spielmenü; ohne Lobby wie bisher ins Menü. */
+async function pBackToLobby(){
+  try{
+    const {sb} = await pSb();
+    const ml = await sb.rpc('my_lobby');
+    if(!ml.error && ml.data && ml.data.match) return pOpenLobby(ml.data.match);
+  }catch(e){}
+  go('play');
+}
+function pClose(back){
+  if(back){ $('#msummary').classList.add('hidden'); wake(false); P = null; clearTimeout(hostTimer); return pBackToLobby() }
   $('#msummary').classList.add('hidden');   // sonst bleibt das Ergebnis ohne Spiel dahinter stehen
   wake(false); P = null; clearTimeout(hostTimer);
   go('play');
@@ -1147,7 +1158,13 @@ async function pJoin(pre){
     if(c && /^T:/.test(c)){ tc = c.slice(2); const x = document.querySelector('.dlg .dbtns [data-i="1"]'); if(x) x.click(); return null }
     return c;
   } : null;
-  const v = typeof pre === 'string' ? pre : await askCode('Einem Spiel beitreten',
+  // Standard (v3.75): erst die Kamera. Abbrechen oder keine Kamera → Code eintippen.
+  let first = null;
+  if(typeof pre !== 'string' && scan){
+    first = await qrScan('lobby');
+    if(first && /^T:/.test(first)) return pTableEnter(first.slice(2));
+  }
+  const v = typeof pre === 'string' ? pre : first ? first : await askCode('Einem Spiel beitreten',
     {len:6, ok:'Beitreten', scan,
      hint:'Der Code steht auf jedem Handy in der Lobby. Er gilt nur, solange die Lobby offen ist.'});
   if(tc) return pTableEnter(tc);
@@ -1549,7 +1566,7 @@ function renderLobby(){
   if(L.state !== 'lobby' && lob && !det) h += pQueueCard();
 
   // Mitspieler mit Konto: Wie zähle ich mit? (wer zählt, zählt immer beide Teams)
-  if(!host && ['lobby','running'].includes(L.state) && pMyTeam()) h += pDevCard();
+  if(!host && ['lobby','running'].includes(L.state) && pMyTeam()){ pAutoDevice(); h += pDevCard() }
 
   if(det) h += pGoalsCard() + pFactsCard();
 
@@ -2269,12 +2286,21 @@ function pDevCard(){
     + '</div><p class="hint">' + hint + ' Bestätigt wird am Ende trotzdem.</p>'
     + (d && L.state === 'running' ? '<button class="big primary" id="lobCount">Zum Zählen</button>' : '') + '</div>';
 }
-async function pSetDevice(d){
+/* Standard (v3.75): Wer mit Konto mitspielt und nicht der Zähler ist, zählt am eigenen Handy.
+   Einmal pro Spiel und Gerät; wer selbst etwas anderes wählt, wird nicht wieder umgestellt. */
+function pAutoDevice(){
+  if(!L || !PL.me || pMyDevice() || !['lobby','running'].includes(L.state)) return;
+  const k = '__ktDev_' + L.id;
+  try{ if(localStorage.getItem(k) || localStorage.getItem('__ktNoAutoDev')) return; localStorage.setItem(k, 'auto') }catch(e){ return }
+  setTimeout(()=>pSetDevice('own', true), 0);
+}
+async function pSetDevice(d, auto){
   if(!L) return;
+  try{ if(!auto) localStorage.setItem('__ktDev_' + L.id, 'user') }catch(e){}
   try{
     const {sb} = await pSb();
     const {error} = await sb.rpc('set_device', {p_match:L.id, p_device:d});
-    if(error) throw error;
+    if(error){ if(auto) return; throw error }
     await pLobbyLoad(L.id);
     if(L.state === 'running' && d) return pMineOpen(L.id);
     renderLobby();
@@ -2303,7 +2329,7 @@ function pHostPoll(d){
       if(P && P.id === id && lv.data && lv.data.host && PL.me && lv.data.host !== PL.me.id){ pHostLobbyCheck(lv.data); return }
       if(P && P.id === id && lv.data) qAnnounce(lv.data, true);
       if(P && P.id === id && !mm.error && (!mm.data || mm.data.state === 'cancelled')){
-        toast(mm.data ? 'Das Spiel wurde abgebrochen' : 'Das Spiel wurde gelöscht'); return pClose();
+        toast(mm.data ? 'Das Spiel wurde abgebrochen' : 'Das Spiel wurde gelöscht'); return pClose(!!P.lobby);
       }
       if(P && P.id === id && mm.data){ clkFrom(id, mm.data); P.state = mm.data.state; P.req = {kind:mm.data.end_req, by:mm.data.end_req_by, at:mm.data.end_req_at} }
       if(P && P.id === id && !pFlushing && !pQueued() && !st.error){
@@ -2460,7 +2486,7 @@ function pGone(err){
   return err;
 }
 function pGoneExit(){
-  miStop(); pLobbyStop(); L = null; toast('Das Spiel wurde gelöscht'); go('play');
+  const inLob = !!(L && L.lobby); miStop(); pLobbyStop(); L = null; toast('Das Spiel wurde gelöscht'); inLob ? pBackToLobby() : go('play');
 }
 /* Anträge an die Gegenseite (v3.66): Abbruch, Löschen, Korrektur eines bestätigten Spiels */
 const REQ_T = {cancel:{h:'Abbruch', v:'abbrechen', i:'Abgebrochen wird es nicht gewertet.'},
@@ -2518,9 +2544,10 @@ async function pEndAfter(id, res, kind){
   }
   if(res === 'done'){
     toast(kind === 'delete' ? 'Spiel gelöscht' : kind === 'cancel' ? 'Spiel abgebrochen' : 'Erledigt');
+    const inLob = !!((L && L.id === id && L.lobby) || (P && P.id === id && P.lobby));
     miStop(); pLobbyStop(); L = null;
-    if(P && P.id === id) return pClose();
-    return go('play');
+    if(P && P.id === id) return pClose(inLob);
+    return inLob ? pBackToLobby() : go('play');
   }
   toast(res === 'requested' ? 'Beantragt – die Gegenseite muss zustimmen'
     : res === 'rejected' ? 'Abgelehnt – das Spiel bleibt'
@@ -2862,8 +2889,14 @@ function qOf(lob){ return lob && lob.open ? (lob.queue || []) : [] }
 function qNames(e){ return e.players.map(p=>p.nickname).join(' + ') }
 function qFull(e){ return e.players.length >= e.need }
 function qMineIdx(lob){ return PL.me ? qOf(lob).findIndex(e=>e.players.some(p=>p.id === PL.me.id)) : -1 }
+/* Herausfordern gibt es erst, wenn das Spiel steht (v3.75): alle Plätze besetzt, der Rest sitzt auf der Bank. */
+function qGameSet(){
+  if(!L) return false;
+  const need = L.mode === 'single' ? 1 : 2;
+  return [1,2].every(t=>L.players.filter(p=>p.team === t).length >= need);
+}
 function qCanChallenge(lob){
-  if(!lob || !lob.open || !PL.me) return false;
+  if(!lob || !lob.open || !PL.me || !qGameSet()) return false;
   const here = lob.members.some(m=>m.player_id === PL.me.id && m.present);
   const playing = L.state === 'running' && !!pMyTeam();
   const seated = L.state === 'lobby' && !!lob.q_entry && !!pMyTeam();
@@ -2873,6 +2906,7 @@ function pQueueCard(){
   const lob = L.lobby; if(!lob || !lob.open) return '';
   const q = qOf(lob), lh = pLobHost(), can = qCanChallenge(lob), mi = qMineIdx(lob);
   if(!q.length && !can && !lh) return '';
+  if(!q.length && !qGameSet()) return '';
   if(!q.length && L.state === 'lobby' && !lob.games.length) return '';
   let h = '<div class="card hfcard"><h2>⚔ Als Nächstes' + tipBtn('queue') + '</h2>';
   if(!q.length) h += '<p class="hint" style="margin-top:0">Noch fordert niemand heraus. Wer herausfordert, spielt gegen den Sieger.</p>';
@@ -2894,7 +2928,7 @@ function pQueueCard(){
     + q.slice(2).map((e, i)=>row(e, i + 2)).join('') + '</details>';
   if(mi >= 0) h += '<div class="hfmine"><span>Du bist <b>' + (mi + 1) + '.</b> in der Schlange</span><button class="link" id="qLeave">Verlassen</button></div>';
   else if(can) h += '<button class="big primary hfgo" id="qGo">⚔ Herausfordern</button>';
-  if(lh) h += '<button class="link hfguest" id="qGuestTeam">Gast fordert heraus</button>';
+  if(lh && qGameSet()) h += '<button class="link hfguest" id="qGuestTeam">Gast fordert heraus</button>';
   return h + '</div>';
 }
 let QCD = {until:0, t:0}, DUELSEEN = '';

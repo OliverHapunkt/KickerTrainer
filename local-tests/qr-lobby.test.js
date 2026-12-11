@@ -64,8 +64,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
     navigator.mediaDevices.getUserMedia=async()=>{window.__camAsked++;return c.captureStream(15)};
   },txt);
   await pg.click('#pJoinBtn'); await pg.waitForTimeout(400);
-  ok(await pg.$('.dlg .kpscan'),'Beitritts-Dialog hat „Code scannen“');
-  await pg.click('.dlg .kpscan');
+  ok(!!(await pg.$('.qrscan')),'Beitreten startet gleich die Kamera (v3.75)');
   const okSeen=await pg.waitForSelector('.qrscan.ok',{timeout:3000}).then(()=>true).catch(()=>false);
   ok(okSeen,'Treffer sichtbar: Rahmen leuchtet grün mit Haken');
   if(okSeen){ await pg.waitForTimeout(250); await pg.screenshot({path:'/tmp/qr_ok.png'}) }
@@ -79,7 +78,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   // Scanner abbrechen geht
   await asUser(C);
   await pg.evaluate(()=>{ const c=document.createElement('canvas');c.width=c.height=100; navigator.mediaDevices.getUserMedia=async()=>c.captureStream(5) });
-  await pg.click('#pJoinBtn'); await pg.waitForTimeout(300); await pg.click('.dlg .kpscan'); await pg.waitForTimeout(600);
+  await pg.click('#pJoinBtn'); await pg.waitForTimeout(900);
   ok(await pg.$('.qrscan video'),'Scanner offen');
   await pg.screenshot({path:'/tmp/qr_scan.png'});
   await pg.click('#qrCancel'); await pg.waitForTimeout(300);
@@ -87,7 +86,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.evaluate(()=>document.querySelectorAll('.overlay.dlg').forEach(e=>e.remove()));
   // Kamera verweigert
   await pg.evaluate(()=>{ navigator.mediaDevices.getUserMedia=async()=>{const e=new Error('x');e.name='NotAllowedError';throw e} });
-  await pg.click('#pJoinBtn'); await pg.waitForTimeout(300); await pg.click('.dlg .kpscan'); await pg.waitForTimeout(400);
+  await pg.click('#pJoinBtn'); await pg.waitForTimeout(900);
   ok(/Kamera nicht erlaubt/.test(await pg.evaluate(()=>document.body.textContent)),'Kamera verweigert: Hinweis, Ziffernblock bleibt');
   await pg.evaluate(()=>document.querySelectorAll('.overlay.dlg').forEach(e=>e.remove()));
 

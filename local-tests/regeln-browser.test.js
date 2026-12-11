@@ -23,6 +23,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   pg.on('pageerror',e=>errs.push('pageerror: '+e.message));
   pg.on('console',m=>{if(m.type()==='error')errs.push('console: '+m.text())});
 
+  await pg.addInitScript(()=>{ try{ localStorage.setItem('__ktNoAutoDev','1') }catch(e){} });
   const asUser=async(uid)=>{
     await pg.addInitScript(([u])=>{try{
       localStorage.setItem('sb-ihbyurdtfjwhpladpmwz-auth-token', JSON.stringify({user:{id:u}}));

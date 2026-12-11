@@ -77,7 +77,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok((await txt('#lobBody')).includes('Wie zählst du?'),'Karte „Wie zählst du?“');
   const chipsB=await pg.$$eval('#lobDev .chip',b=>b.map(x=>x.textContent));
   ok(chipsB.join('|')==='Zähl-Handy|Eigenes Handy|Team-Handy','Drei Möglichkeiten im Doppel: '+chipsB.join(', '));
-  ok((await pg.$eval('#lobDev .chip.on',b=>b.textContent))==='Zähl-Handy','Vorgabe: Zähl-Handy');
+  ok((await pg.$eval('#lobDev .chip.on',b=>b.textContent))==='Eigenes Handy','Vorgabe: Eigenes Handy (v3.75)');
   await pg.click('#lobDev [data-dev="own"]'); await pg.waitForTimeout(500);
   ok((await pg.$eval('#lobDev .chip.on',b=>b.textContent))==='Eigenes Handy','Eigenes Handy gewählt');
   ok((await txt('#lobBody')).includes('nur deine eigenen Tore'),'Hinweis erklärt „nur eigene Tore“');
