@@ -96,3 +96,6 @@ select '-- Listung';
 select gtst('(Cara) als Verwalter schaltet ab', :c, $$select public.table_set_place(tbl_id('Kneipe Tisch 1'),'Kneipe Rössle','Berlin',null,null,null,false)$$, 'ok');
 select gtxt('Danach: Oli findet die Kneipe nicht mehr', :a, $$select count(*)::text from jsonb_array_elements(public.tables_search('rössle')) e$$, '0');
 select gtst('Wer dort schon gespielt hat, darf weiter einsteigen (Tisch gesehen)', :a, $$select public.table_enter_id(tbl_id('Kneipe Tisch 1'))$$, 'ok');
+select '-- Verlassen am Tisch';
+select gtst('Allein am Tisch: Lobby verlassen geht', :c, $$select public.lobby_remove(((public.table_enter_id(tbl_id('Daheim')))->>'lobby')::uuid)$$, 'ok');
+select gtst('Danach wieder einsteigen geht', :c, $$select public.table_enter_id(tbl_id('Daheim'))$$, 'ok');

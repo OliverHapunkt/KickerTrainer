@@ -1027,11 +1027,13 @@ function pStartAsk(){
       });
     });
 }
-/* Tisch wählen: zuerst „Meine Tische“, darüber Suche und „In der Nähe“. Ergebnis {id} | 'new' | null */
+/* Tisch wählen: QR-Code scannen oder aus der Liste (Meine Tische, Suche, „In der Nähe“). Ergebnis {id} | {code} | 'new' | null */
 function pPickTable(){
   const S = {q:'', geo:null, mine:undefined, res:null, err:null, tok:0, timer:null};
   const done = v => { if(typeof dlgOpen === 'function' && dlgOpen) dlgOpen(v) };
   return dlg('<h3 class="dtitle">An welchem Tisch?</h3>'
+    + '<button type="button" class="big" id="ptScan">' + (typeof QR_ICON !== 'undefined' ? QR_ICON : '') + ' QR-Code am Tisch scannen</button>'
+    + '<p class="hint ptor">oder einen Tisch aus der Liste wählen</p>'
     + '<input type="search" class="dinput" id="ptQ" placeholder="Tisch, Ort oder Stadt suchen" autocomplete="off">'
     + '<div class="txbtns"><button type="button" class="link" id="ptNear">📍 In der Nähe</button></div>'
     + '<div id="ptList" class="ptlist"></div>'
@@ -1080,6 +1082,13 @@ function pPickTable(){
           {enableHighAccuracy:false, timeout:12000, maximumAge:60000});
       };
       x.querySelector('#ptNew').onclick = () => done('new');
+      x.querySelector('#ptScan').onclick = async () => {
+        if(typeof qrScan !== 'function') return;
+        const c = await qrScan('lobby');
+        if(!c) return;
+        if(/^T:/.test(c)) done({code:c.slice(2)});
+        else toast('Das ist kein Tisch-QR-Code. Am Tisch klebt der Aufkleber der KickerApp.');
+      };
       draw();
       (async () => {
         try{
@@ -1109,6 +1118,7 @@ async function pStartLobby(){
       return pTableEnter(data.code);
     }catch(e){ toast(errText(e, 'Tisch nicht angelegt')); return }
   }
+  if(t.code) return pTableEnter(t.code);
   return pTableEnter(null, t.id);
 }
 
@@ -1643,11 +1653,13 @@ function renderLobby(){
     if(meAcc && lob.host !== PL.me.id) mh += '<button class="big lpset" id="lobClaim">📱 Ich zähle<small>Jetzt zählt ' + esc(pLobCounter(lob)) + '. Danach zählt dieses Handy beide Teams.</small></button>';
     else if(meAcc) mh += '<p class="hint">📱 Dieses Handy zählt beide Teams. Jeder kann mit „Ich zähle“ übernehmen.</p>';
     const others = lob.members.some(m=>m.present && PL.me && m.player_id !== PL.me.id);
-    if(!(L.state === 'running' && pMyTeam()) && (!lhost || others)) mh += '<button class="big" id="lobGone">Ich bin weg</button>';
     // Leitplanke 10.12.: niemand beendet den Abend für alle – Schließen nur, wer als Letzter da ist
     // Am Tisch (v3.67) gibt es kein Schließen: die Lobby läuft bis 6:00 und beginnt dann frisch
     if(meAcc && !others && !lob.table) mh += '<button class="big danger" id="lobClose">Lobby schließen</button>';
     if(mh) h += '<details class="lpmore"><summary>Mehr</summary>' + mh + '</details>';
+    // Verlassen steht offen da, nicht unter „Mehr“. Am Tisch kann auch der Einzige gehen: die Lobby läuft bis 6:00 weiter (v3.72)
+    if(!(L.state === 'running' && pMyTeam()) && (!lhost || others || lob.table))
+      h += '<button class="big" id="lobGone">' + (lob.table ? 'Tisch verlassen' : 'Ich bin weg') + '</button>';
   } else if(lob && !det) h += '<p class="hint center">Diese Lobby ist geschlossen.</p>';
   $('#lobBody').innerHTML = h;
 
@@ -1941,9 +1953,11 @@ async function pHostLobbyCheck(lob){
 
 async function pLobGone(){
   const lh = L.lobby && PL.me && L.lobby.host === PL.me.id;
-  if(!await ask((lh ? 'Das Zählen geht an den, der am längsten in der Lobby ist. Ist niemand mehr da, schließt die Lobby. ' : '')
-      + 'Du bist dann nicht mehr in der Lobby und wirst nicht mehr eingesetzt. Mit dem Code kommst du jederzeit wieder rein.',
-    {title:'Ich bin weg?', ok:'Ich bin weg'})) return;
+  const tbl = !!(L.lobby && L.lobby.table);
+  if(!await ask((lh ? 'Das Zählen geht an den, der am längsten in der Lobby ist. ' + (tbl ? '' : 'Ist niemand mehr da, schließt die Lobby. ') : '')
+      + (tbl ? 'Du bist dann nicht mehr in der Lobby am Tisch und wirst nicht mehr eingesetzt. Über den QR-Code am Tisch oder „Spiel starten › Tischlobby“ kommst du jederzeit wieder rein.'
+             : 'Du bist dann nicht mehr in der Lobby und wirst nicht mehr eingesetzt. Mit dem Code kommst du jederzeit wieder rein.'),
+    {title:tbl ? 'Tisch verlassen?' : 'Ich bin weg?', ok:tbl ? 'Verlassen' : 'Ich bin weg'})) return;
   try{ const {sb} = await pSb(); const r = await sb.rpc('lobby_remove', {p_lobby:L.lobby.id}); if(r.error) throw r.error }
   catch(e){ return toast(errText(e, 'Nicht möglich')) }
   ACT_LOB = null; toast('Bis zum nächsten Mal'); L = null; pLobbyStop(); go('play');

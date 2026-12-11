@@ -67,6 +67,13 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   lb=await lobs();
   ok(lb.length===1&&lb[0].t==='t1'&&(await pg.evaluate(()=>__fake.enterId))==='t1','Tisch „Keller“ gewählt: Lobby am Tisch, Einstieg per Tisch-ID');
   ok(!(await pg.$('.dlg')),'Dialog ist zu');
+  // Verlassen: offen sichtbar (nicht unter „Mehr“), auch als Einziger am Tisch
+  ok(await pg.isVisible('#lobGone')&&/Tisch verlassen/.test(await pg.textContent('#lobGone')),'Allein am Tisch: „Tisch verlassen“ steht offen da');
+  await pg.click('#lobGone'); await pg.waitForTimeout(300);
+  ok(/Tisch verlassen\?/.test(await pg.textContent('.dsheet'))&&/QR-Code am Tisch/.test(await pg.textContent('.dsheet')),'Rückfrage nennt den Weg zurück');
+  await pg.click('.dbtns .primary'); await pg.waitForTimeout(900);
+  ok(await pg.isVisible('#pLobby'),'Nach dem Verlassen: zurück auf „Spiel starten“');
+  ok(await pg.evaluate(()=>__fake.DB.lobby_members.every(m=>m.left_at)),'Austritt eingetragen');
 
   // Suche findet gelisteten fremden Tisch, nicht den ungelisteten
   await fresh();
@@ -99,6 +106,21 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   lb=await lobs();
   const nt=await pg.evaluate(()=>__fake.DB.kicker_tables.find(x=>x.name==='Neuer Tisch 9'));
   ok(nt&&lb.length===1&&lb[0].t===nt.id,'Neuer Tisch angelegt und gleich dort eine Lobby eröffnet');
+
+  // QR-Code scannen statt Liste
+  await fresh();
+  await pg.evaluate(()=>{window.qrScan=async()=>'T:TQ000004'});
+  await pg.click('#pLobby'); await pg.click('[data-st="table"]'); await pg.waitForTimeout(500);
+  ok(await pg.isVisible('#ptScan')&&/QR-Code am Tisch scannen/.test(await pg.textContent('#ptScan')),'Tischwahl hat „QR-Code am Tisch scannen“');
+  await pg.click('#ptScan'); await pg.waitForTimeout(900);
+  lb=await lobs();
+  ok(lb.length===1&&lb[0].t==='t4'&&(await pg.evaluate(()=>__fake.enterId))!=='t4','Tisch-QR gescannt: Lobby am Tisch (per Code, nicht per ID)');
+  await fresh();
+  await pg.evaluate(()=>{window.qrScan=async()=>'123456'});
+  await pg.click('#pLobby'); await pg.click('[data-st="table"]'); await pg.waitForTimeout(500);
+  await pg.click('#ptScan'); await pg.waitForTimeout(500);
+  ok((await lobs()).length===0&&/kein Tisch-QR-Code/.test(await pg.$$eval('.toast',a=>a.map(x=>x.textContent).join('|'))),'Anderer QR-Code: Hinweis, keine Lobby');
+  await pg.click('.dbtns [data-i="0"]'); await pg.waitForTimeout(200);
 
   // Abbrechen in der Tischwahl
   await fresh();

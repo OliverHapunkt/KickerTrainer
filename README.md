@@ -830,3 +830,9 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - Technik: Trigger `kt_apply_group_place` (BEFORE INSERT/UPDATE auf `kicker_tables`) schreibt die Gruppenwerte in die Ortsfelder des Tisches, `kt_group_place_changed` stößt das bei Änderung der Gruppe an. Alle Abfragen (Suche, Nähe, Tischseite) bleiben unverändert. Fällt der Ort weg, ist der Tisch nicht mehr gelistet.
 - „Öffentlich auffindbar“ bleibt je Tisch. Der Gruppen-Ort ist nur für Mitglieder sichtbar (`group_view.loc`, `table_json.group_loc`).
 - Migration `20261211090000_gruppen_ort.sql`, SQL-Test `99_test_gruppen_ort.sql` (45 Prüfungen), Browsertest `gruppen-ort.test.js`. Datenschutz und Hilfe ergänzt, `LEGAL_VER` 2026-12-11.2.
+
+## v3.72.0 (11.12.2026) – Tisch verlassen, QR-Scan in der Tischwahl
+- **Fehler behoben:** Wer allein in einer Tischlobby war, kam nicht mehr heraus („Ich bin weg“ fehlte für den Zählenden ohne andere, „Lobby schließen“ gibt es am Tisch seit v3.67 nicht mehr). Jetzt steht **„Tisch verlassen“** am Tisch immer offen da, auch als Einziger; die Lobby läuft bis 6:00 weiter.
+- **„Ich bin weg“ / „Tisch verlassen“ steht offen unter dem Tisch**, nicht mehr versteckt unter „Mehr“. „Lobby schließen“ bleibt bewusst unter „Mehr“.
+- **Tischwahl beim Spielstart:** oben „QR-Code am Tisch scannen“, darunter die Liste (Meine Tische, Suche, In der Nähe, neu anlegen). Ein anderer QR-Code (z. B. Lobby-Code) gibt einen Hinweis.
+- Test: `spielstart-frage.test.js` erweitert, `99_test_tisch_oeffentlich.sql` um Verlassen als Einziger.
