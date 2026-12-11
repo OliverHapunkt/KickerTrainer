@@ -328,18 +328,16 @@ function renderPlayHome(){
   // window.__ktClassic: nur die Browsertests (fake-supabase.js) – sie prüfen das direkte Spiel über das alte Formular
   const offline = navigator.onLine === false;
   if(!offline && !window.__ktClassic){
+    // v3.77: zwei gleichwertige Kacheln, keine Erklärtexte, kein „Ergebnis nachtragen“
     el.innerHTML = '<div class="card qcard"><div class="qhead"><h2>Spielen</h2>'
       + '<button class="link" id="pNick2">' + esc(PL.me.nickname) + '</button></div>'
-      + '<button class="big primary" id="pLobby">Spiel starten</button>'
-      + '<p class="hint">Öffnet eine Lobby. Mitspieler kommen per Code oder QR dazu, freie Plätze besetzt du mit Gästen. '
-      + 'Modus und Regeln stellst du in der Lobby ein – zuletzt: <b>' + esc(pCfgShort()) + '</b>.</p>'
-      + '<button class="big" id="pJoinBtn">Spiel beitreten<small>QR-Code scannen oder Code eintippen</small></button>'
-      + '<button class="link plink2" id="pResult">Ergebnis nachtragen ›</button>'
-      + '</div><div id="pOff"></div><div id="pTodo"></div><div id="pRunning"></div><div id="pRecent"></div>';
+      + '<div class="pgo">'
+      + '<button class="pgobtn" id="pLobby"><span class="pgoic" aria-hidden="true">＋</span><b>Neues Spiel starten</b><small>Lobby öffnen, andere holen</small></button>'
+      + '<button class="pgobtn" id="pJoinBtn"><span class="pgoic" aria-hidden="true">' + QR_ICON + '</span><b>Einem Spiel beitreten</b><small>QR-Code scannen</small></button>'
+      + '</div></div><div id="pOff"></div><div id="pTodo"></div><div id="pRunning"></div><div id="pRecent"></div>';
     $('#pNick2').onclick = async ()=>{ if(await pSetNickname()) renderPlayHome() };
     $('#pLobby').onclick = pStartLobby;
     $('#pJoinBtn').onclick = ()=>pJoin();
-    $('#pResult').onclick = ()=>ergSolo();
     pSlotsRestore();
     // Gescannten Code erst nach dem Laden des Profils einlösen – sonst überschreibt das Nachladen die frisch geöffnete Lobby (v3.53)
     if(pMeLoaded) pRedeemPending();
@@ -1521,7 +1519,7 @@ function renderLobby(){
   const det = !!L.det && ['finished','confirmed','disputed','cancelled'].includes(L.state);
   const pos = L.detail === 'full' && L.mode === 'double';
   $('#lobby').classList.toggle('det', det);
-  $('#lobTitle').textContent = L.state === 'lobby' ? 'Lobby' : L.state === 'running' ? 'Spiel läuft' : 'Spiel';
+  $('#lobTitle').textContent = L.state === 'lobby' ? (L.lobby && L.lobby.table_name ? 'Tischlobby' : 'Spiellobby') : L.state === 'running' ? 'Spiel läuft' : 'Spiel';
   let h = '';
   const rq = pReq(L);
   if(rq) h += '<div class="card todo"><h2>' + (REQ_T[rq.kind] || REQ_T.cancel).h + ' beantragt</h2>'
@@ -2651,7 +2649,7 @@ function lpIni(n){ n = String(n || '?').trim(); const w = n.split(/\s+/); return
 function lpHead(lob){
   const kind = lob.table_name
     ? '<button type="button" class="lpkind tb" id="lobBook">📍 ' + esc(pTableLabel(lob.table_name)) + ' <small>Tischlobby ›</small></button>'
-    : '<span class="lpkind">Freie Lobby <small>an keinen Tisch gebunden</small></span>';
+    : '<span class="lpkind">Freies Spiel <small>an keinen Tisch gebunden</small></span>';
   const g = lob.group_name;
   return '<div class="lphead"><div class="lprow">' + kind
     + (lob.code ? '<button type="button" class="lpcode" id="lobCode" aria-label="Code und QR-Code zeigen">' + QR_ICON + '<b>' + esc(lob.code) + '</b></button>' : '') + '</div>'

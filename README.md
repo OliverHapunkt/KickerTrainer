@@ -861,3 +861,8 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - „Herausfordern“, „Verlassen“, „Überspringen“, „Platz frei“ und „Los!“ reagieren sofort: Knopf gesperrt, Ladezeichen, kurzes Brummen (wo das Gerät es kann).
 - Alle Schlange-Aktionen teilen sich eine kurze Sperre (mindestens 0,6 s). Ein zweiter Tipp läuft nicht mehr ins Leere und löst keine Fehlermeldung mehr aus. Bei einem echten Fehler wird der Knopf wieder frei.
 - Test: Mehrfach-Tipp in `herausfordern.test.js`.
+
+## v3.77.0 (11.12.2026) – Spielmenü: zwei gleichwertige Kacheln
+- „Neues Spiel starten“ und „Einem Spiel beitreten“ stehen als zwei gleich große, klar als Knopf erkennbare Kacheln nebeneinander. Beitreten öffnet direkt den QR-Scanner, Code-Eingabe nur als Rückfall.
+- „Ergebnis nachtragen“ und der Erklärtext sind aus dem Spielmenü entfernt.
+- Kopfzeile der Lobby: „Spiellobby“ bzw. „Tischlobby“; ohne Tisch steht „Freies Spiel“ statt „Freie Lobby“.

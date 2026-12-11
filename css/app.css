@@ -1132,3 +1132,11 @@ a.big.hlink:not(.primary){color:inherit}
 .qbusy{opacity:.65;pointer-events:none}
 .qspin{display:inline-block;width:.9em;height:.9em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-.12em;animation:qspin .7s linear infinite}
 @keyframes qspin{to{transform:rotate(360deg)}}
+/* v3.77: Spielmenü – zwei gleichwertige Kacheln */
+.pgo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.pgobtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:150px;padding:16px 10px;border-radius:18px;border:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--panel));color:var(--fg,inherit);text-align:center;cursor:pointer}
+.pgobtn:active{transform:scale(.97)}
+.pgobtn b{font-size:17px;line-height:1.2}
+.pgobtn small{font-size:13px;color:var(--mute)}
+.pgoic{width:48px;height:48px;border-radius:50%;background:var(--acc);color:#0f1115;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700}
+.pgoic .ic,.pgoic svg{width:26px;height:26px}

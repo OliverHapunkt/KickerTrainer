@@ -68,7 +68,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#pcDetail button:has-text("Erweitert")').catch(()=>{}); await pg.waitForTimeout(150);
   await pg.click('#pcInvite button:has-text("Per Code einladen")').catch(()=>{}); await pg.waitForTimeout(200);
   await pg.click('#pLobby'); await pg.waitForTimeout(900);
-  ok(/Freie Lobby/.test(await lob()),'Kopfzeile: „Freie Lobby“');
+  ok(/Freies Spiel/.test(await lob())&&(await txt('#lobTitle'))==='Spiellobby','Kopfzeile: „Spiellobby“ / „Freies Spiel“');
   ok(!(await pg.$('#lobBody .codecard'))&&!!(await pg.$('#lobInvite')),'Wenige da: keine große Code-Karte, nur schlanke Einladungszeile');
   ok(!!(await pg.$('#lobCode')),'Code-Pille oben');
   const c=await code();

@@ -25,9 +25,9 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.goto('http://127.0.0.1:8154/',{waitUntil:'networkidle'}); await pg.waitForTimeout(600);
   await pg.evaluate(([a,g])=>{__fake.DB.players.push({id:a,user_id:a,nickname:'Ich',kind:'account'},{id:g,user_id:null,nickname:'Gastmann',kind:'guest',owner_id:a})},[ME,G]);
   await pg.evaluate(()=>go('play')); await pg.waitForTimeout(1200);
-  ok(await pg.isVisible('#pResult'),'Link „Ergebnis nachtragen“ auf der Spielen-Seite');
+  ok(!(await pg.$('#pResult')),'Kein „Ergebnis nachtragen“ mehr auf der Spielen-Seite (v3.77)');
   await pg.evaluate(()=>{ if(typeof PL!=='undefined'){ PL.guests = [{id:'22222222-0000-4000-8000-000000000002',nickname:'Gastmann',kind:'guest'}]; PL.cfg.stw = 2; PL.cfg.winBy = 1; PL.cfg.cap = null; PL.me = PL.me || {id:'11111111-0000-4000-8000-000000000001',nickname:'Ich',kind:'account'} } });
-  await pg.click('#pResult'); await pg.waitForTimeout(300);
+  await pg.evaluate(()=>{ergSolo()}); await pg.waitForTimeout(300);
   ok(await pg.isVisible('.ergov'),'Formular offen');
   ok(await pg.isDisabled('#ergOk'),'Speichern gesperrt ohne Gegner und Ergebnis');
   await pg.click('[data-pick="2:0"]'); await pg.waitForTimeout(200);
@@ -58,7 +58,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(/Betriebssport-Cup/.test(await pg.textContent('#bzEvent')),'Turnier als Chip');
   // Ungültige Stände: bei Satz bis 5 ohne Vorsprungsregel geht nicht mehr als 5, und 5:7 ist unmöglich
   await pg.evaluate(()=>go('play')); await pg.waitForTimeout(500);
-  await pg.click('#pResult'); await pg.waitForTimeout(300);
+  await pg.evaluate(()=>{ergSolo()}); await pg.waitForTimeout(300);
   await pg.click('[data-pick="2:0"]'); await pg.waitForTimeout(200); await pg.click('.pickrow'); await pg.waitForTimeout(200);
   await pg.fill('input[data-set="0"][data-side="0"]','9'); await pg.waitForTimeout(150);
   ok(await pg.inputValue('input[data-set="0"][data-side="0"]')==='5','Eingabe 9 wird auf 5 begrenzt');

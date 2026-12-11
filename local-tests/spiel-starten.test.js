@@ -69,8 +69,8 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   const t0=await pg.textContent('#playBody');
   ok(await pg.$('#pLobby')&&await pg.$('#pJoinBtn'),'Zwei Knöpfe: Spiel starten, Spiel beitreten');
   ok(!(await pg.$('#pcMode'))&&!(await pg.$('#pLineup'))&&!(await pg.$('#pcInvite')),'Kein Formular mehr (Modus, Aufstellung, Einladen)');
-  ok(/Spiel starten/.test(t0)&&/Spiel beitreten/.test(t0),'Beschriftungen');
-  ok(/Einzel · bis 5 · 1 Satz · 2 Tore Vorsprung \(max 8\) · locker/.test(t0),'Standard: Einzel bis 5, ein Satz, +2 (max 8), locker: '+(t0.match(/zuletzt: [^.]*/)||[''])[0]);
+  ok(/Neues Spiel starten/.test(t0)&&/Einem Spiel beitreten/.test(t0),'Beschriftungen (v3.77)');
+  ok(!/zuletzt:/.test(t0)&&!/Ergebnis nachtragen/.test(t0),'Kein Erklärtext, kein Nachtragen (v3.77)');
   await pg.screenshot({path:'/tmp/start_page.png'});
   await pg.click('#pLobby'); await pg.click('[data-st="free"]'); await pg.waitForTimeout(1000);
   ok(await vis('lobby'),'Spiel starten → Lobby');
@@ -96,7 +96,6 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   // Lobby schließen, Startseite zeigt die neuen Einstellungen
   await pg.evaluate(()=>{ const id=L.lobby.id; pLobbyStop&&pLobbyStop(); L=null; return sbInit().then(sb=>sb.rpc('lobby_close',{p_lobby:id})) });
   await pg.evaluate(()=>go('play')); await pg.waitForTimeout(900);
-  ok(/zuletzt: Doppel/.test(await pg.textContent('#playBody'))&&/Wertung/.test(await pg.textContent('#playBody')),'Startseite: zuletzt Doppel · Wertung');
   await pg.click('#pLobby'); await pg.click('[data-st="free"]'); await pg.waitForTimeout(1000);
   ok(await DB(()=>{const m=__fake.DB.matches.slice(-1)[0];return m.mode==='double'&&m.category==='ranked'}),'Nächstes „Spiel starten“: Doppel, Wertung');
   await pg.evaluate(()=>{ const id=L.lobby.id; pLobbyStop&&pLobbyStop(); L=null; return sbInit().then(sb=>sb.rpc('lobby_close',{p_lobby:id})) });
