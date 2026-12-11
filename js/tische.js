@@ -597,20 +597,36 @@ async function tqEdit(t, gid){
 async function tqPlace(t, gid){
   const p = t.place || {};
   let geo = p.lat != null ? {lat:+p.lat, lon:+p.lon} : null;
+  const gl = t.group_loc || null;   // Ort der Gruppe (nur für Mitglieder)
   const lab = (id, txt) => '<label class="hint tplab" for="' + id + '">' + txt + '</label>';
   const v = await dlg('<h3 class="dtitle">Ort und Seriennummer</h3>'
     + '<p class="dmsg">Wo steht der Tisch? Der Standort wird auf ca. 100 m gerundet gespeichert.</p>'
     + lab('tpName', 'Ortsname') + '<input type="text" class="dinput" id="tpName" maxlength="60" placeholder="z. B. Kneipe Rössle" value="' + esc(p.name || '') + '">'
     + lab('tpCity', 'Stadt') + '<input type="text" class="dinput" id="tpCity" maxlength="60" placeholder="z. B. Ulm" value="' + esc(p.city || '') + '">'
     + lab('tpSerial', 'Seriennummer des Tisches (optional)') + '<input type="text" class="dinput" id="tpSerial" maxlength="40" autocapitalize="characters" placeholder="steht meist am Rahmen" value="' + esc(t.serial || '') + '">'
+    + (t.group ? (gl
+        ? '<label class="tplist"><input type="checkbox" id="tpFG"' + (t.place_from_group ? ' checked' : '') + '><span><b>Ort der Gruppe übernehmen</b><small>Name, Stadt und Standort kommen von „' + esc(t.group_name || 'der Gruppe') + '“ (' + esc([gl.name, gl.city].filter(Boolean).join(', ') || 'nur Standort') + ') und folgen ihr, wenn sie sich ändern.</small></span></label>'
+        : '<p class="hint tphint">Tipp: Tragen Admins in der Gruppe einen Ort ein, können alle Tische der Gruppe ihn übernehmen.</p>') : '')
     + '<label class="tplist"><input type="checkbox" id="tpList"' + (t.listed ? ' checked' : '') + '><span><b>Öffentlich auffindbar</b><small>Nötig, damit andere den Tisch per Suche, „In der Nähe“ und später auf der Karte finden. Steht der Tisch bei dir zu Hause, lass das aus.</small></span></label>'
     + '<div class="tpgeo"><span class="tpgeot"></span><div class="tpgeob"><button type="button" class="link" id="tpGeo">Standort hier setzen</button><button type="button" class="link" id="tpGeoX">Entfernen</button></div></div>',
-    [{t:'Speichern', cls:'primary', v:x => ({name:x.querySelector('#tpName').value, city:x.querySelector('#tpCity').value, serial:x.querySelector('#tpSerial').value, listed:x.querySelector('#tpList').checked, geo})},
+    [{t:'Speichern', cls:'primary', v:x => ({name:x.querySelector('#tpName').value, city:x.querySelector('#tpCity').value, serial:x.querySelector('#tpSerial').value, listed:x.querySelector('#tpList').checked, fromGroup:x.querySelector('#tpFG') ? x.querySelector('#tpFG').checked : null, geo})},
      {t:'Abbrechen', v:null, cancel:true}],
     x => {
       const out = x.querySelector('.tpgeot'), setB = x.querySelector('#tpGeo'), delB = x.querySelector('#tpGeoX');
       const draw = () => { out.textContent = geo ? '📍 Standort gesetzt (' + geo.lat.toFixed(3) + ', ' + geo.lon.toFixed(3) + ')' : 'Kein Standort'; delB.classList.toggle('hidden', !geo); setB.textContent = geo ? 'Neu setzen' : 'Standort hier setzen' };
       draw();
+      const fg = x.querySelector('#tpFG'), nameI = x.querySelector('#tpName'), cityI = x.querySelector('#tpCity');
+      if(fg){
+        const own = {name:nameI.value, city:cityI.value, geo};   // eigene Werte merken, falls der Haken wieder wegkommt
+        const sync = () => {
+          const on = fg.checked;
+          [nameI, cityI, setB, delB].forEach(e => e.disabled = on);
+          if(on){ nameI.value = gl.name || ''; cityI.value = gl.city || ''; geo = gl.lat != null ? {lat:+gl.lat, lon:+gl.lon} : null }
+          else if(!t.place_from_group){ nameI.value = own.name; cityI.value = own.city; geo = own.geo }
+          draw(); delB.disabled = on;
+        };
+        fg.onchange = sync; sync();
+      }
       delB.onclick = () => { geo = null; draw() };
       setB.onclick = () => {
         if(!navigator.geolocation){ toast('Standort wird hier nicht unterstützt'); return }
@@ -625,7 +641,7 @@ async function tqPlace(t, gid){
   try{
     const {sb} = await pSb();
     const {data, error} = await sb.rpc('table_set_place', {p_table:t.id, p_place_name:v.name, p_place_city:v.city,
-      p_lat:v.geo ? v.geo.lat : null, p_lon:v.geo ? v.geo.lon : null, p_serial:v.serial, p_listed:v.listed});
+      p_lat:v.geo ? v.geo.lat : null, p_lon:v.geo ? v.geo.lon : null, p_serial:v.serial, p_listed:v.listed, p_from_group:v.fromGroup});
     if(error) throw error;
     if(data && data.serial_dup) await dlg('<h3 class="dtitle">Gespeichert</h3><p class="dmsg">Diese Seriennummer gibt es schon bei einem anderen Tisch gleichen Modells. Vielleicht ist der Tisch doppelt angelegt? Dann kannst du die Tische zusammenführen.</p>', [{t:'OK', v:null, cancel:true, cls:'primary'}]);
     else toast('Gespeichert');

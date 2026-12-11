@@ -81,6 +81,47 @@ async function grAnswer(gid, pid, ok){
   }catch(e){ toast(errText(e, 'Antwort nicht möglich')) }
   finally{ GR.busy = false }
 }
+/* Ort der Gruppe (v3.71): Name, Stadt und Standort einmal eintragen; die Tische, die ihn übernehmen, ziehen nach. Standort gerundet auf ca. 100 m. */
+async function grSetLoc(d, del){
+  if(GR.busy) return;
+  let v = {name:'', city:'', geo:null};
+  if(!del){
+    const l = d.loc || {};
+    let geo = l.lat != null ? {lat:+l.lat, lon:+l.lon} : null;
+    const lab = (id, txt) => '<label class="hint tplab" for="' + id + '">' + txt + '</label>';
+    v = await dlg('<h3 class="dtitle">Ort der Gruppe</h3>'
+      + '<p class="dmsg">Wo stehen die Tische der Gruppe? Der Standort wird auf ca. 100 m gerundet gespeichert. Ob ein Tisch öffentlich auffindbar ist, entscheidest du je Tisch.</p>'
+      + lab('glName', 'Ortsname') + '<input type="text" class="dinput" id="glName" maxlength="60" placeholder="z. B. Vereinsheim" value="' + esc(l.name || '') + '">'
+      + lab('glCity', 'Stadt') + '<input type="text" class="dinput" id="glCity" maxlength="60" placeholder="z. B. Ulm" value="' + esc(l.city || '') + '">'
+      + '<div class="tpgeo"><span class="tpgeot"></span><div class="tpgeob"><button type="button" class="link" id="glGeo">Standort hier setzen</button><button type="button" class="link" id="glGeoX">Entfernen</button></div></div>',
+      [{t:'Speichern', cls:'primary', v:x => ({name:x.querySelector('#glName').value, city:x.querySelector('#glCity').value, geo})}, {t:'Abbrechen', v:null, cancel:true}],
+      x => {
+        const out = x.querySelector('.tpgeot'), setB = x.querySelector('#glGeo'), delB = x.querySelector('#glGeoX');
+        const draw = () => { out.textContent = geo ? '📍 Standort gesetzt (' + geo.lat.toFixed(3) + ', ' + geo.lon.toFixed(3) + ')' : 'Kein Standort'; delB.classList.toggle('hidden', !geo); setB.textContent = geo ? 'Neu setzen' : 'Standort hier setzen' };
+        draw();
+        delB.onclick = () => { geo = null; draw() };
+        setB.onclick = () => {
+          if(!navigator.geolocation){ toast('Standort wird hier nicht unterstützt'); return }
+          out.textContent = 'Suche Standort …';
+          navigator.geolocation.getCurrentPosition(
+            pos => { geo = {lat:pos.coords.latitude, lon:pos.coords.longitude}; draw() },
+            err => { draw(); toast(err && err.code === 1 ? 'Standort nicht erlaubt – bitte in den Browser-Einstellungen freigeben' : 'Standort nicht gefunden, bitte noch einmal') },
+            {enableHighAccuracy:true, timeout:12000, maximumAge:0});
+        };
+      });
+    if(!v) return;
+  } else if(!await ask('Der Ort wird bei der Gruppe gelöscht. Tische, die ihn übernommen haben, haben danach keinen Ort mehr und sind nicht mehr auffindbar.', {title:'Ort entfernen?', ok:'Entfernen', danger:true})) return;
+  GR.busy = true;
+  try{
+    const {sb} = await pSb();
+    const {error} = await sb.rpc('group_set_place', {p_group:d.id, p_name:v.name, p_city:v.city, p_lat:v.geo ? v.geo.lat : null, p_lon:v.geo ? v.geo.lon : null});
+    if(error) throw error;
+    TQ.rows = {}; TQ.at = {};
+    toast(del ? 'Ort entfernt' : 'Ort gespeichert');
+    GR.detail = null; renderGroups(); grLoadDetail(d.id);
+  }catch(e){ toast(errText(e, 'Speichern nicht möglich')) }
+  finally{ GR.busy = false }
+}
 async function grSetFind(d, on){
   if(GR.busy) return;
   let place = d.place || '';
@@ -262,6 +303,17 @@ function renderGroupDetail(el){
         : '<p class="lead">Aus. Beitreten geht nur mit dem Einladungscode.</p><button class="big" id="grFindOn">Gruppe auffindbar machen</button>')
       + '</div>';
   }
+  // v3.71: Ort der Gruppe – Tische der Gruppe können ihn übernehmen (Tischseite › Ort und Seriennummer)
+  if(d.loc || d.role === 'owner' || d.role === 'admin'){
+    const adm = d.role === 'owner' || d.role === 'admin';
+    h += '<div class="card"><h2>Ort der Gruppe</h2>'
+      + (d.loc ? '<p class="lead">' + esc([d.loc.name, d.loc.city].filter(Boolean).join(', ') || 'Nur Standort') + (d.loc.lat != null ? ' · 📍 Standort gesetzt' : '') + '</p>'
+          + '<p class="hint" style="margin-top:0">Neue Tische der Gruppe übernehmen den Ort von selbst. Bestehende Tische schalten das auf ihrer Tischseite unter „Ort und Seriennummer“ ein.</p>'
+        : '<p class="lead">Noch kein Ort. Trage ihn einmal ein, dann können alle Tische der Gruppe ihn übernehmen (praktisch für Vereine mit mehreren Tischen am selben Ort).</p>')
+      + (adm ? '<button class="big" id="grLocEdit">' + (d.loc ? 'Ort ändern' : 'Ort festlegen') + '</button>'
+          + (d.loc ? '<button class="big" id="grLocDel" style="margin-top:8px">Ort entfernen</button>' : '') : '')
+      + '</div>';
+  }
   if(typeof tqPlacesCard === 'function') h += tqPlacesCard(d.id);
   if(typeof tqCard === 'function') h += tqCard(d.id);
   h += '<div class="filters"><div class="chips sc" id="grKind"></div></div>';
@@ -295,6 +347,7 @@ function renderGroupDetail(el){
     v=>{ GR.kind = v }, ()=>{ renderGroups(); grLoadLb(d.id) });
   $('#grGuest').onclick = ()=>grAddGuest(d.id);
   el.querySelectorAll('[data-gans]').forEach(b=>b.onclick = ()=>grAnswer(d.id, b.dataset.gans, b.dataset.ok === '1'));
+  { const b1 = $('#grLocEdit'), b2 = $('#grLocDel'); if(b1) b1.onclick = ()=>grSetLoc(d, false); if(b2) b2.onclick = ()=>grSetLoc(d, true) }
   [['#grFindOn', true], ['#grFindPlace', true], ['#grFindOff', false]].forEach(([q, on])=>{ const b = $(q); if(b) b.onclick = ()=>grSetFind(d, on) });
   el.querySelectorAll('[data-gdel]').forEach(b=>b.onclick = ()=>grDelGuest(d.id, b.dataset.gdel));
   const lv = $('#grLeave'); if(lv) lv.onclick = ()=>grLeave(d);

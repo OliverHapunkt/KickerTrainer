@@ -823,3 +823,10 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - Suche › Tisch antippen: neuer Knopf „Hier spielen“; Hinweistexte („nur über den QR-Code“) angepasst.
 - Datenschutz und Hilfe aktualisiert, `LEGAL_VER` auf 2026-12-11.
 - Migration `20261211080000_tisch_oeffentlich.sql`, SQL-Test `99_test_tisch_oeffentlich.sql`, Browsertest `spielstart-frage.test.js`. Die Browsertests klicken beim Start jetzt „Freies Spiel“.
+
+## v3.71.0 (11.12.2026) – Ort der Gruppe für ihre Tische
+- **Ort der Gruppe** (Gruppenseite, Karte „Ort der Gruppe“; Admins): Ortsname, Stadt, Standort einmal eintragen (`group_set_place`, Standort auf ca. 100 m gerundet). Mitglieder sehen ihn.
+- **Tische übernehmen ihn:** Neue Tische der Gruppe und bestehende Tische ohne eigenen Ort bekommen ihn von selbst (`place_from_group`). Tische mit eigenem Ort bleiben unberührt; im Dialog „Ort und Seriennummer“ gibt es den Haken „Ort der Gruppe übernehmen“ (und wieder abwählen = eigener Ort, eingefroren). Ändert die Gruppe den Ort, ziehen alle folgenden Tische nach.
+- Technik: Trigger `kt_apply_group_place` (BEFORE INSERT/UPDATE auf `kicker_tables`) schreibt die Gruppenwerte in die Ortsfelder des Tisches, `kt_group_place_changed` stößt das bei Änderung der Gruppe an. Alle Abfragen (Suche, Nähe, Tischseite) bleiben unverändert. Fällt der Ort weg, ist der Tisch nicht mehr gelistet.
+- „Öffentlich auffindbar“ bleibt je Tisch. Der Gruppen-Ort ist nur für Mitglieder sichtbar (`group_view.loc`, `table_json.group_loc`).
+- Migration `20261211090000_gruppen_ort.sql`, SQL-Test `99_test_gruppen_ort.sql` (45 Prüfungen), Browsertest `gruppen-ort.test.js`. Datenschutz und Hilfe ergänzt, `LEGAL_VER` 2026-12-11.2.
