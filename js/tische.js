@@ -2,7 +2,7 @@
 /* ---------- Tische mit QR-Code (v3.50) ----------
    Ein Tisch ist der echte Tisch mit Aufkleber (anders als das Tischmodell aus tisch.js).
    Gruppenmitglieder sehen die Tische ihrer Gruppe mit Status: frei, Lobby offen, Spiel läuft.
-   Mitspielen geht nur über den QR-Code am Tisch (pTableEnter in play.js); aus der Liste heraus nur ansehen.
+   Mitspielen: per QR-Code am Tisch oder (v3.70) über Spielstart › Tischlobby bzw. „Hier spielen“ in der Suche (pTableEnter in play.js).
    Verwalten (Name, Modell, sperren, Code erneuern, löschen): Ersteller und Admins der Gruppe. Server prüft alles. */
 const TQ = {rows:{}, at:{}, busy:false};
 const tqKey = g => g || 'own';
@@ -94,7 +94,7 @@ function tqWire(gid){
 
 /* ---------- Entdecken › Tische (v3.65) ----------
    Tischübersicht unabhängig von Gruppen: „Meine Tische“ (angelegt, Gruppentische, gespielt) aus tables_mine, darüber die Suche
-   nach öffentlichen Tischen (alle mit Ort) aus tables_search – nach Text oder „In der Nähe“. Ergebnisse zeigen nie den QR-Code. */
+   nach öffentlichen Tischen (Schalter „Öffentlich auffindbar“) aus tables_search – nach Text oder „In der Nähe“. Ergebnisse zeigen nie den QR-Code. */
 const TX = {q:'', geo:null, res:null, tok:0, timer:null, err:null};
 async function tqLoadMine(){
   try{
@@ -125,7 +125,7 @@ function txDrawRes(){
     if(TX.err) h = '<div class="card"><p class="lead">' + esc(TX.err) + '</p></div>';
     else if(TX.res === null) h = '<div class="card"><p class="hint" style="margin:0">Suche …</p></div>';
     else h = '<div class="card"><h2>' + (TX.geo ? 'In der Nähe' : 'Gefunden') + '</h2>'
-      + (TX.res.length ? TX.res.map(txRow).join('') : '<p class="lead">Kein Tisch gefunden. Es erscheinen nur Tische, bei denen der Ersteller einen Ort eingetragen hat.</p>') + '</div>';
+      + (TX.res.length ? TX.res.map(txRow).join('') : '<p class="lead">Kein Tisch gefunden. Es erscheinen nur Tische, die ihr Verwalter öffentlich auffindbar gemacht hat.</p>') + '</div>';
   } else {
     const rows = tqMineWant();
     h = '<div class="card"><h2>Meine Tische</h2>';
@@ -134,7 +134,7 @@ function txDrawRes(){
     else if(!rows.length) h += '<p class="lead">Noch keiner. Scanne den QR-Code an einem Tisch, oder lege einen eigenen an. Ein Tisch bekommt einen festen QR-Code zum Aufkleben.</p>';
     else h += rows.map(tqRow).join('');
     h += '<button class="link plink2" id="tqNewOwn">Tisch ohne Gruppe anlegen ›</button></div>'
-      + '<p class="hint txhint">Tische mit eingetragenem Ort kann jeder hier finden. Mitspielen geht nur über den QR-Code am Tisch.</p>';
+      + '<p class="hint txhint">Hier erscheinen Tische, die ihr Verwalter auffindbar gemacht hat. Mitspielen geht über „Hier spielen“, den QR-Code am Tisch oder Spiel starten › Tischlobby.</p>';
   }
   el.innerHTML = h;
   if(typeof tqWire === 'function') tqWire(null);
@@ -172,7 +172,7 @@ function renderTische(el, subHead){
   };
   if(TX.q.trim().length >= 2 || TX.geo){ if(TX.res === null && !TX.err) txSearch(); else txDrawRes() } else txDrawRes();
 }
-/* Öffentliche Karte eines fremden Tisches: nur das, was die Suche liefert. Spielen geht nur über den QR-Code am Tisch. */
+/* Öffentliche Karte eines fremden Tisches: nur das, was die Suche liefert. „Hier spielen“ steigt ohne QR-Code ein (table_enter_id). */
 function tqPublic(r){
   const p = r.place || {}, st = txState(r.state);
   const link = p.lat != null ? '<p class="tsmap" style="text-align:left"><a class="link" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=' + p.lat + '&amp;mlon=' + p.lon + '#map=18/' + p.lat + '/' + p.lon + '">Auf der Karte ansehen ›</a></p>' : '';
@@ -180,8 +180,8 @@ function tqPublic(r){
     + (txPlace(r) ? kv('Ort', esc(txPlace(r))) : '') + (r.model ? kv('Tischmodell', esc(tblLabel(r.model, r.model_name))) : '')
     + kv('Status', '<span class="tqdot ' + st.cls + '"></span> ' + esc(r.locked ? 'gesperrt' : st.t))
     + (r.dist_km != null ? kv('Entfernung', esc(String(r.dist_km).replace('.', ',')) + ' km') : '') + link
-    + '<p class="dmsg">Mitspielen: Scanne den QR-Code am Tisch. Dann landest du in der Lobby und die Spiele zählen für den Tisch.</p>',
-    [{t:'OK', v:null, cancel:true, cls:'primary'}]);
+    + '<p class="dmsg">Spiele an diesem Tisch zählen für die Tischstatistik: Rangliste, Rekorde und mehr.</p>',
+    [{t:'Hier spielen', v:'play', cls:'primary'}, {t:'Schließen', v:null, cancel:true}]).then(v=>{ if(v === 'play' && typeof pTableEnter === 'function'){ go('play'); return pTableEnter(null, r.id) } });
 }
 /* Gruppenseite: Orte der Gruppe, abgeleitet aus den Orten ihrer Tische */
 function tqPlacesCard(gid){
@@ -599,16 +599,17 @@ async function tqPlace(t, gid){
   let geo = p.lat != null ? {lat:+p.lat, lon:+p.lon} : null;
   const lab = (id, txt) => '<label class="hint tplab" for="' + id + '">' + txt + '</label>';
   const v = await dlg('<h3 class="dtitle">Ort und Seriennummer</h3>'
-    + '<p class="dmsg">Wo steht der Tisch? Ein Tisch mit Standort erscheint später <b>für alle</b> auf einer Karte. Steht er bei dir zu Hause, setz lieber keinen Standort.</p>'
+    + '<p class="dmsg">Wo steht der Tisch? Der Standort wird auf ca. 100 m gerundet gespeichert.</p>'
     + lab('tpName', 'Ortsname') + '<input type="text" class="dinput" id="tpName" maxlength="60" placeholder="z. B. Kneipe Rössle" value="' + esc(p.name || '') + '">'
     + lab('tpCity', 'Stadt') + '<input type="text" class="dinput" id="tpCity" maxlength="60" placeholder="z. B. Ulm" value="' + esc(p.city || '') + '">'
     + lab('tpSerial', 'Seriennummer des Tisches (optional)') + '<input type="text" class="dinput" id="tpSerial" maxlength="40" autocapitalize="characters" placeholder="steht meist am Rahmen" value="' + esc(t.serial || '') + '">'
+    + '<label class="tplist"><input type="checkbox" id="tpList"' + (t.listed ? ' checked' : '') + '><span><b>Öffentlich auffindbar</b><small>Nötig, damit andere den Tisch per Suche, „In der Nähe“ und später auf der Karte finden. Steht der Tisch bei dir zu Hause, lass das aus.</small></span></label>'
     + '<div class="tpgeo"><span class="tpgeot"></span><div class="tpgeob"><button type="button" class="link" id="tpGeo">Standort hier setzen</button><button type="button" class="link" id="tpGeoX">Entfernen</button></div></div>',
-    [{t:'Speichern', cls:'primary', v:x => ({name:x.querySelector('#tpName').value, city:x.querySelector('#tpCity').value, serial:x.querySelector('#tpSerial').value, geo})},
+    [{t:'Speichern', cls:'primary', v:x => ({name:x.querySelector('#tpName').value, city:x.querySelector('#tpCity').value, serial:x.querySelector('#tpSerial').value, listed:x.querySelector('#tpList').checked, geo})},
      {t:'Abbrechen', v:null, cancel:true}],
     x => {
       const out = x.querySelector('.tpgeot'), setB = x.querySelector('#tpGeo'), delB = x.querySelector('#tpGeoX');
-      const draw = () => { out.textContent = geo ? '📍 Standort gesetzt (' + geo.lat.toFixed(4) + ', ' + geo.lon.toFixed(4) + ')' : 'Kein Standort'; delB.classList.toggle('hidden', !geo); setB.textContent = geo ? 'Neu setzen' : 'Standort hier setzen' };
+      const draw = () => { out.textContent = geo ? '📍 Standort gesetzt (' + geo.lat.toFixed(3) + ', ' + geo.lon.toFixed(3) + ')' : 'Kein Standort'; delB.classList.toggle('hidden', !geo); setB.textContent = geo ? 'Neu setzen' : 'Standort hier setzen' };
       draw();
       delB.onclick = () => { geo = null; draw() };
       setB.onclick = () => {
@@ -624,7 +625,7 @@ async function tqPlace(t, gid){
   try{
     const {sb} = await pSb();
     const {data, error} = await sb.rpc('table_set_place', {p_table:t.id, p_place_name:v.name, p_place_city:v.city,
-      p_lat:v.geo ? v.geo.lat : null, p_lon:v.geo ? v.geo.lon : null, p_serial:v.serial});
+      p_lat:v.geo ? v.geo.lat : null, p_lon:v.geo ? v.geo.lon : null, p_serial:v.serial, p_listed:v.listed});
     if(error) throw error;
     if(data && data.serial_dup) await dlg('<h3 class="dtitle">Gespeichert</h3><p class="dmsg">Diese Seriennummer gibt es schon bei einem anderen Tisch gleichen Modells. Vielleicht ist der Tisch doppelt angelegt? Dann kannst du die Tische zusammenführen.</p>', [{t:'OK', v:null, cancel:true, cls:'primary'}]);
     else toast('Gespeichert');

@@ -21,7 +21,7 @@
   let DB, seq;
   // Zustimmungsfenster (v3.41): Tests laufen mit schon erteilter Zustimmung, außer __nolegal ist gesetzt.
   // LEGAL_VER in js/ui.js hochgezählt → hier mitziehen.
-  try{ if(!localStorage.getItem('kt2_legal') && !localStorage.getItem('__nolegal')) localStorage.setItem('kt2_legal', JSON.stringify({v:'2026-12-10'})) }catch(e){}
+  try{ if(!localStorage.getItem('kt2_legal') && !localStorage.getItem('__nolegal')) localStorage.setItem('kt2_legal', JSON.stringify({v:'2026-12-11'})) }catch(e){}
   try{ const raw = JSON.parse(localStorage.getItem('__fakedb') || 'null');
        DB = raw ? raw.db : JSON.parse(JSON.stringify(EMPTY)); seq = raw ? raw.seq : 0; }
   catch(e){ DB = JSON.parse(JSON.stringify(EMPTY)); seq = 0 }
@@ -560,7 +560,7 @@
           team1:DB.match_players.filter(x=>x.match_id===run.id&&x.team===1).map(x=>nm(x.player_id)), team2:DB.match_players.filter(x=>x.match_id===run.id&&x.team===2).map(x=>nm(x.player_id))} }
         return {state:'lobby', players:DB.lobby_members.filter(x=>x.lobby_id===lob.id&&!x.left_at&&!x.banned).map(x=>nm(x.player_id))} };
       return res(DB.kicker_tables.filter(t=>a.p_group ? t.group_id===a.p_group : (!t.group_id && t.created_by===me.id))
-        .map(t=>({id:t.id, name:t.name, code:t.code, group:t.group_id||null, model:t.model||null, model_name:t.model_name||null, locked:!!t.locked, house:t.house||null,place:t.place||null,serial:t.serial||null,
+        .map(t=>({id:t.id, name:t.name, code:t.code, group:t.group_id||null, model:t.model||null, model_name:t.model_name||null, locked:!!t.locked, house:t.house||null,place:t.place||null,listed:!!t.listed,serial:t.serial||null,
           manage:t.created_by===me.id, mine:t.created_by===me.id, status:st(t), use:useOf(t.id)})));
     },
     table_create: a => {
@@ -624,7 +624,7 @@
       eh.forEach(h=>{ const p=pl(h.player_id); if(!p.ranking_opt_in) return; el[p.nickname]=el[p.nickname]||{nick:p.nickname,d:0,n:0}; el[p.nickname].d+=Math.round(h.after-h.before); el[p.nickname].n++ });
       const els=Object.values(el), withMs=gs.filter(g=>g.m.played_ms>0), wk7=gs.filter(g=>Date.parse(g.at)>=Date.now()-6048e5).length;
       const king=rank.find(r=>r.games>=3)||null, longest=withMs.slice().sort((u,v)=>v.m.played_ms-u.m.played_ms)[0];
-      return res({table:{id:t.id,name:t.name,code:t.code,group:t.group_id||null,group_name:null,model:t.model||null,model_name:t.model_name||null,locked:!!t.locked,house:t.house||null,place:t.place||null,serial:t.serial||null,
+      return res({table:{id:t.id,name:t.name,code:t.code,group:t.group_id||null,group_name:null,model:t.model||null,model_name:t.model_name||null,locked:!!t.locked,house:t.house||null,place:t.place||null,listed:!!t.listed,serial:t.serial||null,
           manage:t.created_by===me.id,mine:t.created_by===me.id,status:{state:'free'}},
         days:a.p_days||null, mode:a.p_mode||null, games:gs.length, players:rank.length, first:gs.length?gs[0].at:null, last_at:gs.length?gs[gs.length-1].at:null,
         week:wk7, prev_week:gs.filter(g=>{ const x=Date.parse(g.at); return x<Date.now()-6048e5&&x>=Date.now()-12096e5 }).length,
@@ -659,7 +659,7 @@
       const gids=DB.group_members.filter(m=>m.player_id===me.id).map(m=>m.group_id);
       const played=new Set(DB.lobbies.filter(l=>l.table_id&&DB.lobby_members.some(x=>x.lobby_id===l.id&&x.player_id===me.id)).map(l=>l.table_id));
       const rows=(DB.kicker_tables||[]).filter(t=>t.created_by===me.id||(t.group_id&&gids.includes(t.group_id))||played.has(t.id));
-      return res(rows.map(t=>({id:t.id,name:t.name,code:t.code,group:t.group_id||null,group_name:null,model:t.model||null,model_name:t.model_name||null,locked:!!t.locked,house:t.house||null,place:t.place||null,serial:t.serial||null,
+      return res(rows.map(t=>({id:t.id,name:t.name,code:t.code,group:t.group_id||null,group_name:null,model:t.model||null,model_name:t.model_name||null,locked:!!t.locked,house:t.house||null,place:t.place||null,listed:!!t.listed,serial:t.serial||null,
         manage:t.created_by===me.id,mine:t.created_by===me.id,status:{state:'free'},use:useOf(t.id)})));
     },
     tables_search: a => {
@@ -669,20 +669,30 @@
       const gids=DB.group_members.filter(m=>m.player_id===me.id).map(m=>m.group_id);
       const km=(t)=>{ if(a.p_lat==null||!t.place||t.place.lat==null) return null; const R=6371,r=x=>x*Math.PI/180;
         const h=Math.sin(r(t.place.lat-a.p_lat)/2)**2+Math.cos(r(a.p_lat))*Math.cos(r(t.place.lat))*Math.sin(r(t.place.lon-a.p_lon)/2)**2; return Math.round(2*R*Math.asin(Math.sqrt(h))*10)/10 };
-      const rows=(DB.kicker_tables||[]).filter(t=>t.place&&(!q||[t.name,t.place.name,t.place.city,t.model_name].some(v=>v&&String(v).toLowerCase().includes(q))))
+      const rows=(DB.kicker_tables||[]).filter(t=>t.listed&&t.place&&(!q||[t.name,t.place.name,t.place.city,t.model_name].some(v=>v&&String(v).toLowerCase().includes(q))))
         .map(t=>({id:t.id,name:t.name,model:t.model||null,model_name:t.model_name||null,place:t.place,state:'free',locked:!!t.locked,seen:t.created_by===me.id||(t.group_id&&gids.includes(t.group_id)),dist_km:km(t)}))
         .sort((x,y)=>(x.dist_km==null)-(y.dist_km==null)||(x.dist_km||0)-(y.dist_km||0)||x.name.localeCompare(y.name));
       return res(rows.slice(0,a.p_limit||30));
+    },
+    table_enter_id: a => {
+      const me=DB.players.find(p=>p.user_id===UID());
+      const t=(DB.kicker_tables||[]).find(x=>x.id===a.p_table);
+      const gids=DB.group_members.filter(m=>me&&m.player_id===me.id).map(m=>m.group_id);
+      const seen=t&&me&&(t.created_by===me.id||(t.group_id&&gids.includes(t.group_id)));
+      if(!t||!(t.listed||seen)) return res(null,{message:'Diesen Tisch gibt es nicht (mehr).',code:'P0001'});
+      window.__fake.enterId=a.p_table;
+      return RPC.table_enter(Object.assign({},a,{p_code:t.code}));
     },
     table_set_place: a => {
       const t=(DB.kicker_tables||[]).find(x=>x.id===a.p_table); if(!t) return res(null,{message:'Tisch nicht gefunden'});
       const nz=v=>{v=String(v==null?'':v).trim();return v||null};
       const pn=nz(a.p_place_name), pc=nz(a.p_place_city), sn=nz(a.p_serial);
       if((a.p_lat==null)!==(a.p_lon==null)) return res(null,{message:'Standort unvollständig'});
-      t.place=(pn||pc||a.p_lat!=null)?{name:pn,city:pc,lat:a.p_lat==null?null:Math.round(a.p_lat*1e5)/1e5,lon:a.p_lon==null?null:Math.round(a.p_lon*1e5)/1e5}:null; t.serial=sn;
+      const hasP=!!(pn||pc||a.p_lat!=null); if(a.p_listed===true&&!hasP) return res(null,{message:'Zum Auflisten brauchst du einen Ortsnamen, eine Stadt oder einen Standort'});
+      t.place=hasP?{name:pn,city:pc,lat:a.p_lat==null?null:Math.round(a.p_lat*1e3)/1e3,lon:a.p_lon==null?null:Math.round(a.p_lon*1e3)/1e3}:null; t.serial=sn; t.listed=(a.p_listed==null?!!t.listed:a.p_listed)&&hasP;
       const dup=!!sn&&DB.kicker_tables.some(o=>o.id!==t.id&&o.serial&&o.serial.toLowerCase().replace(/\s/g,'')===sn.toLowerCase().replace(/\s/g,'')&&(o.model||null)===(t.model||null));
       window.__fake.place=a; persist();
-      return res({id:t.id,name:t.name,place:t.place,serial:t.serial,serial_dup:dup});
+      return res({id:t.id,name:t.name,place:t.place,listed:!!t.listed,serial:t.serial,serial_dup:dup});
     },
     table_set_house: a => { const t=(DB.kicker_tables||[]).find(x=>x.id===a.p_table); t.house=a.p_house; window.__fake.house=a.p_house; persist(); return res({id:t.id}) },
     table_delete: a => { DB.kicker_tables = (DB.kicker_tables||[]).filter(x=>x.id!==a.p_table); DB.lobbies.filter(l=>l.table_id===a.p_table&&l.state==='open').forEach(l=>l.state='closed'); persist(); return res(null) },

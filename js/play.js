@@ -337,7 +337,7 @@ function renderPlayHome(){
       + '<button class="link plink2" id="pResult">Ergebnis nachtragen ›</button>'
       + '</div><div id="pOff"></div><div id="pTodo"></div><div id="pRunning"></div><div id="pRecent"></div>';
     $('#pNick2').onclick = async ()=>{ if(await pSetNickname()) renderPlayHome() };
-    $('#pLobby').onclick = pOpenLobbyNew;
+    $('#pLobby').onclick = pStartLobby;
     $('#pJoinBtn').onclick = ()=>pJoin();
     $('#pResult').onclick = ()=>ergSolo();
     pSlotsRestore();
@@ -1003,6 +1003,115 @@ window.addEventListener('offline', ()=>{ if(curScreen() === 'play' && !L) render
    ist, wird alle 3 s nachgesehen, wer dazugekommen ist; läuft das Spiel, reicht
    alle 15 s – sonst würde eine halbe Stunde Spiel hunderte Abfragen kosten. */
 
+/* ---------- Spielstart: Freies Spiel oder Tischlobby (v3.70) ----------
+   „Spiel starten“ fragt zuerst, wie gespielt wird. Die Tischlobby ist vorn und erklärt, was man sonst verpasst (Tischstatistik).
+   Tischlobby → Tisch wählen (Meine Tische, Suche, Nähe, neu anlegen) → table_enter_id / table_enter. Freies Spiel = Lobby wie bisher. */
+function pStartAsk(){
+  const opt = (i, ico, title, sub, help, rec) => '<div class="stwrap"><button class="stopt' + (rec ? ' rec' : '') + '" data-st="' + (i ? 'free' : 'table') + '" data-i="' + i + '">'
+    + '<span class="stico">' + ico + '</span><span class="sttx"><b>' + title + (rec ? '<em>Empfohlen</em>' : '') + '</b><small>' + sub + '</small></span></button>'
+    + '<button type="button" class="stinfo" aria-label="Mehr zu ' + title + '" aria-expanded="false">i</button>'
+    + '<div class="sthelp hidden">' + help + '</div></div>';
+  return dlg('<h3 class="dtitle">Wie willst du spielen?</h3>'
+    + opt(0, '🏓', 'Tischlobby', 'Mit Tischstatistik: Rangliste, Elo-Verlauf, Rekorde.',
+        'Alle Spiele an einem Tisch zählen zusammen: <b>Rangliste am Tisch</b>, Elo-Verlauf, Torschützen, <b>Rekorde</b> und wann gespielt wird. '
+        + 'Die Lobby läuft den ganzen Tag, andere setzen sich einfach dazu – ohne Code. Den Tisch wählst du gleich aus.', true)
+    + opt(1, '⚡', 'Freies Spiel', 'Schnell losspielen, ohne Tisch.',
+        'Deine eigene Elo und Statistik zählen wie immer. Das Spiel taucht aber in keiner Tischstatistik auf: keine Tisch-Rangliste, keine Rekorde. '
+        + 'Mitspieler kommen per Code oder QR. Die Lobby endet, wenn alle gegangen sind.', false),
+    [{t:'Tischlobby', v:'table'}, {t:'Freies Spiel', v:'free'}, {t:'Abbrechen', v:null, cancel:true}],
+    x => {
+      x.querySelector('.dsheet').classList.add('stsheet');   // die zwei Knöpfe unten sind nur Platzhalter für die Karten
+      x.querySelectorAll('.stinfo').forEach(b => b.onclick = () => {
+        const h = b.parentNode.querySelector('.sthelp'), open = h.classList.toggle('hidden') === false;
+        b.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+    });
+}
+/* Tisch wählen: zuerst „Meine Tische“, darüber Suche und „In der Nähe“. Ergebnis {id} | 'new' | null */
+function pPickTable(){
+  const S = {q:'', geo:null, mine:undefined, res:null, err:null, tok:0, timer:null};
+  const done = v => { if(typeof dlgOpen === 'function' && dlgOpen) dlgOpen(v) };
+  return dlg('<h3 class="dtitle">An welchem Tisch?</h3>'
+    + '<input type="search" class="dinput" id="ptQ" placeholder="Tisch, Ort oder Stadt suchen" autocomplete="off">'
+    + '<div class="txbtns"><button type="button" class="link" id="ptNear">📍 In der Nähe</button></div>'
+    + '<div id="ptList" class="ptlist"></div>'
+    + '<button type="button" class="link plink2" id="ptNew">+ Neuen Tisch anlegen</button>',
+    [{t:'Abbrechen', v:null, cancel:true}],
+    x => {
+      const list = x.querySelector('#ptList'), near = x.querySelector('#ptNear');
+      const draw = () => {
+        const searching = S.q.trim().length >= 2 || S.geo;
+        let h = '';
+        if(searching){
+          if(S.err) h = '<p class="hint">' + esc(S.err) + '</p>';
+          else if(S.res === null) h = '<p class="hint">Suche …</p>';
+          else h = '<h4 class="ptt">' + (S.geo ? 'In der Nähe' : 'Gefunden') + '</h4>'
+            + (S.res.length ? S.res.map(txRow).join('') : '<p class="hint">Kein öffentlicher Tisch gefunden. Tische erscheinen hier nur, wenn ihr Verwalter sie auffindbar gemacht hat.</p>');
+        } else {
+          h = '<h4 class="ptt">Meine Tische</h4>';
+          if(S.mine === undefined) h += '<p class="hint">Wird geladen …</p>';
+          else if(S.mine === null) h += '<p class="hint">Konnte nicht geladen werden.</p>';
+          else if(!S.mine.length) h += '<p class="hint">Noch keiner. Such oben einen Tisch in deiner Nähe oder lege einen neuen an.</p>';
+          else h += S.mine.map(txRow).join('');
+        }
+        list.innerHTML = h;
+        list.querySelectorAll('[data-txp]').forEach(b => b.onclick = () => done({id:b.dataset.txp}));
+      };
+      const search = async () => {
+        const tok = ++S.tok, q = S.q.trim();
+        if(q.length < 2 && !S.geo){ S.res = null; S.err = null; return draw() }
+        S.res = null; S.err = null; draw();
+        try{
+          const {sb} = await pSb();
+          const {data, error} = await sb.rpc('tables_search', {p_q:q.length >= 2 ? q : null, p_lat:S.geo ? S.geo.lat : null, p_lon:S.geo ? S.geo.lon : null, p_limit:30});
+          if(error) throw error;
+          if(tok !== S.tok) return; S.res = data || [];
+        }catch(e){ if(tok !== S.tok) return; S.err = errText(e, 'Suche nicht möglich') }
+        draw();
+      };
+      x.querySelector('#ptQ').oninput = e => { S.q = e.target.value; clearTimeout(S.timer); S.timer = setTimeout(search, 350) };
+      near.onclick = () => {
+        if(S.geo){ S.geo = null; near.textContent = '📍 In der Nähe'; return search() }
+        if(!navigator.geolocation){ toast('Standort wird hier nicht unterstützt'); return }
+        near.textContent = 'Suche Standort …';
+        navigator.geolocation.getCurrentPosition(
+          pos => { S.geo = {lat:pos.coords.latitude, lon:pos.coords.longitude}; near.textContent = '📍 Nähe aus'; search() },
+          err => { near.textContent = '📍 In der Nähe'; toast(err && err.code === 1 ? 'Standort nicht erlaubt – bitte in den Browser-Einstellungen freigeben' : 'Standort nicht gefunden, bitte noch einmal') },
+          {enableHighAccuracy:false, timeout:12000, maximumAge:60000});
+      };
+      x.querySelector('#ptNew').onclick = () => done('new');
+      draw();
+      (async () => {
+        try{
+          const {sb} = await pSb();
+          const {data, error} = await sb.rpc('tables_mine');
+          if(error) throw error;
+          S.mine = (data || []).map(t => ({id:t.id, name:t.name, place:t.place, model:t.model, model_name:t.model_name,
+            state:(t.status && t.status.state) || 'free', locked:!!t.locked}));
+        }catch(e){ S.mine = null }
+        if(x.isConnected) draw();
+      })();
+    });
+}
+async function pStartLobby(){
+  if(pBusy) return;
+  const how = await pStartAsk();
+  if(!how) return;
+  if(how === 'free') return pOpenLobbyNew();
+  const t = await pPickTable();
+  if(!t) return;
+  if(t === 'new'){
+    const f = await tqForm('Tisch anlegen', null); if(!f) return;
+    try{
+      const {sb} = await pSb();
+      const {data, error} = await sb.rpc('table_create', {p_name:f.name, p_group:null, p_model:f.model || null, p_model_name:f.modelName || null});
+      if(error) throw error;
+      return pTableEnter(data.code);
+    }catch(e){ toast(errText(e, 'Tisch nicht angelegt')); return }
+  }
+  return pTableEnter(null, t.id);
+}
+
 async function pOpenLobbyNew(){
   if(pBusy) return; pBusy = true;
   const b = $('#pLobby'); if(b) b.disabled = true;
@@ -1051,14 +1160,16 @@ async function pJoin(pre){
 }
 
 /* Tisch-QR (v3.50): offene Lobby am Tisch → dabei, sonst neue Lobby mit mir als Host. Der Server entscheidet atomar. */
-async function pTableEnter(code){
+async function pTableEnter(code, tableId){
   if(!PL.me){ toast('Lege zuerst einen Nickname fest'); return }
   if(pBusy) return; pBusy = true;
   try{
     ensureAudio();
     const {sb} = await pSb();
-    const {data, error} = await sb.rpc('table_enter', {p_code:code, p_mode:PL.cfg.mode, p_detail:'full',
-      p_goals_per_set:PL.cfg.gps, p_sets_to_win:PL.cfg.stw, p_category:PL.cfg.cat, p_rules:rlFromCfg(PL.cfg)});
+    // v3.70: ohne QR-Code über die Tisch-ID (Auswahl beim Spielstart oder aus der Suche); der Server prüft, ob der Tisch offen ist
+    const base = {p_mode:PL.cfg.mode, p_detail:'full', p_goals_per_set:PL.cfg.gps, p_sets_to_win:PL.cfg.stw, p_category:PL.cfg.cat, p_rules:rlFromCfg(PL.cfg)};
+    const {data, error} = tableId ? await sb.rpc('table_enter_id', Object.assign({p_table:tableId}, base))
+                                  : await sb.rpc('table_enter', Object.assign({p_code:code}, base));
     if(error) throw error;
     const tn = data.table && data.table.name ? '„' + data.table.name + '“' : 'diesem Tisch';
     toast(data.created ? 'Lobby an ' + tn + ' eröffnet'

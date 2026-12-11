@@ -36,14 +36,16 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(!/Seriennummer/.test(t.replace('Ort und Seriennummer',''))&&!/Auf der Karte/.test(t),'Ohne Angaben: keine Ort- und Nummernzeile');
   ok(/Ort und Seriennummer/.test(t),'Verwalten-Eintrag „Ort und Seriennummer“');
   await pg.click('.tsview [data-ts="act"][data-v="place"]'); await pg.waitForTimeout(300);
-  ok(/für alle/.test(await pg.textContent('.dsheet'))&&/zu Hause/.test(await pg.textContent('.dsheet')),'Dialog warnt: Standort wäre öffentlich');
+  ok(/100 m/.test(await pg.textContent('.dsheet')),'Dialog nennt die Rundung auf 100 m');
+  ok(/Öffentlich auffindbar/.test(await pg.textContent('.dsheet'))&&/zu Hause/.test(await pg.textContent('.dsheet')),'Dialog: Schalter „Öffentlich auffindbar“ mit Hinweis');
+  ok(!(await pg.isChecked('#tpList')),'Schalter ist standardmäßig aus');
   ok(/Kein Standort/.test(await pg.textContent('.tpgeot')),'Standort zunächst leer');
   await pg.fill('#tpName','Kneipe Rössle'); await pg.fill('#tpCity','Ulm'); await pg.fill('#tpSerial','lt-2019-0042');
-  await pg.click('#tpGeo'); await pg.waitForTimeout(500);
-  ok(/Standort gesetzt \(48\.3988, 9\.9912\)/.test(await pg.textContent('.tpgeot')),'Standort per Knopf: '+(await pg.textContent('.tpgeot')));
+  await pg.check('#tpList'); await pg.click('#tpGeo'); await pg.waitForTimeout(500);
+  ok(/Standort gesetzt \(48\.399, 9\.991\)/.test(await pg.textContent('.tpgeot')),'Standort per Knopf: '+(await pg.textContent('.tpgeot')));
   await pg.click('.dbtns .primary'); await pg.waitForTimeout(700);
   const pl=await pg.evaluate(()=>__fake.place);
-  ok(pl&&pl.p_place_name==='Kneipe Rössle'&&pl.p_place_city==='Ulm'&&pl.p_serial==='lt-2019-0042'&&Math.abs(pl.p_lat-48.398765)<1e-6,'table_set_place mit Name, Stadt, Nummer, Koordinaten');
+  ok(pl&&pl.p_place_name==='Kneipe Rössle'&&pl.p_place_city==='Ulm'&&pl.p_serial==='lt-2019-0042'&&Math.abs(pl.p_lat-48.398765)<1e-6&&pl.p_listed===true,'table_set_place mit Name, Stadt, Nummer, Koordinaten und Schalter');
   ok(/gleichen Modells/.test(await pg.textContent('.dsheet')),'Hinweis: Seriennummer gibt es schon (Dublette)');
   await pg.click('.dbtns .primary'); await pg.waitForTimeout(500);
   await pg.click('.tsview [data-ts="tab"][data-v="table"]').catch(()=>{}); await pg.waitForTimeout(300);
@@ -51,12 +53,13 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(/OrtKneipe Rössle, Ulm/.test(t),'Tischseite zeigt Ort: '+t.slice(0,80));
   ok(/Seriennummerlt-2019-0042/.test(t),'Tischseite zeigt Seriennummer');
   const href=await pg.getAttribute('.tsview .tsmap a','href');
-  ok(/openstreetmap\.org\/\?mlat=48\.39877&mlon=9\.99123/.test(href),'Link zur Karte: '+href);
+  ok(/openstreetmap\.org\/\?mlat=48\.399&mlon=9\.991/.test(href),'Link zur Karte: '+href);
   await pg.screenshot({path:'/tmp/tisch-ort.png'});
   // ändern: Standort entfernen
   await pg.click('.tsview [data-ts="act"][data-v="place"]'); await pg.waitForTimeout(300);
   ok(/Standort gesetzt/.test(await pg.textContent('.tpgeot')),'Dialog füllt vorhandene Werte');
   ok(await pg.inputValue('#tpName')==='Kneipe Rössle'&&await pg.inputValue('#tpSerial')==='lt-2019-0042','Felder vorbelegt');
+  ok(await pg.isChecked('#tpList'),'Schalter bleibt gesetzt');
   await pg.click('#tpGeoX'); await pg.waitForTimeout(150);
   ok(/Kein Standort/.test(await pg.textContent('.tpgeot')),'Entfernen leert den Standort');
   await pg.click('.dbtns .primary'); await pg.waitForTimeout(500);

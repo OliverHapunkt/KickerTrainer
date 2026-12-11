@@ -80,8 +80,8 @@ select gtst('Basti legt Keller an (Gruppe, mit Ort Ulm)', :b, $$select public.ta
 select gtst('Basti legt Kantine an (Gruppe, ohne Ort)', :b, $$select public.table_create('Kantine','99990000-0000-4000-8000-000000000001','bonzini',null)$$, 'ok');
 select gtst('Cara legt Daheim an (privat)', :c, $$select public.table_create('Daheim')$$, 'ok');
 select gtst('Cara legt Kneipe an (mit Ort Berlin)', :c, $$select public.table_create('Kneipe Tisch 1',null,'leonhart',null)$$, 'ok');
-select gtst('Ort Keller (Ulm, Koordinaten)', :b, $$select public.table_set_place(tbl_id('Keller'),'Büro Ulm','Ulm',48.40,9.99,null)$$, 'ok');
-select gtst('Ort Kneipe (Berlin, Koordinaten)', :c, $$select public.table_set_place(tbl_id('Kneipe Tisch 1'),'Kneipe Rössle','Berlin',52.52,13.40,null)$$, 'ok');
+select gtst('Ort Keller (Ulm, Koordinaten)', :b, $$select public.table_set_place(tbl_id('Keller'),'Büro Ulm','Ulm',48.40,9.99,null,true)$$, 'ok');
+select gtst('Ort Kneipe (Berlin, Koordinaten)', :c, $$select public.table_set_place(tbl_id('Kneipe Tisch 1'),'Kneipe Rössle','Berlin',52.52,13.40,null,true)$$, 'ok');
 
 select '-- tables_mine';
 select gnum('Basti sieht seine Gruppentische (2)', :b, $$select jsonb_array_length(public.tables_mine())$$, 2);
@@ -92,7 +92,14 @@ select gtxt('Einträge tragen Nutzung', :b, $$select (public.tables_mine()->0->'
 select gtst('Ohne Anmeldung gesperrt', null, $$select public.tables_mine()$$, 'err');
 
 select '-- tables_search';
-select gnum('Ohne Suchbegriff: nur Tische mit Ort (2)', :a, $$select jsonb_array_length(public.tables_search())$$, 2);
+select gnum('Ohne Suchbegriff: nur gelistete Tische (2)', :a, $$select jsonb_array_length(public.tables_search())$$, 2);
+select gtst('Ort ohne Auflisten: Daheim mit Ort, nicht gelistet', :c, $$select public.table_set_place(tbl_id('Daheim'),'Zuhause','Ulm',48.401,9.991,null,false)$$, 'ok');
+select gtxt('Tisch mit Ort aber ohne Schalter ist nicht auffindbar', :a, $$select count(*)::text from jsonb_array_elements(public.tables_search('zuhause')) e$$, '0');
+select gtxt('Auch nicht per Nähe', :a, $$select count(*)::text from jsonb_array_elements(public.tables_search(null,48.4,9.99)) e where e->>'name'='Daheim'$$, '0');
+select gmsg('Auflisten ohne Ort abgelehnt', :c, $$select public.table_set_place(tbl_id('Daheim'),null,null,null,null,null,true)$$, 'Auflisten');
+select gtxt('Unverändert (null) lässt Schalter stehen', :b, $$select (public.table_set_place(tbl_id('Keller'),'Büro Ulm','Ulm',48.40,9.99,null)->>'listed')$$, 'true');
+select gtxt('Koordinaten werden auf 3 Stellen gerundet', :c, $$select (public.table_set_place(tbl_id('Daheim'),'Zuhause','Ulm',48.40149,9.99151,null,false)->'place'->>'lat')||'/'||(public.table_set_place(tbl_id('Daheim'),'Zuhause','Ulm',48.40149,9.99151,null,false)->'place'->>'lon')$$, '48.401/9.992');
+select gtxt('Ort löschen nimmt Tisch aus der Liste', :b, $$select (public.table_set_place(tbl_id('Kantine'),'Kantine X',null,null,null,null,true)->>'listed')||'/'||(public.table_set_place(tbl_id('Kantine'),null,null,null,null,null)->>'listed')$$, 'true/false');
 select gtxt('Privater Tisch ohne Ort nicht gelistet', :a, $$select count(*)::text from jsonb_array_elements(public.tables_search()) e where e->>'name' in ('Daheim','Kantine')$$, '0');
 select gnum('Fremder Tisch (Berlin) ist für Oli auffindbar', :a, $$select count(*) from jsonb_array_elements(public.tables_search('berlin')) e where e->>'name'='Kneipe Tisch 1'$$, 1);
 select gtxt('Treffer nach Ortsname', :a, $$select public.tables_search('rössle')->0->>'name'$$, 'Kneipe Tisch 1');

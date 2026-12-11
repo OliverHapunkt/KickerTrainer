@@ -72,7 +72,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(/Spiel starten/.test(t0)&&/Spiel beitreten/.test(t0),'Beschriftungen');
   ok(/Einzel · bis 5 · 1 Satz · 2 Tore Vorsprung \(max 8\) · locker/.test(t0),'Standard: Einzel bis 5, ein Satz, +2 (max 8), locker: '+(t0.match(/zuletzt: [^.]*/)||[''])[0]);
   await pg.screenshot({path:'/tmp/start_page.png'});
-  await pg.click('#pLobby'); await pg.waitForTimeout(1000);
+  await pg.click('#pLobby'); await pg.click('[data-st="free"]'); await pg.waitForTimeout(1000);
   ok(await vis('lobby'),'Spiel starten → Lobby');
   const m1=await DB(()=>{const m=__fake.DB.matches.slice(-1)[0];return {mode:m.mode,gps:m.goals_per_set,stw:m.sets_to_win,cat:m.category,wb:m.win_by,cap:m.goal_cap}});
   ok(m1.mode==='single'&&m1.gps===5&&m1.stw===1&&m1.cat==='casual'&&m1.wb===2&&m1.cap===8,'Lobby mit Standard: '+JSON.stringify(m1));
@@ -97,7 +97,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.evaluate(()=>{ const id=L.lobby.id; pLobbyStop&&pLobbyStop(); L=null; return sbInit().then(sb=>sb.rpc('lobby_close',{p_lobby:id})) });
   await pg.evaluate(()=>go('play')); await pg.waitForTimeout(900);
   ok(/zuletzt: Doppel/.test(await pg.textContent('#playBody'))&&/Wertung/.test(await pg.textContent('#playBody')),'Startseite: zuletzt Doppel · Wertung');
-  await pg.click('#pLobby'); await pg.waitForTimeout(1000);
+  await pg.click('#pLobby'); await pg.click('[data-st="free"]'); await pg.waitForTimeout(1000);
   ok(await DB(()=>{const m=__fake.DB.matches.slice(-1)[0];return m.mode==='double'&&m.category==='ranked'}),'Nächstes „Spiel starten“: Doppel, Wertung');
   await pg.evaluate(()=>{ const id=L.lobby.id; pLobbyStop&&pLobbyStop(); L=null; return sbInit().then(sb=>sb.rpc('lobby_close',{p_lobby:id})) });
   // Ohne Netz: altes Formular nur mit Gästen

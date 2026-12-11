@@ -814,3 +814,12 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - Ersatz-Ende der Sprachausgabe ohne `onend` aus der Textlänge geschätzt statt pauschal 2,5 s.
 - „Matchball“ kommt in der Aufbauzeit, nicht mehr vor der Zielansage.
 - Aufnahmen werden vom Service Worker für offline vorgehalten.
+
+## v3.70.0 (11.12.2026) – Spielstart-Frage, Tisch nur auf Wunsch öffentlich
+- **Spiel starten fragt zuerst:** Tischlobby (empfohlen, mit Tischstatistik: Rangliste, Elo-Verlauf, Rekorde) oder Freies Spiel. Jede Karte hat ein „i“ mit Erklärtext, was man hat bzw. verpasst.
+- **Tischlobby → Tischwahl:** Meine Tische, Suche, „In der Nähe“ oder „Neuen Tisch anlegen“. Einstieg ohne QR-Code über `table_enter_id` (erlaubt: gelistete Tische und Tische, die ich ohnehin sehe; delegiert an `table_enter`, der Code verlässt den Server nie). Freies Spiel wie bisher.
+- **„Öffentlich auffindbar“** (`kicker_tables.listed`, Standard aus): Nur gelistete Tische erscheinen in Suche und „In der Nähe“ (später Karte). Bisher reichte ein eingetragener Ort. Bestehende Tische sind danach nicht gelistet. Ohne Ort lässt sich ein Tisch nicht listen.
+- **Koordinaten auf ca. 100 m gerundet** (3 Nachkommastellen, serverseitig, auch für bestehende Tische).
+- Suche › Tisch antippen: neuer Knopf „Hier spielen“; Hinweistexte („nur über den QR-Code“) angepasst.
+- Datenschutz und Hilfe aktualisiert, `LEGAL_VER` auf 2026-12-11.
+- Migration `20261211080000_tisch_oeffentlich.sql`, SQL-Test `99_test_tisch_oeffentlich.sql`, Browsertest `spielstart-frage.test.js`. Die Browsertests klicken beim Start jetzt „Freies Spiel“.

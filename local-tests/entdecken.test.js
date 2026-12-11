@@ -26,10 +26,10 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
     D.players.push({id:a,user_id:a,nickname:'Oli',kind:'account'},{id:b,user_id:b,nickname:'Basti',kind:'account'});
     D.groups.push({id:g,name:'Büro',invite_code:'ABCD2345'}); D.group_members.push({group_id:g,player_id:a,role:'owner'});
     D.kicker_tables=[
-      {id:'t1',name:'Keller',code:'TQ000001',group_id:g,model:'leonhart',created_by:a,locked:false,place:{name:'Büro Ulm',city:'Ulm',lat:48.40,lon:9.99}},
-      {id:'t2',name:'Kantine',code:'TQ000002',group_id:g,model:'bonzini',created_by:a,locked:false,place:{name:'Büro Ulm',city:'Ulm',lat:48.40,lon:9.99}},
+      {id:'t1',name:'Keller',code:'TQ000001',group_id:g,model:'leonhart',created_by:a,locked:false,place:{name:'Büro Ulm',city:'Ulm',lat:48.40,lon:9.99},listed:true},
+      {id:'t2',name:'Kantine',code:'TQ000002',group_id:g,model:'bonzini',created_by:a,locked:false,place:{name:'Büro Ulm',city:'Ulm',lat:48.40,lon:9.99},listed:true},
       {id:'t3',name:'Daheim',code:'TQ000003',model:'leonhart',created_by:a,locked:false},
-      {id:'t4',name:'Kneipe Tisch 1',code:'TQ000004',model:'leonhart',created_by:b,locked:false,place:{name:'Kneipe Rössle',city:'Berlin',lat:52.52,lon:13.40}}]; __fake.persist()},[ME,B,G]);
+      {id:'t4',name:'Kneipe Tisch 1',code:'TQ000004',model:'leonhart',created_by:b,locked:false,place:{name:'Kneipe Rössle',city:'Berlin',lat:52.52,lon:13.40},listed:true}]; __fake.persist()},[ME,B,G]);
   await pg.reload({waitUntil:'networkidle'}); await pg.waitForTimeout(800);
   await pg.evaluate(()=>go('groups')); await pg.waitForTimeout(700);
   ok((await pg.textContent('#tabbar')).includes('Entdecken')&&!(await pg.textContent('#tabbar')).includes('Gruppen'),'Tab heißt „Entdecken“');
@@ -37,7 +37,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#grSub .chip:has-text("Tische")'); await pg.waitForTimeout(700);
   let t=await pg.textContent('#txRes');
   ok(/Meine Tische/.test(t)&&/Keller/.test(t)&&/Kantine/.test(t)&&/Daheim/.test(t)&&!/Kneipe Tisch 1/.test(t),'Meine Tische: eigene und Gruppentische, nicht der fremde');
-  ok(/Tische mit eingetragenem Ort kann jeder hier finden/.test(await pg.textContent('#groupsBody')),'Hinweis zur Auffindbarkeit');
+  ok(/Tische, die ihr Verwalter auffindbar gemacht hat/.test(await pg.textContent('#groupsBody')),'Hinweis zur Auffindbarkeit');
   // Suche
   await pg.fill('#txQ','rö'); await pg.waitForTimeout(700);
   t=await pg.textContent('#txRes');
@@ -51,9 +51,9 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.fill('#txQ','kneipe'); await pg.waitForTimeout(700);
   await pg.click('#txRes [data-txp="t4"]'); await pg.waitForTimeout(300);
   const dsh=await pg.textContent('.dsheet');
-  ok(/Kneipe Rössle, Berlin/.test(dsh)&&/QR-Code am Tisch/.test(dsh)&&!/TQ000004/.test(dsh),'Fremder Tisch: Karte mit Ort, Hinweis auf QR, ohne Code');
+  ok(/Kneipe Rössle, Berlin/.test(dsh)&&/Tischstatistik/.test(dsh)&&/Hier spielen/.test(dsh)&&!/TQ000004/.test(dsh),'Fremder Tisch: Karte mit Ort, „Hier spielen“, ohne Code');
   ok(await pg.isVisible('.dsheet a[href*="openstreetmap"]'),'… mit Kartenlink');
-  await pg.click('.dbtns .primary'); await pg.waitForTimeout(200);
+  await pg.click('.dbtns [data-i="1"]'); await pg.waitForTimeout(200);
   // eigener Tisch aus der Suche → Tischseite
   await pg.fill('#txQ','keller'); await pg.waitForTimeout(700);
   await pg.click('#txRes [data-txp="t1"]'); await pg.waitForTimeout(700);

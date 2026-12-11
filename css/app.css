@@ -1092,6 +1092,9 @@ a.big.hlink:not(.primary){color:inherit}
 .tpgeo{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel2)}
 .tpgeot{display:block;font-size:15px;margin-bottom:6px}
 .tpgeob{display:flex;gap:18px}
+.tplist{display:flex;gap:12px;align-items:flex-start;margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel2);cursor:pointer}
+.tplist input{width:22px;height:22px;margin:2px 0 0;flex:none}
+.tplist small{display:block;font-size:13px;opacity:.75;margin-top:2px;line-height:1.35}
 .tsmap{margin:2px 0 6px;text-align:right}
 
 /* Entdecken (v3.65) */
@@ -1104,3 +1107,16 @@ a.big.hlink:not(.primary){color:inherit}
 .lpnote{display:flex;align-items:center;gap:10px;margin:8px 0 10px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--acc) 14%,transparent);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);font-size:14px;line-height:1.35}
 .lpnote span{flex:1}
 .lpnote .link{flex:none;font-weight:700}
+/* Spielstart-Frage (v3.70) */
+.stsheet .dbtns [data-i="0"],.stsheet .dbtns [data-i="1"]{display:none}
+.stwrap{position:relative;margin-top:12px}
+.stopt{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:14px 52px 14px 14px;border:1px solid var(--line);border-radius:16px;background:var(--panel2);color:inherit;font:inherit;cursor:pointer}
+.stopt.rec{border-color:var(--accent,#3b82f6);box-shadow:0 0 0 1px var(--accent,#3b82f6) inset}
+.stico{font-size:26px;flex:none}
+.sttx b{display:block;font-size:17px}
+.sttx b em{font-style:normal;font-size:12px;font-weight:600;margin-left:8px;padding:2px 8px;border-radius:10px;background:var(--accent,#3b82f6);color:#fff;vertical-align:middle}
+.sttx small{display:block;font-size:14px;opacity:.8;margin-top:3px;line-height:1.35}
+.stinfo{position:absolute;right:10px;top:14px;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:inherit;font:italic 700 16px/1 Georgia,serif;cursor:pointer}
+.sthelp{margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--panel);font-size:14px;line-height:1.45}
+.ptlist{margin-top:8px;max-height:46vh;overflow:auto}
+.ptt{margin:10px 0 4px;font-size:14px;opacity:.7;font-weight:600}

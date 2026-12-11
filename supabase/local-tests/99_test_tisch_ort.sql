@@ -87,7 +87,7 @@ select '-- Setzen';
 select gtst('Ersteller setzt Ort und Seriennummer', :b, $$insert into t8 select 'k', public.table_set_place(tbl_id('Keller'),'  Kneipe Rössle ','Ulm',48.398765,9.991234,' LT-2019-0042 ')$$, 'ok');
 select gtxt('Ortsname getrimmt', 'super', $$select j->'place'->>'name' from t8 where k='k'$$, 'Kneipe Rössle');
 select gtxt('Stadt', 'super', $$select j->'place'->>'city' from t8 where k='k'$$, 'Ulm');
-select gtxt('Breite auf 5 Stellen', 'super', $$select j->'place'->>'lat' from t8 where k='k'$$, '48.39877');
+select gtxt('Breite auf 3 Stellen (≈100 m)', 'super', $$select j->'place'->>'lat' from t8 where k='k'$$, '48.399');
 select gtxt('Seriennummer getrimmt', 'super', $$select j->>'serial' from t8 where k='k'$$, 'LT-2019-0042');
 select gtxt('Keine Dublette', 'super', $$select j->>'serial_dup' from t8 where k='k'$$, 'false');
 select gtxt('table_json liefert Ort', :b, $$select tj('Keller')->'place'->>'name'$$, 'Kneipe Rössle');
