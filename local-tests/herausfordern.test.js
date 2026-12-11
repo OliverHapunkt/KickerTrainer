@@ -82,7 +82,11 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   // Emil auf der Bank: Herausfordern
   await asUser(E); await pg.click('#pResume').catch(()=>{}); await pg.waitForTimeout(1000);
   ok(await pg.$('#qGo'),'Bank sieht „⚔ Herausfordern“');
-  await pg.click('#qGo'); await pg.waitForTimeout(700);
+  await pg.evaluate(()=>{ const b=document.querySelector('#qGo'); window.__qc=0; b.click(); window.__qb=b.classList.contains('qbusy')&&b.disabled; b.click(); b.click() });
+  ok(await pg.evaluate(()=>window.__qb),'Sofortiges Feedback: Knopf gesperrt und „busy“ direkt nach dem Tipp');
+  await pg.waitForTimeout(700);
+  ok(!/ging nicht|schon weg|nicht/i.test(await pg.evaluate(()=>(document.querySelector('.toast')||{}).textContent||'')),'Mehrfach-Tipp: keine Fehlermeldung');
+  ok(await pg.evaluate(()=>L.lobby.queue.filter(e=>e.players.some(p=>p.id===PL.me.id)).length)===1,'Mehrfach-Tipp: genau ein Eintrag in der Schlange');
   ok(/Du bist 1\./.test(await lob())&&/wartet auf Partner/.test(await lob()),'Emil steht als 1. in der Schlange, wartet auf Partner');
   // Fred ergänzt über „＋ Platz frei“
   await asUser(F); await pg.click('#pResume').catch(()=>{}); await pg.waitForTimeout(1000);

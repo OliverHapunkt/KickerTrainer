@@ -2967,28 +2967,39 @@ function qTick(){
     el.textContent = pMMSS(ms);
   }, 1000);
 }
-async function qCall(fn, args, msg){
+/* Herausfordern & Co. (v3.76): Sofort sichtbar „angekommen“ (Knopf gesperrt, Ladezeichen, kurzes Brummen) und
+   eine kurze Sperre für alle Schlange-Aktionen, damit ein zweiter Tipp nicht ins Leere läuft. */
+let QBUSY = false;
+async function qCall(fn, args, msg, btn){
+  if(QBUSY) return;
+  QBUSY = true;
+  const t0 = Date.now(), old = btn ? btn.innerHTML : '';
+  if(btn){ btn.disabled = true; btn.classList.add('qbusy'); btn.innerHTML = '<span class="qspin"></span> ' + (btn.textContent.trim().replace(/^⚔\s*/, '') || '…') }
+  try{ navigator.vibrate && navigator.vibrate(20) }catch(e){}
+  let failed = false;
   try{
     const {sb} = await pSb();
     const {error} = await sb.rpc(fn, args);
     if(error) throw error;
-    pLobbyPoll(0);
-  }catch(e){ toast(errText(e, msg)) }
+    await pLobbyPoll(0);
+  }catch(e){ failed = true; toast(errText(e, msg)) }
+  if(failed && btn && btn.isConnected){ btn.disabled = false; btn.classList.remove('qbusy'); btn.innerHTML = old }
+  setTimeout(()=>{ QBUSY = false }, Math.max(0, 600 - (Date.now() - t0)));
 }
 function qWire(){
   const lob = L && L.lobby; if(!lob) return;
   const on = (id, fn)=>{ const e = $('#' + id); if(e) e.onclick = fn };
-  on('qGo', ()=>qCall('queue_join', {p_lobby:lob.id}, 'Herausfordern ging nicht'));
-  on('qLeave', ()=>qCall('queue_leave', {p_lobby:lob.id}, 'Ging nicht'));
-  on('qStart', pStartMatch);
-  on('qSkip', ()=>qCall('queue_skip', {p_lobby:lob.id}, 'Überspringen ging nicht'));
+  on('qGo', ev=>qCall('queue_join', {p_lobby:lob.id}, 'Herausfordern ging nicht', ev.currentTarget));
+  on('qLeave', ev=>qCall('queue_leave', {p_lobby:lob.id}, 'Ging nicht', ev.currentTarget));
+  on('qStart', ev=>{ ev.currentTarget.disabled = true; ev.currentTarget.classList.add('qbusy'); try{ navigator.vibrate && navigator.vibrate(20) }catch(e){} pStartMatch() });
+  on('qSkip', ev=>qCall('queue_skip', {p_lobby:lob.id}, 'Überspringen ging nicht', ev.currentTarget));
   on('qYield', async ()=>{
     if(!await ask('Ihr geht auf die Bank, die nächsten zwei Teams spielen gegeneinander. Ihr könnt danach wieder herausfordern.',
       {title:'Platz machen?', ok:'Platz machen', cancel:'Zurück'})) return;
     qCall('queue_yield', {p_lobby:lob.id}, 'Platz machen ging nicht');
   });
   on('qGuestTeam', async ()=>{ const g = await pLobbyPickGuest(); if(g) qCall('queue_join', {p_lobby:lob.id, p_entry:null, p_player:g.id}, 'Gast konnte nicht herausfordern') });
-  document.querySelectorAll('#lobBody [data-qjoin]').forEach(b=>b.onclick = ()=>qCall('queue_join', {p_lobby:lob.id, p_entry:b.dataset.qjoin}, 'Platz ist schon weg'));
+  document.querySelectorAll('#lobBody [data-qjoin]').forEach(b=>b.onclick = ev=>qCall('queue_join', {p_lobby:lob.id, p_entry:b.dataset.qjoin}, 'Platz ist schon weg', ev.currentTarget));
   document.querySelectorAll('#lobBody [data-qguest]').forEach(b=>b.onclick = async ()=>{
     const g = await pLobbyPickGuest(); if(g) qCall('queue_join', {p_lobby:lob.id, p_entry:b.dataset.qguest, p_player:g.id}, 'Gast konnte nicht dazu') });
   document.querySelectorAll('#lobBody [data-qout]').forEach(b=>b.onclick = ()=>qCall('queue_leave', {p_lobby:lob.id, p_player:b.dataset.qout}, 'Ging nicht'));

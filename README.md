@@ -856,3 +856,8 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - **Bugfix Abbruch:** Nach einem bestätigten Abbruch (oder Löschen) eines Lobby-Spiels geht es zurück in die Lobby statt ins Spielmenü (`pBackToLobby`, nutzt `my_lobby`; der Server legt das nächste Spiel schon bereit).
 - **Herausfordern erst, wenn das Spiel steht:** Knopf „⚔ Herausfordern“, „Gast fordert heraus“ und die leere Karte erscheinen nur, wenn alle Plätze besetzt sind (`qGameSet`). Im Doppel fordert man mit einem Partner heraus („＋ Platz frei“, „wartet auf Partner“) – das gilt unverändert.
 - Test: `v375.test.js`.
+
+## v3.76.0 (11.12.2026) – Herausfordern: Rückmeldung und Doppeltipp-Schutz
+- „Herausfordern“, „Verlassen“, „Überspringen“, „Platz frei“ und „Los!“ reagieren sofort: Knopf gesperrt, Ladezeichen, kurzes Brummen (wo das Gerät es kann).
+- Alle Schlange-Aktionen teilen sich eine kurze Sperre (mindestens 0,6 s). Ein zweiter Tipp läuft nicht mehr ins Leere und löst keine Fehlermeldung mehr aus. Bei einem echten Fehler wird der Knopf wieder frei.
+- Test: Mehrfach-Tipp in `herausfordern.test.js`.
