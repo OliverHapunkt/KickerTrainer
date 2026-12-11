@@ -842,3 +842,9 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - Löschen fragt noch einmal nach und nennt die Folgen (was im alten Konto noch nicht abgeglichen war, geht verloren; was dort schon liegt, bleibt dort). Wartende Offline-Spiele bleiben auf dem Gerät.
 - Liegen keine Daten auf dem Gerät, wechselt das Konto ohne Rückfrage.
 - Test: `anmelden-geraetedaten.test.js`.
+
+## v3.74.0 (11.12.2026) – Lobby: Mitspieler dazuholen auf den ersten Blick
+- Allein in einer offenen Lobby steht in der Mitte die Karte „Zeig das deinen Mitspielern“ mit QR-Code und Code. QR antippen öffnet ihn groß. In der Tischlobby verweist sie auf den QR-Code-Aufkleber am Tisch, darunter der Code; der Lobby-QR liegt hinter einem Link.
+- Sobald ein Zweiter in der Lobby ist, verschwindet die Karte. Stattdessen steht ein kleiner Hinweis „Der Code zum Dazuholen steht jetzt oben rechts“ mit „Nicht mehr zeigen“ (merkt sich das Gerät, `S.lobQrHint`).
+- Kein Pop-up mit Pfeil: würde weggeklickt und ist auf wechselnden Bildschirmgrößen schwer sauber zu platzieren.
+- Test: `lobby-einladen.test.js`.

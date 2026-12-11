@@ -1519,7 +1519,8 @@ function renderLobby(){
   const duel = !!(L.state === 'lobby' && lob && lob.open && lob.q_entry && !det);
   if(duel) h += pDuelCard();
   if(L.state === 'lobby' && lob){
-    // Code und QR stehen oben in der Pille (v3.60.2); hier nur noch eine schlanke Einladungszeile unter der Tisch-Grafik
+    // Code und QR stehen oben in der Pille (v3.60.2). Allein in der Lobby: groß in der Mitte, danach ein kleiner Hinweis (v3.74)
+    h += lpInviteHtml(lob, duel);
   } else if(L.state === 'lobby'){
     if(host && L.code)
       h += '<div class="card codecard"><h2>Code zum Beitreten' + qrBtn(L.code) + '</h2><div class="code">' + esc(L.code) + '</div>'
@@ -1696,6 +1697,9 @@ function renderLobby(){
   document.querySelectorAll('#lobDev [data-dev]').forEach(b=>b.onclick = ()=>pSetDevice(b.dataset.dev || null));
   on('lobCode', ()=>lpCodeDlg());
   on('lobInvite', ()=>lpCodeDlg());
+  on('lpInvQr', ()=>lpCodeDlg());
+  on('lpHintOff', ()=>{ S.lobQrHint = true; saveS(); renderLobby() });
+  lpInviteQr();
   on('lpCat', pLobToggleCat);
   on('lpRules', pEditRulesLobby);
   on('lobNoteOk', e=>{ try{ localStorage.setItem('kt_note_' + L.lobby.id, e.currentTarget.dataset.at) }catch(x){} renderLobby() });
@@ -2647,6 +2651,39 @@ async function pLobToggleCat(){
     if(error) throw error;
     await pLobbyLoad(L.id); renderLobby(); toast(to === 'ranked' ? 'Zählt jetzt für die Wertung' : 'Locker – zählt nicht für Wertungen');
   }catch(e){ toast(errText(e, 'Nicht geändert')) }
+}
+/* Einladen (v3.74): Allein in der Lobby steht der Code groß in der Mitte, damit klar ist, wie andere dazukommen.
+   Sobald jemand da ist, verschwindet er; dann zeigt ein kleiner Hinweis auf die Code-Pille oben rechts (abschaltbar). */
+let lpQrSvg = {code:null, svg:''};
+function lpInviteHtml(lob, duel){
+  if(!lob.open || !lob.code || duel) return '';
+  if(lpHere(lob) <= 1){
+    if(lob.table_name)
+      return '<div class="card lpinv"><h2>Zeig das deinen Mitspielern</h2>'
+        + '<p class="lead">Die anderen scannen den QR-Code-Aufkleber am Tisch und sind sofort in dieser Lobby.</p>'
+        + '<p class="hint center">Oder unter „Spiel beitreten“ den Code eintippen:</p><div class="qrcode-num">' + esc(lob.code) + '</div>'
+        + '<button type="button" class="lpinvmore" id="lpInvQr">' + QR_ICON + ' QR-Code der Lobby zeigen</button></div>';
+    const svg = lpQrSvg.code === lob.code ? lpQrSvg.svg : '';
+    return '<div class="card lpinv"><h2>Zeig das deinen Mitspielern</h2>'
+      + '<button type="button" class="qrbig lpinvqr" id="lpInvQr" aria-label="QR-Code groß zeigen" data-code="' + esc(lob.code) + '">' + svg + '</button>'
+      + '<div class="qrcode-num">' + esc(lob.code) + '</div>'
+      + '<p class="hint center">Scannen mit der Handy-Kamera oder in der App unter „Spiel beitreten“ den Code eintippen.</p></div>';
+  }
+  if(S.lobQrHint) return '';
+  return '<p class="lpqrhint"><span>Der Code zum Dazuholen steht jetzt oben rechts ↗</span>'
+    + '<button type="button" id="lpHintOff">Nicht mehr zeigen</button></p>';
+}
+async function lpInviteQr(){
+  const b = $('#lpInvQr.lpinvqr'); if(!b || b.firstChild) return;
+  const code = b.dataset.code;
+  try{
+    if(lpQrSvg.code !== code){
+      const q = (await qrLoad('js/vendor/qrcode.js', 'qrcode'))(0, 'M');
+      q.addData(qrJoinUrl(code, 'lobby')); q.make();
+      lpQrSvg = {code, svg:q.createSvgTag({cellSize:8, margin:4, scalable:true})};
+    }
+    const b2 = $('#lpInvQr.lpinvqr'); if(b2 && b2.dataset.code === code) b2.innerHTML = lpQrSvg.svg;
+  }catch(e){ /* ohne QR bleibt der Code */ }
 }
 /* Code-Pille / „Mitspieler dazuholen“: gleich der QR-Code zum Scannen, darunter der Code zum Eintippen und die Erklärung (v3.60.2) */
 async function lpCodeDlg(){
