@@ -1092,6 +1092,10 @@
       const g={id:uid(),name:a.p_name.trim(),invite_code:('GRP'+String(seq).padStart(5,'0')).slice(0,8).replace(/0/g,'2')};
       DB.groups.push(g); DB.group_members.push({group_id:g.id,player_id:me.id,role:'owner'}); persist(); return res(g);
     },
+    group_invite_info: a => {
+      const c=String(a.p_code||'').toUpperCase().replace(/[^A-Z0-9]/g,''), g=DB.groups.find(x=>x.invite_code===c);
+      return res(g?{name:g.name}:null);
+    },
     group_preview: a => {
       const c=String(a.p_code||'').toUpperCase().replace(/[^A-Z0-9]/g,''), g=DB.groups.find(x=>x.invite_code===c);
       if(!g) return res(null,{message:'Keine Gruppe mit diesem Code',code:'P0001'});

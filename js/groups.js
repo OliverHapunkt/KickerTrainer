@@ -178,8 +178,26 @@ async function grLoadLb(id){
   if(curScreen() === 'groups' && GR.open === id) renderGroups();
 }
 
+/* Einladungslink ohne Konto (v3.78): „Du wurdest eingeladen“, dann zur Anmeldung; der Code bleibt gemerkt (qr.js). */
+let GRW = {code:null, name:undefined};
+async function grWelcome(el, code){
+  if(GRW.code !== code){ GRW = {code, name:undefined};
+    (async()=>{ try{ const sb = await sbInit(); const {data} = await sb.rpc('group_invite_info', {p_code:code}); GRW.name = data && data.name || null }catch(e){ GRW.name = null }
+      if(curScreen() === 'groups' && !pLoggedIn()) renderGroups() })() }
+  const nm = GRW.name;
+  el.innerHTML = '<div class="card grwelcome"><h2>' + (nm ? 'Einladung: „' + esc(nm) + '“' : 'Du wurdest in eine Gruppe eingeladen') + '</h2>'
+    + '<p class="lead">' + (nm === undefined ? 'Einladung wird geprüft …' : 'Mit einem Konto trittst du bei und siehst Wertung und Bilanz der Gruppe. Das Konto legst du nur einmal an.') + '</p>'
+    + '<button class="big primary" id="grwGo">Konto anlegen und beitreten</button>'
+    + '<button class="link" id="grwHave">Ich habe schon ein Konto</button>'
+    + '<button class="link" id="grwNo">Einladung verwerfen</button></div>';
+  const toAcct = ()=>{ AC_BACK = 'groups'; go('settings'); setView('profil') };
+  $('#grwGo').onclick = toAcct; $('#grwHave').onclick = toAcct;
+  $('#grwNo').onclick = ()=>{ qrPendingClear('group'); GRW = {code:null, name:undefined}; renderGroups() };
+}
+
 function renderGroups(){
   const el = $('#groupsBody'); if(!el) return;
+  if(!pLoggedIn() && typeof qrPending === 'function' && qrPending('group')) return grWelcome(el, qrPending('group'));
   if(!pLoggedIn()){
     el.innerHTML = '<div class="card"><h2>Konto nötig</h2><p class="lead">Gruppen liegen auf dem Server. Dafür brauchst du ein Konto.</p>'
       + '<button class="big primary" id="grToAcct">Zur Anmeldung</button></div>';
@@ -285,7 +303,8 @@ function renderGroupDetail(el){
   const admin = d.role === 'owner' || d.role === 'admin';
   h += '<div class="card"><h2>' + esc(d.name) + '</h2>'
      + '<p class="lead grchead">Einladungscode' + qrBtn(d.code, 'group').replace('data-qrk', 'data-qrl="' + esc(grCodeShow(d.code)) + '" data-qrk') + '</p><p class="grcode" id="grCode">' + esc(grCodeShow(d.code)) + '</p>'
-     + '<button class="big" id="grCopy">Code kopieren</button>'
+     + '<button class="big primary" id="grShare">Einladungslink teilen</button>'
+     + '<button class="link" id="grCopy">Nur den Code kopieren</button>'
      + '<p class="hint">Wer den Code kennt, kann beitreten und sieht dann Nickname, Wertung und Bilanz der Mitglieder.</p></div>';
   if(admin){
     const rq = GR.reqs && GR.reqs.id === d.id ? GR.reqs : null;
@@ -340,6 +359,13 @@ function renderGroupDetail(el){
   el.innerHTML = h;
   el.onclick = null;
   $('#grBack').onclick = grClose;
+  $('#grShare').onclick = async ()=>{
+    const url = qrJoinUrl(d.code, 'group'), text = 'Komm in unsere Kickergruppe „' + d.name + '“ in der KickerApp:';
+    try{
+      if(navigator.share){ await navigator.share({title:'KickerApp · ' + d.name, text, url}); return }
+      await navigator.clipboard.writeText(text + '\n' + url); toast('Einladungslink kopiert')
+    }catch(e){ if(e && e.name === 'AbortError') return; try{ await navigator.clipboard.writeText(url); toast('Link kopiert') }catch(e2){ toast('Teilen geht hier nicht – Code abschreiben') } }
+  };
   $('#grCopy').onclick = async ()=>{
     try{ await navigator.clipboard.writeText(d.code); toast('Code kopiert') }catch(e){ toast('Kopieren nicht möglich – Code abschreiben') }
   };

@@ -866,3 +866,11 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - „Neues Spiel starten“ und „Einem Spiel beitreten“ stehen als zwei gleich große, klar als Knopf erkennbare Kacheln nebeneinander. Beitreten öffnet direkt den QR-Scanner, Code-Eingabe nur als Rückfall.
 - „Ergebnis nachtragen“ und der Erklärtext sind aus dem Spielmenü entfernt.
 - Kopfzeile der Lobby: „Spiellobby“ bzw. „Tischlobby“; ohne Tisch steht „Freies Spiel“ statt „Freie Lobby“.
+
+## v3.78.0 (12.12.2026) – Gruppen-Einladungslink
+- Gruppe › „Einladungslink teilen“: Teilen-Menü des Handys (z. B. WhatsApp) mit Text und Link `?group=CODE`; ohne Teilen-Menü wird der Text mit Link kopiert. „Nur den Code kopieren“ bleibt als kleiner Link.
+- Wer den Link ohne Konto öffnet, sieht eine Begrüßung „Einladung: <Gruppenname>“ mit „Konto anlegen und beitreten“ / „Ich habe schon ein Konto“ / „Einladung verwerfen“. Danach kommt von selbst die Beitritts-Rückfrage.
+- Der Einladungscode wird 48 Stunden auf dem Gerät gemerkt (nicht nur im Tab), damit er die Registrierung übersteht.
+- Migration `20261212100000_gruppen_einladung.sql`: `group_invite_info(code)` liefert ohne Anmeldung nur den Gruppennamen (kein Fehler bei falschem Code).
+- Grenze: Öffnet jemand den Link in einem anderen Browser als dem, in dem er sich später anmeldet (z. B. WhatsApp-Browser, dann installierte App), geht der Code verloren; dann hilft der Code oder erneut der Link.
+- Tests: `gruppen-einladung.test.js`, `99_test_gruppen_einladung.sql`.

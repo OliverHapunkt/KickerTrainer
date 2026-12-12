@@ -106,7 +106,8 @@ async function qrScan(kind){
   try{
     const u = new URL(location.href), c = u.searchParams.get('join'), g = u.searchParams.get('group'), t = u.searchParams.get('t');
     if(c && /^\d{6}$/.test(c)) sessionStorage.setItem('kt_join', c);
-    if(g && /^[A-Za-z0-9]{8}$/.test(g)) sessionStorage.setItem('kt_group', g);
+    if(g && /^[A-Za-z0-9]{8}$/.test(g)){ sessionStorage.setItem('kt_group', g);
+      try{ localStorage.setItem('kt_group_ls', JSON.stringify({c:g, t:Date.now()})) }catch(e){} }   // v3.78: überlebt Registrierung in anderem Tab/App (48 h)
     if(t && /^[A-Za-z0-9]{8}$/.test(t)) sessionStorage.setItem('kt_table', t.toUpperCase());
     // Über einen QR-Link gekommen: Installations-Hinweis und Einführung nicht jetzt (v3.53)
     if((c && /^\d{6}$/.test(c)) || (g && /^[A-Za-z0-9]{8}$/.test(g)) || (t && /^[A-Za-z0-9]{8}$/.test(t))) sessionStorage.setItem('kt_vialink', '1');
@@ -114,5 +115,15 @@ async function qrScan(kind){
   }catch(e){}
 })();
 const qrKey = kind => kind === 'group' ? 'kt_group' : kind === 'table' ? 'kt_table' : 'kt_join';
-function qrPending(kind){ try{ return sessionStorage.getItem(qrKey(kind)) }catch(e){ return null } }
-function qrPendingClear(kind){ try{ sessionStorage.removeItem(qrKey(kind)) }catch(e){} }
+function qrPending(kind){
+  try{
+    const v = sessionStorage.getItem(qrKey(kind)); if(v) return v;
+    if(kind === 'group'){   // Einladungslink: auch nach Neuladen/Registrierung noch gültig (48 h)
+      const o = JSON.parse(localStorage.getItem('kt_group_ls') || 'null');
+      if(o && o.c && Date.now() - o.t < 48 * 3600 * 1000) return o.c;
+      if(o) localStorage.removeItem('kt_group_ls');
+    }
+    return null;
+  }catch(e){ return null }
+}
+function qrPendingClear(kind){ try{ sessionStorage.removeItem(qrKey(kind)); if(kind === 'group') localStorage.removeItem('kt_group_ls') }catch(e){} }
