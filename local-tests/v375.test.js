@@ -69,11 +69,6 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await asUser(B); await setNick('Basti'); await join(c); await pg.waitForTimeout(1500);
   const dev=n=>DB(n=>{const m=__fake.DB.matches.slice(-1)[0];const p=__fake.DB.players.find(x=>x.nickname===n);const x=__fake.DB.match_players.find(y=>y.match_id===m.id&&y.player_id===p.id);return x?x.device:'nicht da'},n);
   ok(await dev('Basti')==='own','Mitspieler (nicht Zähler) zählt standardmäßig am eigenen Handy: '+await dev('Basti'));
-  ok(/Eigenes Handy/.test(await txt('#lobDev .chip.on').catch(()=>'')),'… Chip „Eigenes Handy“ ist gewählt');
-  // Bewusst anders gewählt bleibt so
-  await pg.click('#lobDev [data-dev=""]'); await pg.waitForTimeout(800);
-  await pg.evaluate(()=>pLobbyPoll(0)); await pg.waitForTimeout(1500);
-  ok(await dev('Basti')===null,'„Zähl-Handy“ bewusst gewählt: bleibt, wird nicht zurückgestellt');
   // Herausfordern nur bei stehendem Spiel
   ok(!(await pg.evaluate(()=>qGameSet())),'Nur zwei von vier Plätzen: Spiel steht nicht');
   ok(!(await pg.$('#qGo'))&&!(await pg.$('.hfcard')),'… kein Herausfordern, keine Karte');

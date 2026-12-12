@@ -499,11 +499,13 @@
       if(meP && m.host_id!==meP.id){
         const mine=DB.match_players.find(x=>x.match_id===m.id&&x.player_id===meP.id);
         if(!mine||!mine.device) return res(null,{message:'Nur der Host zählt die Tore',code:'42501'});
+        if(m.count_all){ const hp=DB.match_players.find(x=>x.match_id===m.id&&x.player_id===m.host_id&&!x.device);
+          if(hp) return res(null,{message:((DB.players.find(p=>p.id===hp.player_id)||{}).nickname)+' zählt für alle',code:'P0001'}) }
         if(mine.team!==a.p_team) return res(null,{message:'Du zählst nur Tore für dein Team',code:'42501'});
         if(m.detail==='full'){
           const tm=id=>(DB.match_players.find(x=>x.match_id===m.id&&x.player_id===id)||{}).team;
           if(a.p_own){ if(!scorer||tm(scorer)===mine.team) return res(null,{message:'Beim Eigentor steht der Schütze im anderen Team',code:'P0001'}) }
-          else if(mine.device==='own'){ if(scorer&&scorer!==meP.id) return res(null,{message:'Mit dem eigenen Handy zählst du nur deine eigenen Tore',code:'42501'}); scorer=meP.id }
+          else if(mine.device==='own'){ const gst=scorer&&(DB.players.find(p=>p.id===scorer)||{}).kind==='guest'&&tm(scorer)===mine.team; if(scorer&&scorer!==meP.id&&!gst) return res(null,{message:'Mit dem eigenen Handy zählst du nur deine eigenen Tore',code:'42501'}); scorer=meP.id }
           else if(scorer&&tm(scorer)!==mine.team) return res(null,{message:'Der Schütze muss in deinem Team spielen',code:'42501'});
         }
       }
@@ -1050,6 +1052,23 @@
       if(!approvers(m.id,m.end_req_by).includes(me.id)) return res(null,{message:'Darüber entscheidet die Gegenseite',code:'42501'});
       if(a.p_ok){ endExec(m,m.end_req); return res('done') }
       clear(); return res('rejected');
+    },
+    count_mode: a => {
+      const me=DB.players.find(p=>p.user_id===UID()), m=DB.matches.find(x=>x.id===a.p_match);
+      const mine=DB.match_players.find(x=>x.match_id===m.id&&x.player_id===me.id);
+      if(!mine) return res(null,{message:'Zählen kann nur, wer mit Konto mitspielt',code:'P0001'});
+      if(!['lobby','running'].includes(m.state)) return res(null,{message:'Das Spiel läuft nicht mehr',code:'P0001'});
+      const hostRow=DB.match_players.find(x=>x.match_id===m.id&&x.player_id===m.host_id);
+      if(a.p_all){
+        if(m.host_id!==me.id){ const lob=m.lobby_id&&DB.lobbies.find(l=>l.id===m.lobby_id); if(lob) lobTransfer(lob,me.id); else m.host_id=me.id;
+          if(hostRow&&!hostRow.device) hostRow.device='own'; }
+        mine.device=null; m.count_all=true;
+      } else {
+        m.count_all=false;
+        if(hostRow&&!hostRow.device) hostRow.device='own';
+        mine.device='own';
+      }
+      persist(); return res(null);
     },
     set_device: a => {
       const meP=DB.players.find(p=>p.user_id===UID());

@@ -1140,3 +1140,13 @@ a.big.hlink:not(.primary){color:inherit}
 .pgobtn small{font-size:13px;color:var(--mute)}
 .pgoic{width:48px;height:48px;border-radius:50%;background:var(--acc);color:#0f1115;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700}
 .pgoic .ic,.pgoic svg{width:26px;height:26px}
+/* v3.79: Zählen pro Person – Umschalter „Nur ich | Alle zählen“ */
+.cmode{padding:6px 14px 0}
+.cseg{display:flex;background:var(--panel);border-radius:12px;padding:3px}
+.cseg button{flex:1;border:0;background:none;color:var(--mute);font-size:15px;font-weight:700;padding:10px 0;border-radius:10px;min-height:44px}
+.cseg button.on{background:var(--acc);color:#0f1115}
+.cbanner{margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;background:#2a2412;border:1px solid #7a6420;border-radius:12px;padding:10px 12px;font-size:14px;color:#f1d27a}
+.cbanner b{color:#ffe9a8}
+.cbanner button{flex:none;background:none;border:0;color:#ffe9a8;font-weight:700;font-size:14px;min-height:36px;padding:0 4px;white-space:nowrap}
+.migst{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--mute)}
+.migst .migstb{flex:none;border:0;background:var(--panel);color:var(--fg,inherit);border-radius:10px;padding:8px 12px;font-size:14px;min-height:38px}

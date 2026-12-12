@@ -867,6 +867,14 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - „Ergebnis nachtragen“ und der Erklärtext sind aus dem Spielmenü entfernt.
 - Kopfzeile der Lobby: „Spiellobby“ bzw. „Tischlobby“; ohne Tisch steht „Freies Spiel“ statt „Freie Lobby“.
 
+## v3.79.0 (12.12.2026) – Zählen pro Person
+- Jeder zählt standardmäßig nur seine eigenen Tore am eigenen Handy – auch der, der das Spiel angelegt hat (sobald mindestens zwei mit Konto dabei sind; allein mit Gästen zählt der Host wie bisher alles).
+- Der Tor-Knopf trägt den eigenen Namen (+ Position). Gäste des eigenen Teams: kleine Zeile „Gast Max +“ darunter.
+- Umschalter oben „Nur ich | Alle zählen“, immer sichtbar (Zählansicht und Alle-zählen-Bildschirm). „Alle zählen“ darf jeder aus der Lobby.
+- Wer für alle zählt, sperrt die Einzelknöpfe der anderen (Server: `matches.count_all`, `record_goal` → „X zählt für alle“). Andere sehen gelben Hinweis „X zählt für alle. Dein Knopf ist aus.“ mit „Wieder ich ›“ (mit Rückfrage; beendet den Alle-zählen-Modus für alle).
+- Neue RPC `count_mode(p_match, p_all)`; Migration `20261212110000_zaehlen_pro_person.sql`. Die Auswahl „Wie zählst du?“ vor dem Spiel entfällt.
+- Tests: `99_test_zaehlen_pro_person.sql`, `zaehlen-pro-person.test.js`.
+
 ## v3.78.0 (12.12.2026) – Gruppen-Einladungslink
 - Gruppe › „Einladungslink teilen“: Teilen-Menü des Handys (z. B. WhatsApp) mit Text und Link `?group=CODE`; ohne Teilen-Menü wird der Text mit Link kopiert. „Nur den Code kopieren“ bleibt als kleiner Link.
 - Wer den Link ohne Konto öffnet, sieht eine Begrüßung „Einladung: <Gruppenname>“ mit „Konto anlegen und beitreten“ / „Ich habe schon ein Konto“ / „Einladung verwerfen“. Danach kommt von selbst die Beitritts-Rückfrage.

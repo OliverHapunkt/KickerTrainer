@@ -11,7 +11,7 @@
 <title>KickerApp</title>
 <script>
 // Version und Datum: nur hier ändern. Hängt an CSS/JS als ?v=…, damit iOS nach einem Update keine alten Dateien mischt.
-window.KT_VER={v:'3.78.0',d:'2026-12-11'};
+window.KT_VER={v:'3.79.0',d:'2026-12-12'};
 // Kamera-Labor: für Nutzer ausgeblendet. Nur für Oliver: einmal mit ?lab=1 öffnen (bleibt auf diesem Gerät), ?lab=0 schaltet es wieder ab.
 // Kein Schutz, nur ein Versteck – der Code liegt öffentlich in js/lab.js.
 window.KT_LAB=window.KT_LAB===true||(function(){try{var q=new URLSearchParams(location.search).get('lab');if(q==='1')localStorage.setItem('kt_lab','1');if(q==='0')localStorage.removeItem('kt_lab');return localStorage.getItem('kt_lab')==='1'}catch(e){return false}})();
@@ -241,6 +241,7 @@ document.write('<link rel="stylesheet" href="css/app.css?v='+KT_VER.v+'">');
 
 <section id="match" class="hidden">
   <div class="mhead" id="mHead"></div>
+  <div class="cmode hidden" id="mMode"></div>
   <div class="mscore" id="mScore"></div>
   <div class="msync hidden" id="mSync"></div>
   <div class="marea" id="mArea"></div>
@@ -260,6 +261,7 @@ document.write('<link rel="stylesheet" href="css/app.css?v='+KT_VER.v+'">');
     <div class="msets" id="miSets"></div>
     <button class="mhbtn" id="miInfo" aria-label="Erklärung">? <small>Hilfe</small></button>
   </div>
+  <div class="cmode" id="miMode"></div>
   <div class="miscore" id="miScore"></div>
   <div class="misync" id="miSync"></div>
   <div class="mibtns" id="miBtns"></div>

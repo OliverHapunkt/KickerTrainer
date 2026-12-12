@@ -102,7 +102,6 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#pLobby'); await pg.waitForTimeout(800);
   const code=(await txt('#lobCode b')).trim();
   await asUser(B); await setNick('Basti'); await join(code);
-  await pg.click('#lobDev [data-dev="own"]'); await pg.waitForTimeout(500);
   await asUser(C); await setNick('Chris'); await join(code);
   await asUser(D); await setNick('Dani'); await join(code);
   await asUser(H); await pg.click('#pResume'); await pg.waitForTimeout(800);

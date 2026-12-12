@@ -59,6 +59,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   const miScore=()=>pg.$$eval('#miScore .miteam b',b=>b.map(x=>x.textContent).join(':'));
   const goals=()=>DB(()=>{const m=__fake.DB.matches.slice(-1)[0];return __fake.DB.goals.filter(g=>g.match_id===m.id)});
 
+  await pg.addInitScript(()=>{ try{ localStorage.setItem('__ktNoAutoDev','1') }catch(e){} });
   console.log('== Host öffnet eine Doppel-Lobby (Erweitert, ein Satz bis 5) ==');
   await asUser(H); await setNick('Olli');
   await pg.click('#pcMode button:has-text("Doppel")'); await pg.waitForTimeout(150);
@@ -74,29 +75,24 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   console.log('== Basti: eigenes Handy ==');
   await asUser(B); await setNick('Basti'); await join(code);
   ok(await vis('lobby'),'Basti in der Lobby');
-  ok((await txt('#lobBody')).includes('Wie zählst du?'),'Karte „Wie zählst du?“');
-  const chipsB=await pg.$$eval('#lobDev .chip',b=>b.map(x=>x.textContent));
-  ok(chipsB.join('|')==='Zähl-Handy|Eigenes Handy|Team-Handy','Drei Möglichkeiten im Doppel: '+chipsB.join(', '));
-  ok((await pg.$eval('#lobDev .chip.on',b=>b.textContent))==='Eigenes Handy','Vorgabe: Eigenes Handy (v3.75)');
-  await pg.click('#lobDev [data-dev="own"]'); await pg.waitForTimeout(500);
-  ok((await pg.$eval('#lobDev .chip.on',b=>b.textContent))==='Eigenes Handy','Eigenes Handy gewählt');
-  ok((await txt('#lobBody')).includes('nur deine eigenen Tore'),'Hinweis erklärt „nur eigene Tore“');
+  ok(!(await pg.$('#lobDev')),'v3.79: keine Auswahl „Wie zählst du?“ mehr');
+  const m0=await mid();
+  ok(await asOther(B,'set_device',{p_match:m0,p_device:'own'})==='ok','Basti: eigenes Handy');
+  await pg.evaluate(()=>pLobbyPoll(0)); await pg.waitForTimeout(900);
   ok((await txt('#lobBody')).includes('📱 zählt selbst'),'Aufstellung zeigt „zählt selbst“');
 
   console.log('== Chris: Team-Handy für Team 1 ==');
   await asUser(C); await setNick('Chris'); await join(code);
-  await pg.click('#lobDev [data-dev="team"]'); await pg.waitForTimeout(500);
-  ok((await pg.$eval('#lobDev .chip.on',b=>b.textContent))==='Team-Handy','Chris: Team-Handy');
+  ok(await asOther(C,'set_device',{p_match:m0,p_device:'team'})==='ok','Chris: Team-Handy (Server)');
 
   console.log('== Dani: Team-Handy geht nicht, eigenes Handy schon ==');
   await asUser(D); await setNick('Dani'); await join(code);
   ok(await DB(()=>{const mp=__fake.DB.match_players;const t=n=>mp.find(x=>x.player_id===__fake.DB.players.find(p=>p.nickname===n).id).team;
     return t('Olli')===1&&t('Chris')===1&&t('Basti')===2&&t('Dani')===2}),'Teams: Olli+Chris gegen Basti+Dani');
-  await pg.click('#lobDev [data-dev="team"]'); await pg.waitForTimeout(500);
-  ok((await toasts()).includes('Basti zählt schon selbst'),'Team-Handy abgewiesen: Basti zählt schon selbst');
-  ok((await pg.$eval('#lobDev .chip.on',b=>b.textContent))==='Zähl-Handy','Dani bleibt beim Zähl-Handy');
-  await pg.click('#lobDev [data-dev="own"]'); await pg.waitForTimeout(500);
-  ok((await pg.$eval('#lobDev .chip.on',b=>b.textContent))==='Eigenes Handy','Dani: eigenes Handy');
+  ok((await asOther(D,'set_device',{p_match:m0,p_device:'team'})).includes('Basti zählt schon selbst'),'Team-Handy abgewiesen: Basti zählt schon selbst');
+  ok(await asOther(D,'set_device',{p_match:m0,p_device:'own'})==='ok','Dani: eigenes Handy');
+  // Olli zählt in diesem Test weiter für alle (altes Nebeneinander, ohne Sperre)
+  ok(await asOther(H,'set_device',{p_match:m0,p_device:null})==='ok','Olli: Zähl-Handy');
 
   console.log('== Host startet ==');
   await asUser(H); await pg.click('#pResume'); await pg.waitForTimeout(800);
@@ -117,7 +113,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   const fs=await pg.$eval('#miScore .miteam b',e=>parseFloat(getComputedStyle(e).fontSize));
   ok(fs>=96,'Ziffern groß (≥ 96 px): '+fs);
   const gb=await pg.$$eval('.migoal',b=>b.map(x=>x.textContent));
-  ok(gb.length===1&&gb[0].includes('TOR')&&gb[0].includes('von mir')&&gb[0].includes('Sturm'),'Ein Knopf „TOR von mir · Sturm“');
+  ok(gb.length===1&&gb[0].includes('TOR')&&gb[0].includes('Basti')&&gb[0].includes('Sturm'),'Ein Knopf „TOR · Basti · Sturm“');
   const sb1=await pg.$eval('#miScore',e=>e.getBoundingClientRect().bottom), bb1=await pg.$eval('.migoal',e=>e.getBoundingClientRect().top);
   ok(sb1<=bb1,'Hochformat: Stand oben, Knopf darunter');
   await pg.click('.migoal'); await pg.click('.migoal',{force:true}); await pg.waitForTimeout(1300);

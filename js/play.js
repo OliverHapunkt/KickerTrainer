@@ -491,7 +491,7 @@ async function pLoadRunning(){
       + '</p><div class="' + (mine ? 'two' : '') + '"><button class="big primary" id="pResume">'
       + (lob ? 'Zur Lobby' : mine ? 'Fortsetzen' : 'Ansehen') + '</button>'
       + (mine ? '<button class="big" id="pDrop">Verwerfen</button>' : '') + '</div></div>';
-    el.querySelector('#pResume').onclick = ()=>(lob || !mine) ? pOpenLobby(m.id) : pOpen(m.id);
+    el.querySelector('#pResume').onclick = ()=>pOpenLobby(m.id);
     const d = el.querySelector('#pDrop');
     if(d) d.onclick = async ()=>{
       if(lob){
@@ -581,7 +581,7 @@ async function pOpen(id){
     const {data:names} = await sb.from('players').select('id,nickname,kind,deleted_at').in('id', ids);
     const nm = {}; (names||[]).forEach(p=>nm[p.id]=p);
     P = {id, mode:m.data.mode, detail:m.data.detail, gps:m.data.goals_per_set, stw:m.data.sets_to_win,
-         host:m.data.host_id, rev:m.data.rev, finished_at:m.data.finished_at, cat:m.data.category || 'ranked', tbl:m.data.tbl || null, tn:m.data.tbl_name || '',
+         host:m.data.host_id, countAll:!!m.data.count_all, rev:m.data.rev, finished_at:m.data.finished_at, cat:m.data.category || 'ranked', tbl:m.data.tbl || null, tn:m.data.tbl_name || '',
          rules:rlFromMatch(m.data), flip:!!(P && P.id === id && P.flip), state:m.data.state, lobby:m.data.lobby_id || null,
          req:{kind:m.data.end_req, by:m.data.end_req_by, at:m.data.end_req_at},
          players:mp.data.map(x=>Object.assign({}, x, {
@@ -617,6 +617,8 @@ function renderMatch(){
   { const ms = $('#mScore'), hs = '<b>' + sc(L1) + '</b><i>:</i><b>' + sc(R1) + '</b>';
     if(ms.dataset.h !== hs){ ms.innerHTML = hs; ms.dataset.h = hs } }   // gleich bleibend nicht neu zeichnen: sonst bricht der Tor-Effekt ab
   goalFx('match', P.id, s.score1, s.score2, s.set_no, t=>t === L1 ? 0 : 1, $('#mScore'));
+  { const mm = $('#mMode'), multi = !P.off && !done && P.players.filter(p=>p.kind === 'account').length >= 2;
+    mm.classList.toggle('hidden', !multi); mm.innerHTML = multi ? pModeBar(true) : '' }
   $('#mFlip').onclick = ()=>{ P.flip = !P.flip; renderMatch() };
   $('#mRules').onclick = pEditRulesMatch;
   const q = pQueued();
@@ -1207,7 +1209,7 @@ async function pTableEnter(code, tableId){
 async function pLobbyLoad(id){
   const {sb} = await pSb();
   const [m, mp] = await Promise.all([
-    sb.from('matches').select('id,host_id,mode,detail,goals_per_set,sets_to_win,state,join_code,rev,finished_at,started_at,category,tbl,tbl_name,played_ms,run_since,win_by,win_by_scope,goal_cap,draw_at,end_req,end_req_by,end_req_at,lobby_id,result_only,event').eq('id', id).single(),
+    sb.from('matches').select('id,host_id,count_all,mode,detail,goals_per_set,sets_to_win,state,join_code,rev,finished_at,started_at,category,tbl,tbl_name,played_ms,run_since,win_by,win_by_scope,goal_cap,draw_at,end_req,end_req_by,end_req_at,lobby_id,result_only,event').eq('id', id).single(),
     sb.from('match_players').select('player_id,team,position,is_host,device').eq('match_id', id)]);
   if(m.error) throw pGone(m.error); if(mp.error) throw mp.error;
   const ids = mp.data.map(x=>x.player_id);
@@ -1216,7 +1218,7 @@ async function pLobbyLoad(id){
     const {data:names} = await sb.from('players').select('id,nickname,kind,deleted_at').in('id', ids);
     (names||[]).forEach(p=>nm[p.id]=p);
   }
-  L = {id, host:m.data.host_id, mode:m.data.mode, detail:m.data.detail,
+  L = {id, host:m.data.host_id, countAll:!!m.data.count_all, mode:m.data.mode, detail:m.data.detail,
        gps:m.data.goals_per_set, stw:m.data.sets_to_win, state:m.data.state,
        code:m.data.join_code, rev:m.data.rev, finished_at:m.data.finished_at, started_at:m.data.started_at, played_ms:+m.data.played_ms || 0, det:PDET.id === id, cat:m.data.category || 'ranked', tbl:m.data.tbl || null, tn:m.data.tbl_name || '',
        resultOnly:!!m.data.result_only, event:m.data.event || '', rules:rlFromMatch(m.data), req:{kind:m.data.end_req, by:m.data.end_req_by, at:m.data.end_req_at},
@@ -1302,8 +1304,9 @@ async function pOpenLobby(id){
   try{
     await pLobbyLoad(id);
     if(L.det && !['finished','confirmed','disputed','cancelled'].includes(L.state)){ PDET = {id:null, back:'play'}; L.det = false }
-    if(L.state === 'running' && !pIsHost() && pMyDevice()) return pMineOpen(id);
-    if(L.state === 'running' && pIsHost()){ L = null; return pOpen(id) }   // Host zählt: direkt ins Spiel
+    if(L.state === 'running' && !pMyDevice() && pAutoDevice(true)) return;     // Standard: eigenes Handy (setzt und öffnet die Zählansicht)
+    if(L.state === 'running' && pMyDevice()) return pMineOpen(id);              // jeder mit eigenem Handy: eigene Zählansicht (v3.79: auch der, der angelegt hat)
+    if(L.state === 'running' && pIsHost()){ L = null; return pOpen(id) }   // Zähler für alle: direkt ins Spiel
     if(L.lobby && L.lobby.open && !L.det) ACT_LOB = {match:L.id};
     renderLobby(); show('lobby'); pLobbyPoll();
   }catch(e){ toast(e && e.gone ? 'Das Spiel wurde gelöscht' : errText(e, 'Lobby konnte nicht geöffnet werden')) }
@@ -1359,7 +1362,7 @@ function pLobbyPoll(d){
       await pLobbyLoad(L.id);
       if(hostBefore && L.lobby && L.lobby.host !== hostBefore) pHostChanged(L.lobby);
       // Host: sobald es läuft, direkt ins Zählen
-      if(pIsHost() && L.state === 'running'){ const id = L.id; L = null; pLobbyStop(); return pOpen(id) }
+      if(pCountsAll() && L.state === 'running'){ const id = L.id; L = null; pLobbyStop(); return pOpen(id) }
       // Mitspieler, der selbst zählt: beim Start direkt in die eigene Zählansicht
       if(L.state === 'running' && before === 'lobby' && pMyDevice()){ pLobbyStop(); return pMineOpen(L.id) }
       // Die Lobby bleibt bestehen: Hat der Host das nächste Spiel angelegt, geht es für alle dorthin.
@@ -1564,7 +1567,7 @@ function renderLobby(){
   if(L.state !== 'lobby' && lob && !det) h += pQueueCard();
 
   // Mitspieler mit Konto: Wie zähle ich mit? (wer zählt, zählt immer beide Teams)
-  if(!host && ['lobby','running'].includes(L.state) && pMyTeam()){ pAutoDevice(); h += pDevCard() }
+  if(['lobby','running'].includes(L.state) && pMyTeam()){ pAutoDevice(); h += pDevCard() }
 
   if(det) h += pGoalsCard() + pFactsCard();
 
@@ -1851,7 +1854,7 @@ async function pStartMatch(){
     const {sb} = await pSb();
     const {error} = await sb.rpc('start_match', {p_match:L.id});
     if(error) throw error;
-    const id = L.id, host = pIsHost(); L = null; pLobbyStop();
+    const id = L.id, host = pCountsAll(); L = null; pLobbyStop();
     await (host ? pOpen(id) : pOpenLobby(id));
   }catch(e){ toast(errText(e, 'Start nicht möglich')); if(b) b.disabled = false }
   finally{ pBusy = false }
@@ -1952,17 +1955,20 @@ function pHostChanged(lob){
   toast(PL.me && lob.host === PL.me.id ? 'Du zählst jetzt für beide Teams' : (m ? m.nickname : 'Jemand') + ' zählt jetzt');
 }
 /* „Ich zähle“ (v3.66): sofort, ohne Antrag. Läuft gerade ein Spiel, geht es direkt ins Zählen. */
-async function pLobClaim(lobbyId){
-  const id = typeof lobbyId === 'string' ? lobbyId : L.lobby.id;
-  if(L && L.state === 'running' && !await ask((L.lobby ? pLobCounter(L.lobby) : 'Das andere Handy') + ' zählt dann nicht mehr, dein Handy zählt beide Teams weiter. Danach kann 2 Minuten lang niemand übernehmen.',
-    {title:'Zählen übernehmen?', ok:'Ich zähle'})) return;
-  try{ const {sb} = await pSb(); const r = await sb.rpc('lobby_claim', {p_lobby:id}); if(r.error) throw r.error;
+async function pLobClaim(){
+  if(!L || !L.lobby) return;
+  const playing = L.players.some(p=>PL.me && p.player_id === PL.me.id);
+  if(playing && L.state === 'running'){   // Mitspielerin: „Alle zählen“ (count_mode)
+    if(!pOtherCounter() && !await ask(pLobCounter(L.lobby) + ' zählt dann nicht mehr, dein Handy zählt alle.', {title:'Zählen übernehmen?', ok:'Ich zähle'})) return;
+    return pCountMode(true);
+  }
+  try{ const {sb} = await pSb(); const r = await sb.rpc('lobby_claim', {p_lobby:L.lobby.id}); if(r.error) throw r.error;
     toast('Du zählst jetzt für beide Teams') }
   catch(e){ return toast(errText(e, 'Nicht möglich')) }
   if(!L) return;
   await pLobbyLoad(L.id).catch(()=>{});
-  if(L.state === 'running' && pIsHost()){ const n = L.id; if(typeof wake === 'function') wake(false); if(typeof miStop === 'function') miStop(); pLobbyStop(); L = null; return pOpen(n) }
-  if(!$('#mine').classList.contains('hidden')) renderMine(); else renderLobby();
+  if(L.state === 'running' && pCountsAll()){ const n = L.id; wake(false); miStop(); pLobbyStop(); L = null; return pOpen(n) }
+  renderLobby();
 }
 /* Wer zählt und es nicht mehr tut (jemand hat übernommen): zurück in die Lobby */
 async function pHostLobbyCheck(lob){
@@ -2274,23 +2280,59 @@ setTimeout(()=>{ if(offMine().length) offUpload() }, 4000);
 function pDevText(d){ return d === 'team' ? 'Team-Handy' : d === 'own' ? 'zählt selbst' : '' }
 function pMyDevice(){ const p = L && PL.me && L.players.find(x=>x.player_id === PL.me.id); return p ? p.device || null : null }
 function pDevCard(){
-  const d = pMyDevice(), dbl = L.mode === 'double';
-  const opts = [[null,'Zähl-Handy'],['own','Eigenes Handy']].concat(dbl ? [['team','Team-Handy']] : []);
-  const hint = d === 'own' ? (dbl ? 'Du tippst nur deine eigenen Tore. Dein Partner zählt seine selbst, sonst trägt sie das Zähl-Handy ein.' : 'Du tippst deine Tore selbst.')
-    : d === 'team' ? 'Du zählst alle Tore deines Teams und tippst jeweils den Schützen an. Dein Partner zählt dann nicht selbst.'
-    : esc(pCounterName()) + ' zählt für alle. Du siehst den Stand live.';
-  return '<div class="card"><h2>Wie zählst du?</h2><div class="chips sc" id="lobDev">'
-    + opts.map(([v,t])=>'<button class="chip' + (d === v ? ' on' : '') + '" data-dev="' + (v || '') + '">' + t + '</button>').join('')
-    + '</div><p class="hint">' + hint + ' Bestätigt wird am Ende trotzdem.</p>'
-    + (d && L.state === 'running' ? '<button class="big primary" id="lobCount">Zum Zählen</button>' : '') + '</div>';
+  // v3.79: Keine Auswahl vor dem Spiel. Jeder zählt seine eigenen Tore; „Alle zählen“ steht beim Zählen oben.
+  return pMyDevice() && L.state === 'running' ? '<div class="card"><button class="big primary" id="lobCount">Zum Zählen</button></div>' : '';
 }
+/* Zählen pro Person (v3.79): „Nur ich“ (eigenes Handy) oder „Alle zählen“ (Zähler für alle; die Einzelknöpfe der anderen sind gesperrt) */
+function pCountsAll(){ return pIsHost() && !pMyDevice() }
+function pOtherCounter(){
+  if(!L || !L.countAll || !PL.me) return null;
+  const h = L.players.find(p=>p.player_id === L.host);
+  return h && !h.device && h.player_id !== PL.me.id ? h : null;
+}
+function pModeBar(all){
+  return '<div class="cseg" role="group" aria-label="Wer zählt"><button data-cm="me" class="' + (all ? '' : 'on') + '">Nur ich</button>'
+    + '<button data-cm="all" class="' + (all ? 'on' : '') + '">Alle zählen</button></div>';
+}
+let cmBusy = false;
+async function pCountMode(all){
+  const onMatch = !$('#match').classList.contains('hidden'), onMine = !$('#mine').classList.contains('hidden'), cur = onMatch ? P : L;
+  if(!cur || cmBusy || cur.state === 'finished') return;
+  const id = cur.id;
+  if(onMatch && all) return;                                   // wer schon für alle zählt
+  const other = onMatch ? null : pOtherCounter();
+  if(!onMatch && !all && !other) return;                       // schon „Nur ich“
+  if(other){
+    const ok = all
+      ? await ask(other.nickname + ' zählt gerade für alle. Wenn du übernimmst, zählt ' + other.nickname + ' wieder nur die eigenen Tore.', {title:'Zählen übernehmen?', ok:'Ich zähle für alle'})
+      : await ask(other.nickname + ' zählt gerade für alle. Mit „Nur ich“ beendest du das: Dann zählt wieder jeder nur seine eigenen Tore.', {title:'Wieder jeder für sich?', ok:'Nur ich'});
+    if(!ok) return;
+  }
+  cmBusy = true;
+  try{
+    const {sb} = await pSb();
+    const r = await sb.rpc('count_mode', {p_match:id, p_all:!!all}); if(r.error) throw r.error;
+    try{ localStorage.setItem('__ktDev_' + id, 'user') }catch(e){}
+    if(all){ miStop(); wake(false); pLobbyStop(); L = null; await pOpen(id); toast('Du zählst jetzt für alle') }
+    else if(onMatch){ wake(false); clearTimeout(hostTimer); P = null; await pMineOpen(id) }
+    else { await pLobbyLoad(id); if(onMine) renderMine(); else renderLobby() }
+  }catch(e){ toast(errText(e, 'Nicht möglich')) }
+  finally{ cmBusy = false }
+}
+$('#miMode').addEventListener('click', e=>{ const b = e.target.closest('[data-cm]'); if(b && !b.classList.contains('on')) pCountMode(b.dataset.cm === 'all') });
+$('#mMode').addEventListener('click', e=>{ const b = e.target.closest('[data-cm]'); if(b && !b.classList.contains('on')) pCountMode(b.dataset.cm === 'all') });
 /* Standard (v3.75): Wer mit Konto mitspielt und nicht der Zähler ist, zählt am eigenen Handy.
    Einmal pro Spiel und Gerät; wer selbst etwas anderes wählt, wird nicht wieder umgestellt. */
-function pAutoDevice(){
-  if(!L || !PL.me || pMyDevice() || !['lobby','running'].includes(L.state)) return;
+function pAutoDevice(now){
+  if(!L || !PL.me || pMyDevice() || !['lobby','running'].includes(L.state)) return false;
+  // Allein mit Gästen (kein zweites Handy): der Zähler zählt alles, wie bisher
+  if(pIsHost() && L.players.filter(p=>p.kind === 'account').length < 2) return false;
+  if(!L.players.some(p=>PL.me && p.player_id === PL.me.id)) return false;
   const k = '__ktDev_' + L.id;
-  try{ if(localStorage.getItem(k) || localStorage.getItem('__ktNoAutoDev')) return; localStorage.setItem(k, 'auto') }catch(e){ return }
+  try{ if(localStorage.getItem(k) || localStorage.getItem('__ktNoAutoDev')) return false; localStorage.setItem(k, 'auto') }catch(e){ return false }
+  if(now){ pSetDevice('own', true); return true }
   setTimeout(()=>pSetDevice('own', true), 0);
+  return true;
 }
 async function pSetDevice(d, auto){
   if(!L) return;
@@ -2334,6 +2376,8 @@ function pHostPoll(d){
         const was = P.st.match_done;
         P.st = st.data;
         (mp.data||[]).forEach(x=>{ const p = P.players.find(y=>y.player_id === x.player_id); if(p){ p.position = x.position; p.device = x.device } });
+        { const meP = PL.me && P.players.find(y=>y.player_id === PL.me.id);
+          if(meP && meP.device && P.lobby && P.state === 'running'){ const n = P.id; wake(false); clearTimeout(hostTimer); P = null; return pMineOpen(n) } }
         renderMatch(); pLoadLast();
         if(!was && P.st.match_done) pSummary();
         else if(lv.data && lv.data.claim) pHostLobbyCheck(lv.data);
@@ -2363,7 +2407,7 @@ function miPoll(d){
     if(!L || $('#mine').classList.contains('hidden')) return;
     try{
       await pLobbyLoad(L.id); miNet = true;
-      if(L.state === 'running' && pIsHost()){ wake(false); miStop(); toast('Du zählst jetzt für beide Teams'); const n = L.id; L = null; return pOpen(n) }
+      if(L.state === 'running' && pCountsAll()){ wake(false); miStop(); const n = L.id; L = null; return pOpen(n) }
       if(L.state !== 'running' || !pMyDevice()){ wake(false); miStop(); return pOpenLobby(L.id) }
     }catch(e){ if(e && e.gone){ wake(false); return pGoneExit() } miNet = false }
     renderMine(); pReqPrompt(L); miPoll();
@@ -2391,24 +2435,31 @@ function renderMine(){
     if(ms.dataset.h !== hs){ ms.innerHTML = hs; ms.dataset.h = hs } }
   goalFx('mine', L.id, s.score1, s.score2, s.set_no, x=>x === t ? 0 : 1, $('#miScore'), '.miteam b');
   miLast = key;
-  const on = miOnline();
-  $('#miSync').textContent = !on ? 'Verbindung weg – Tippen gesperrt, das Zähl-Handy zählt weiter'
+  const on = miOnline(), other = pOtherCounter(), lock = !!other;
+  $('#miMode').innerHTML = pModeBar(false) + (lock
+    ? '<div class="cbanner"><span><b>' + esc(other.nickname) + ' zählt für alle.</b> Dein Knopf ist aus.</span><button type="button" data-cm="me">Wieder ich ›</button></div>' : '');
+  $('#miSync').textContent = !on ? 'Verbindung weg – Tippen gesperrt, tippe „Alle zählen“ auf einem anderen Handy'
+    : lock ? 'Du siehst den Stand live'
     : miBusy ? 'Wird gezählt …' : 'Live · ' + (dev === 'team' ? 'Team-Handy' : 'eigenes Handy');
   $('#miSync').classList.toggle('bad', !on);
-  const dis = !on || miBusy ? ' disabled' : '';
+  const dis = !on || miBusy || lock ? ' disabled' : '';
   const sub = p => esc(p.nickname) + (pos && p.position ? ' · ' + pSlotOf(p) : '');
   let b;
-  if(!full) b = '<button class="migoal" data-sc=""' + dis + '><b>TOR</b><small>für ' + (dbl ? 'uns' : 'mich') + '</small></button>';
+  if(!full) b = '<button class="migoal" data-sc=""' + dis + '><b>TOR</b><small>' + esc(me.nickname) + '</small></button>';
   else if(dev === 'team' && dbl)
     b = L.players.filter(p=>p.team === t).sort((x,y)=>(x.position==='off'?0:1)-(y.position==='off'?0:1))
       .map(p=>'<button class="migoal" data-sc="' + p.player_id + '"' + dis + '><b>TOR</b><small>' + sub(p) + '</small></button>').join('');
-  else b = '<button class="migoal" data-sc="' + me.player_id + '"' + dis + '><b>TOR</b><small>von mir' + (pos && me.position ? ' · ' + pSlotOf(me) : '') + '</small></button>';
+  else b = '<button class="migoal" data-sc="' + me.player_id + '"' + dis + '><b>TOR</b><small>' + esc(me.nickname) + (pos && me.position ? ' · ' + pSlotOf(me) : '') + '</small></button>';
+  // Gäste des eigenen Teams (haben kein Handy): klein und unaufdringlich
+  if(full && dev === 'own'){
+    const gs = L.players.filter(p=>p.team === t && p.kind === 'guest');
+    if(gs.length) b += '<div class="migst"><span>Gast</span>' + gs.map(g=>'<button class="migoal migstb" data-sc="' + g.player_id + '"' + dis + '>' + esc(g.nickname) + ' +</button>').join('') + '</div>';
+  }
   $('#miBtns').innerHTML = b;
   const swapT = dev === 'team' ? 'Sturm ⇆ Abwehr' : me.position === 'off' ? 'Ich gehe hinten' : 'Ich gehe vorne';
   $('#miFoot').innerHTML = '<button id="miUndo"' + dis + '>' + icon('undo') + '<small>Rückgängig</small></button>'
     + (pos ? '<button id="miSwap"' + dis + '>' + icon('swap') + '<small>' + swapT + '</small></button>' : '')
     + (full ? '<button id="miOwn"' + dis + '>Eigentor<small>vom Gegner</small></button>' : '')
-    + (L.lobby && L.lobby.open && L.lobby.host !== PL.me.id ? '<button id="miClaim"' + dis + '>' + icon('swap') + '<small>Ich zähle alles</small></button>' : '')
     + '<button id="miEnd"' + (on ? '' : ' disabled') + '>' + icon('stop') + '<small>Abbruch</small></button>';
   const rq = pReq(L);
   if(rq && on && !miBusy) $('#miSync').textContent = rq.mine ? 'Abbruch beantragt – wartet auf die Gegenseite' : rq.who + ' möchte abbrechen';
@@ -2451,8 +2502,7 @@ $('#miFoot').addEventListener('click', async e=>{
     return pEndRequest(L.id, 'cancel', L);
   }
   if(b.id === 'miUndo') miSend(sb=>sb.rpc('undo_goal', {p_match:L.id}));
-  if(b.id === 'miClaim' && L.lobby) pLobClaim(L.lobby.id);
-  else if(b.id === 'miSwap') miSend(sb=>sb.rpc('swap_positions', {p_match:L.id, p_team:miTeam()}));
+  if(b.id === 'miSwap') miSend(sb=>sb.rpc('swap_positions', {p_match:L.id, p_team:miTeam()}));
   else if(b.id === 'miOwn'){
     const opp = L.players.filter(p=>p.team !== miTeam());
     let chosen = null;

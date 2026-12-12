@@ -109,9 +109,11 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#lobClaim'); await pg.waitForTimeout(300);
   ok((await txt('.dlg .dtitle')).includes('Zählen übernehmen?'),'Im laufenden Spiel: Rückfrage vor „Ich zähle“');
   await dlgBtn('Ich zähle'); await pg.waitForTimeout(800);
-  ok((await toasts()).includes('wieder möglich')&&(await lobHost())==='Basti','2 Minuten Ruhe: Olli übernimmt nicht sofort zurück');
+  ok((await lobHost())==='Olli','v3.79: Olli übernimmt sofort (kein 2-Minuten-Sperre mehr, die Rückfrage genügt)');
   await asUser(B); await pg.click('#pResume'); await pg.waitForTimeout(1200);
-  ok(await vis('match'),'Basti zählt jetzt weiter');
+  ok(await vis('mine'),'Basti zählt jetzt wieder nur sich (Olli zählt für alle)');
+  await asUser(H); await pg.click('#pResume'); await pg.waitForTimeout(1200);
+  ok(await vis('match'),'Olli zählt weiter für alle');
   ok((await txt('#mScore')).replace(/\s/g,'').includes('1:0')||(await txt('#mScore')).replace(/\s/g,'').includes('0:1'),'Stand ist übernommen (1 Tor)');
   for(let i=0;i<4;i++){ await pg.click('#mArea .ptile >> nth=0'); await pg.waitForTimeout(250) }
   await pg.waitForTimeout(900);
@@ -121,9 +123,8 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#lobGone'); await pg.waitForTimeout(300);
   ok((await txt('.dlg')).includes('Das Zählen geht'),'Hinweis: Zählen geht weiter');
   await dlgBtn('Ich bin weg'); await pg.waitForTimeout(800);
-  ok((await lobHost())==='Olli','Zählen geht an Olli (am längsten da)');
-  await asOther(C,'lobby_remove',{p_lobby:await DB(()=>__fake.DB.lobbies[0].id)});
-  await asOther(H,'lobby_remove',{p_lobby:await DB(()=>__fake.DB.lobbies[0].id)});
+  ok((await lobHost())!=='Olli'&&(await lobHost())!=='niemand','Zählen geht an den, der am längsten da ist: '+await lobHost());
+  for(const u of [B,C,D,E,H]) await asOther(u,'lobby_remove',{p_lobby:await DB(()=>__fake.DB.lobbies[0].id)}).catch(()=>{});
   ok(await DB(()=>__fake.DB.lobbies[0].state)==='closed','Letzter weg: Lobby zu');
 
   console.log('== Eine Lobby pro Person ==');
