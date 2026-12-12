@@ -867,6 +867,9 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - „Ergebnis nachtragen“ und der Erklärtext sind aus dem Spielmenü entfernt.
 - Kopfzeile der Lobby: „Spiellobby“ bzw. „Tischlobby“; ohne Tisch steht „Freies Spiel“ statt „Freie Lobby“.
 
+## v3.81.1 (13.12.2026)
+- Zuschauen am Tisch (Entdecken › Gruppe › Tisch › Zuschauen) zeigt jetzt ebenfalls den Torverlauf je Satz mit Dominanzlinie statt der flachen Torliste.
+
 ## v3.81.0 (13.12.2026) – Turnier: Termine, Korrekturen, Live-Torverlauf
 - Rhythmus beim Anlegen: Einmalig, Jede Woche, Alle 2 Wochen, Monatlich (1./2./3./4./letzter Wochentag), Eigene Termine (Liste). Regelmäßige Termine hängen immer an einem Wochentag; die App plant die nächsten 4 im Voraus.
 - Mehrere geplante Termine je Turnier; Anmeldung je Termin („Weitere Termine“ mit Anmelden/Abmelden). Gespielt wird immer nur einer.

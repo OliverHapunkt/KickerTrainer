@@ -441,6 +441,18 @@ function twHtml(d){
   const fin = (d.sets || []).filter(x=>x[2] != null);
   if(d.stw > 1 && fin.length) h += '<p class="twsets">' + fin.map((x,i)=>'Satz ' + (i + 1) + ': ' + x[0] + ':' + x[1]).join(' · ') + '</p>';
   const gs = d.goals || [];
+  // v3.81: Torverlauf je Satz mit Dominanzlinie (wie in der Spielkarte), live
+  if(gs.length && d.detail === 'full' && typeof pGoalsCard === 'function'){
+    const ps = (d.team1 || []).map(p=>({player_id:p.id, nickname:p.nick, team:1, position:p.pos, kind:'account'}))
+      .concat((d.team2 || []).map(p=>({player_id:p.id, nickname:p.nick, team:2, position:p.pos, kind:'account'})));
+    const id = n=>{ const p = ps.find(x=>x.nickname === n); return p ? p.player_id : null };
+    const keep = typeof L !== 'undefined' ? L : null; let chart = '';
+    try{ L = {id:'tw', state:done ? 'finished' : 'running', detail:'full', mode:ps.length > 2 ? 'double' : 'single', resultOnly:false, players:ps,
+              goals:gs.map((g, i)=>({set_no:g.set, seq:i + 1, team:g.team, scorer_id:id(g.nick), scorer_position:g.pos || null, own_goal:!!g.own, t:g.t}))};
+         chart = pGoalsCard() }
+    catch(e){ chart = '' } finally{ L = keep }
+    if(chart) return h + '<div class="twchart">' + chart + '</div>';
+  }
   if(gs.length){
     const t0 = d.started_at ? Date.parse(d.started_at) : Date.parse(gs[0].t);
     let a = 0, b = 0, set = 0; const rows = [];

@@ -134,6 +134,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
     D.goals.push({match_id:'mw1',set_no:1,seq:2,team:2,scorer_id:D.players[0].id,own_goal:false,t:new Date().toISOString()}); __fake.persist() });
   await pg.waitForTimeout(4600);
   ok(/1 : 1/.test(await pg.textContent('.twview')),'Nach 4 s neuer Stand ohne Zutun');
+  ok(!!(await pg.$('.twview svg.tline'))&&/Satz 1/.test(await pg.textContent('.twview')),'v3.81: Torverlauf je Satz mit Dominanzlinie');
   await pg.screenshot({path:'/tmp/watch.png'});
   await pg.click('#twBack'); await pg.waitForTimeout(200);
   ok(!(await pg.$('.twview')),'Zurück schließt die Ansicht');
