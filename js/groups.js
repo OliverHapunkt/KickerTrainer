@@ -4,7 +4,7 @@
    im Gruppen-Bereich. Gäste gehören der Gruppe und stehen allen Mitgliedern zur Auswahl.
    Der Server prüft alles (join_group, group_view, group_leaderboard); hier ist nur Oberfläche. */
 const GR = {list:null, open:null, detail:null, lb:null, kind:'double', busy:false, sub:'groups'};
-try{ const s0 = localStorage.getItem('kt_gsub'); if(s0 === 'tische' || s0 === 'groups' || s0 === 'teams') GR.sub = s0 }catch(e){}
+try{ const s0 = localStorage.getItem('kt_gsub'); if(s0 === 'tische' || s0 === 'groups' || s0 === 'teams' || s0 === 'tour') GR.sub = s0 }catch(e){}
 
 /* Gruppen finden (v3.68): Liste auffindbarer Gruppen, Beitritt nur per Anfrage. Ohne Code, Mitglieder oder Ergebnisse. */
 const GRF = {q:'', res:null, err:null, tok:0, timer:null};
@@ -212,10 +212,11 @@ function renderGroups(){
   if(GR.open) return renderGroupDetail(el);
   const subHead = '<div class="filters"><div class="chips sc" id="grSub"></div></div>';
   if(typeof qrPending === 'function' && qrPending('group')) GR.sub = 'groups';   // Gruppen-Link: gleich zur Gruppenansicht
-  const subChips = ()=>chips($('#grSub'), [{v:'tische',t:'Tische'},{v:'groups',t:'Gruppen'},{v:'teams',t:'Teams'}], v=>GR.sub===v,
+  const subChips = ()=>chips($('#grSub'), [{v:'tische',t:'Tische'},{v:'groups',t:'Gruppen'},{v:'tour',t:'Turniere'},{v:'teams',t:'Teams'}], v=>GR.sub===v,
     v=>{ GR.sub = v; try{ localStorage.setItem('kt_gsub', v) }catch(e){} if(v === 'teams') TM.list = null }, ()=>{ renderGroups(); window.scrollTo(0,0) });
   if(GR.sub === 'tische' && typeof renderTische === 'function'){ renderTische(el, subHead); subChips(); return }
   if(GR.sub === 'teams'){ renderTeams(el, subHead); subChips(); return }
+  if(GR.sub === 'tour' && typeof renderTourList === 'function'){ renderTourList(el, subHead); subChips(); return }
   if(GR.list === null && GR.err){
     el.innerHTML = '<div class="card"><p class="lead">' + esc(GR.err) + '</p><button class="big" id="grRetry">Nochmal versuchen</button></div>';
     $('#grRetry').onclick = ()=>{ GR.err = null; GR.tried = false; renderGroups() };
@@ -335,6 +336,7 @@ function renderGroupDetail(el){
   }
   if(typeof tqPlacesCard === 'function') h += tqPlacesCard(d.id);
   if(typeof tqCard === 'function') h += tqCard(d.id);
+  if(typeof tourGroupCard === 'function') h += tourGroupCard(d.id);
   h += '<div class="filters"><div class="chips sc" id="grKind"></div></div>';
   const lb = GR.lb && GR.lb.id === d.id && GR.lb.kind === GR.kind ? GR.lb : null;
   h += '<div class="card"><h2>Rangliste</h2>';
@@ -379,6 +381,7 @@ function renderGroupDetail(el){
   const lv = $('#grLeave'); if(lv) lv.onclick = ()=>grLeave(d);
   const dl = $('#grDel'); if(dl) dl.onclick = ()=>grDelete(d);
   if(typeof tqWire === 'function') tqWire(d.id);
+  if(typeof tourGroupWire === 'function') tourGroupWire(d.id);
 }
 
 async function grAddGuest(gid){

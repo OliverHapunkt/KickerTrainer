@@ -207,6 +207,14 @@ select gnum('Freier Tisch hat eine Partie ohne Spieler aus der laufenden', 'supe
 select gnum('Spielende (Tabelle)', null, $$select jsonb_array_length(tour_view((select v from tv where k='code'))->'standings')$$, 10);
 
 \echo
+select '== Abbrechen/Korrigieren nur über die Leitung ==';
+select gmsg('Spieler kann Turnierspiel nicht abbrechen lassen', 'super',
+  $$update matches set end_req='cancel' where id=(select id from t3 where name='M2')$$, 'Turnierleitung');
+select gmsg('… und nicht wieder öffnen', 'super',
+  $$update matches set state='running' where id=(select id from t3 where name='M1')$$, 'Turnierleitung');
+select gmsg('… und nicht löschen', 'super', $$delete from matches where id=(select id from t3 where name='M1')$$, 'Turnierleitung');
+
+\echo
 select '== Ergebnis eintragen, Unentschieden ==';
 select gtst('Mitspieler darf kein Ergebnis eintragen', :'U2', $$select tour_result((select id from t3 where name='M2'),3::smallint,3::smallint)$$, 'err');
 select gtst('Leitung trägt 3:3 ein', :'U5', $$select tour_result((select id from t3 where name='M2'),3::smallint,3::smallint)$$, 'ok');

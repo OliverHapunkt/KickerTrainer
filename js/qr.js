@@ -22,7 +22,11 @@ const QR_K = {
   group:{p:'group', re:/^[A-Za-z0-9]{8}$/, url:/[?&]group=([A-Za-z0-9]{8})(?![A-Za-z0-9])/, what:'Gruppen-Code', title:'Gruppe – zum Beitreten scannen',
          how:'In der KickerApp: Entdecken › Gruppen › „Mit Code beitreten“ › <b>Code scannen</b>.'},
   table:{p:'t', re:/^[A-Za-z0-9]{8}$/, url:/[?&]t=([A-Za-z0-9]{8})(?![A-Za-z0-9])/, what:'Tisch-Code', title:'Tisch – zum Spielen scannen',
-         how:'In der KickerApp: Spiel › „Spiel beitreten“ › <b>Code scannen</b>. Läuft am Tisch schon eine Lobby, bist du dabei, sonst eröffnest du sie.'}
+         how:'In der KickerApp: Spiel › „Spiel beitreten“ › <b>Code scannen</b>. Läuft am Tisch schon eine Lobby, bist du dabei, sonst eröffnest du sie.'},
+  tour:{p:'turnier', re:/^[A-Za-z0-9]{8}$/, url:/[?&]turnier=([A-Za-z0-9]{8})(?![A-Za-z0-9])/, what:'Turnier-Code', title:'Turnier – zum Anmelden scannen',
+         how:'Mit der Handy-Kamera scannen: Die Turnierseite öffnet sich, dort „Anmelden“.'},
+  checkin:{p:'ci', re:/^[A-Za-z0-9]{6}$/, url:/[?&]ci=([A-Za-z0-9]{6})(?![A-Za-z0-9])/, what:'Check-in-Code', title:'Einchecken',
+         how:'In der KickerApp: Spiel › „Einem Spiel beitreten“ › Code scannen.'}
 };
 function qrJoinUrl(code, kind){ return location.origin + location.pathname.replace(/index\.html$/, '') + '?' + QR_K[kind || 'lobby'].p + '=' + code }
 /* Code aus gescanntem Text: App-Link mit join=/group=, sonst der nackte Code */
@@ -62,7 +66,7 @@ async function qrScan(kind){
     const o = document.createElement('div');
     o.className = 'qrscan'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Code scannen');
     o.innerHTML = '<video playsinline muted autoplay></video><div class="qrframe"><svg class="qrok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>'
-      + '<p class="qrtip">' + (kind === 'group' ? 'QR-Code der Gruppe' : 'QR-Code aus der Lobby oder vom Tisch') + ' in den Rahmen halten</p><button class="big" id="qrCancel">Abbrechen</button>';
+      + '<p class="qrtip">' + (kind === 'group' ? 'QR-Code der Gruppe' : kind === 'checkin' ? 'Check-in-Code der Turnierleitung' : 'QR-Code aus der Lobby oder vom Tisch') + ' in den Rahmen halten</p><button class="big" id="qrCancel">Abbrechen</button>';
     document.body.appendChild(o);
     const v = o.querySelector('video'), c = document.createElement('canvas'), cx = c.getContext('2d', {willReadFrequently:true});
     let done = false, last = 0;
@@ -92,6 +96,9 @@ async function qrScan(kind){
           // Beim Beitreten geht auch der QR-Code eines Tisches (v3.50): nur als App-Link, damit kein Gruppen-Code durchrutscht
           const tm = kind === 'lobby' && String(r.data).match(QR_K.table.url);
           if(tm) return hit('T:' + tm[1].toUpperCase());
+          // v3.80: Check-in-QR eines Turniers
+          const cm = kind === 'lobby' && String(r.data).match(QR_K.checkin.url);
+          if(cm) return hit('C:' + cm[1].toUpperCase());
           o.querySelector('.qrtip').textContent = 'Das ist kein ' + QR_K[kind].what;
         }
       }

@@ -334,11 +334,15 @@ function renderPlayHome(){
       + '<div class="pgo">'
       + '<button class="pgobtn" id="pLobby"><span class="pgoic" aria-hidden="true">＋</span><b>Neues Spiel starten</b><small>Lobby öffnen, andere holen</small></button>'
       + '<button class="pgobtn" id="pJoinBtn"><span class="pgoic" aria-hidden="true">' + QR_ICON + '</span><b>Einem Spiel beitreten</b><small>QR-Code scannen</small></button>'
-      + '</div></div><div id="pOff"></div><div id="pTodo"></div><div id="pRunning"></div><div id="pRecent"></div>';
+      + '</div></div><div id="pOff"></div><div id="pTodo"></div><div id="pTour"></div><div id="pRunning"></div><div id="pRecent"></div>';
     $('#pNick2').onclick = async ()=>{ if(await pSetNickname()) renderPlayHome() };
     $('#pLobby').onclick = pStartLobby;
     $('#pJoinBtn').onclick = ()=>pJoin();
     pSlotsRestore();
+    if(typeof tourPlayCard === 'function') tourPlayCard($('#pTour'));
+    // v3.80: Turnier- oder Check-in-Link von vor der Anmeldung
+    if(typeof tourPending === 'function'){ const ci = tourPending('ci'), tp = tourPending('tour');
+      if(ci){ setTimeout(()=>tourCheckin(ci.c), 50); return } if(tp){ tourPendingClear('tour'); setTimeout(()=>tourOpen(tp.c), 50); return } }
     // Gescannten Code erst nach dem Laden des Profils einlösen – sonst überschreibt das Nachladen die frisch geöffnete Lobby (v3.53)
     if(pMeLoaded) pRedeemPending();
     offRenderCard(); offUpload();
@@ -1156,6 +1160,7 @@ async function pJoin(pre){
   const scan = typeof qrScan === 'function' ? async ()=>{
     const c = await qrScan('lobby');
     if(c && /^T:/.test(c)){ tc = c.slice(2); const x = document.querySelector('.dlg .dbtns [data-i="1"]'); if(x) x.click(); return null }
+    if(c && /^C:/.test(c)){ tc = c; const x = document.querySelector('.dlg .dbtns [data-i="1"]'); if(x) x.click(); return null }
     return c;
   } : null;
   // Standard (v3.75): erst die Kamera. Abbrechen oder keine Kamera → Code eintippen.
@@ -1163,10 +1168,12 @@ async function pJoin(pre){
   if(typeof pre !== 'string' && scan){
     first = await qrScan('lobby');
     if(first && /^T:/.test(first)) return pTableEnter(first.slice(2));
+    if(first && /^C:/.test(first)) return tourCheckin(first.slice(2));
   }
   const v = typeof pre === 'string' ? pre : first ? first : await askCode('Einem Spiel beitreten',
     {len:6, ok:'Beitreten', scan,
      hint:'Der Code steht auf jedem Handy in der Lobby. Er gilt nur, solange die Lobby offen ist.'});
+  if(tc && /^C:/.test(tc)) return tourCheckin(tc.slice(2));
   if(tc) return pTableEnter(tc);
   if(v === null) return;
   const code = v.replace(/\D/g, '');
@@ -1209,7 +1216,7 @@ async function pTableEnter(code, tableId){
 async function pLobbyLoad(id){
   const {sb} = await pSb();
   const [m, mp] = await Promise.all([
-    sb.from('matches').select('id,host_id,count_all,mode,detail,goals_per_set,sets_to_win,state,join_code,rev,finished_at,started_at,category,tbl,tbl_name,played_ms,run_since,win_by,win_by_scope,goal_cap,draw_at,end_req,end_req_by,end_req_at,lobby_id,result_only,event').eq('id', id).single(),
+    sb.from('matches').select('id,host_id,count_all,mode,detail,goals_per_set,sets_to_win,state,join_code,rev,finished_at,started_at,category,tbl,tbl_name,played_ms,run_since,win_by,win_by_scope,goal_cap,draw_at,end_req,end_req_by,end_req_at,lobby_id,result_only,event,edition_id,time_limit').eq('id', id).single(),
     sb.from('match_players').select('player_id,team,position,is_host,device').eq('match_id', id)]);
   if(m.error) throw pGone(m.error); if(mp.error) throw mp.error;
   const ids = mp.data.map(x=>x.player_id);
@@ -1218,7 +1225,7 @@ async function pLobbyLoad(id){
     const {data:names} = await sb.from('players').select('id,nickname,kind,deleted_at').in('id', ids);
     (names||[]).forEach(p=>nm[p.id]=p);
   }
-  L = {id, host:m.data.host_id, countAll:!!m.data.count_all, mode:m.data.mode, detail:m.data.detail,
+  L = {id, host:m.data.host_id, countAll:!!m.data.count_all, edition:m.data.edition_id || null, timeLimit:m.data.time_limit || null, mode:m.data.mode, detail:m.data.detail,
        gps:m.data.goals_per_set, stw:m.data.sets_to_win, state:m.data.state,
        code:m.data.join_code, rev:m.data.rev, finished_at:m.data.finished_at, started_at:m.data.started_at, played_ms:+m.data.played_ms || 0, det:PDET.id === id, cat:m.data.category || 'ranked', tbl:m.data.tbl || null, tn:m.data.tbl_name || '',
        resultOnly:!!m.data.result_only, event:m.data.event || '', rules:rlFromMatch(m.data), req:{kind:m.data.end_req, by:m.data.end_req_by, at:m.data.end_req_at},
@@ -1304,6 +1311,8 @@ async function pOpenLobby(id){
   try{
     await pLobbyLoad(id);
     if(L.det && !['finished','confirmed','disputed','cancelled'].includes(L.state)){ PDET = {id:null, back:'play'}; L.det = false }
+    // v3.80: Turnierspiel vorbei → zurück zur Turnierseite
+    if(L.edition && L.state !== 'running' && L.state !== 'lobby' && typeof tourOpen === 'function'){ const ed = L.edition; L = null; return tourOpen(ed) }
     if(L.state === 'running' && !pMyDevice() && pAutoDevice(true)) return;     // Standard: eigenes Handy (setzt und öffnet die Zählansicht)
     if(L.state === 'running' && pMyDevice()) return pMineOpen(id);              // jeder mit eigenem Handy: eigene Zählansicht (v3.79: auch der, der angelegt hat)
     if(L.state === 'running' && pIsHost()){ L = null; return pOpen(id) }   // Zähler für alle: direkt ins Spiel
@@ -2429,7 +2438,7 @@ function renderMine(){
     const rl = [L.stw > 1 ? 'bis ' + L.gps : '', rn.tag].filter(Boolean).join(' · ');
     $('#miSets').insertAdjacentHTML('beforeend', (rl ? '<span class="mrline">' + esc(rl) + '</span>' : '')
       + (rn.over ? '<span class="mover">' + esc(rn.over) + '</span>' : '')) }
-  $('#miSets').insertAdjacentHTML('beforeend', clkHtml(L.id, true));
+  $('#miSets').insertAdjacentHTML('beforeend', clkHtml(L.id, true) + (typeof tourMineClock === 'function' ? tourMineClock() : ''));
   const key = sc(t) + ':' + sc(o) + ':' + s.set_no;
   { const ms = $('#miScore'), hs = miTeamHtml(t, sc(t), dbl ? 'Ihr' : 'Du', true) + '<i>:</i>' + miTeamHtml(o, sc(o), 'Gegner', false);
     if(ms.dataset.h !== hs){ ms.innerHTML = hs; ms.dataset.h = hs } }
@@ -2460,7 +2469,7 @@ function renderMine(){
   $('#miFoot').innerHTML = '<button id="miUndo"' + dis + '>' + icon('undo') + '<small>Rückgängig</small></button>'
     + (pos ? '<button id="miSwap"' + dis + '>' + icon('swap') + '<small>' + swapT + '</small></button>' : '')
     + (full ? '<button id="miOwn"' + dis + '>Eigentor<small>vom Gegner</small></button>' : '')
-    + '<button id="miEnd"' + (on ? '' : ' disabled') + '>' + icon('stop') + '<small>Abbruch</small></button>';
+    + (L.edition ? '' : '<button id="miEnd"' + (on ? '' : ' disabled') + '>' + icon('stop') + '<small>Abbruch</small></button>');
   const rq = pReq(L);
   if(rq && on && !miBusy) $('#miSync').textContent = rq.mine ? 'Abbruch beantragt – wartet auf die Gegenseite' : rq.who + ' möchte abbrechen';
 }

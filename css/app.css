@@ -1150,3 +1150,83 @@ a.big.hlink:not(.primary){color:inherit}
 .cbanner button{flex:none;background:none;border:0;color:#ffe9a8;font-weight:700;font-size:14px;min-height:36px;padding:0 4px;white-space:nowrap}
 .migst{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--mute)}
 .migst .migstb{flex:none;border:0;background:var(--panel);color:var(--fg,inherit);border-radius:10px;padding:8px 12px;font-size:14px;min-height:38px}
+/* v3.80: Turnier */
+.tuhead h2{margin-bottom:2px}
+.tumeta{margin:6px 0 0;font-size:14px;color:var(--mute)}
+.tust{display:inline-block;padding:2px 8px;border-radius:8px;background:var(--panel2,#262a33);color:var(--text);font-weight:700;font-size:13px;margin-right:6px}
+.tust.prelim,.tust.ko{background:var(--acc);color:#0f1115}
+.tust.open{background:#2f6f45;color:#fff}
+.tubtns{display:flex;gap:8px;align-items:center;margin-top:12px}
+.tubtns .big{flex:1;margin:0}
+.tustaff{border:1px solid var(--acc)}
+.tuci{display:flex;align-items:center;gap:12px;margin-top:12px;padding:10px;border-radius:12px;background:var(--panel2,#262a33)}
+.tuci div{flex:1;display:flex;flex-direction:column}
+.tuci small{color:var(--mute);font-size:12px}
+.tuci b{font-size:26px;letter-spacing:3px;font-weight:800}
+.tuciqr{width:52px;height:52px;border:0;border-radius:10px;background:#fff;color:#000;display:flex;align-items:center;justify-content:center}
+.tuciqr .ic{width:34px;height:34px}
+.tume .tunow,.tume .tunext{display:flex;flex-direction:column;gap:2px;padding:12px;border-radius:12px;margin-bottom:10px}
+.tume .tunow{background:var(--acc);color:#0f1115}
+.tume .tunow b{font-size:30px;font-weight:800}
+.tume .tunext{background:var(--panel2,#262a33)}
+.tume small{font-size:13px;opacity:.85}
+.tuslot{padding:10px 0;border-bottom:1px solid var(--line,#2a2f3a)}
+.tuslot:last-of-type{border-bottom:0}
+.tuslot.me,.tuq.me{background:color-mix(in srgb,var(--acc) 14%,transparent);border-radius:10px;padding-left:8px;padding-right:8px}
+.tutbl{display:flex;justify-content:space-between;align-items:baseline}
+.tutbl small{color:var(--mute)}
+.tuteams{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin-top:4px;font-size:15px}
+.tuteams span:last-child{text-align:right}
+.tusc{font-size:22px;font-weight:800;white-space:nowrap}
+.tme{color:var(--acc)}
+.tuacts{display:flex;gap:14px;justify-content:flex-end}
+.tuq{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:15px}
+.tuq span{flex:1}
+.tuq i{color:var(--mute);font-style:normal;font-size:13px}
+.tuq small{color:var(--mute)}
+.tupos{width:26px;height:26px;border-radius:50%;background:var(--panel2,#262a33);display:flex;align-items:center;justify-content:center;font-size:13px;flex:none}
+.tutable .turow{display:grid;grid-template-columns:28px minmax(0,1fr) 40px 32px 64px 40px;gap:4px;padding:6px 0;font-size:15px;border-bottom:1px solid var(--line,#2a2f3a);align-items:center}
+.tutable .turow b{text-align:right}
+.tutable .turow b:first-child{text-align:left;color:var(--mute)}
+.tutable .tuhd{font-size:12px;color:var(--mute)}
+.tutable .turow.me{color:var(--acc);font-weight:700}
+.tutable .turow.left{opacity:.55}
+.tuplayers summary{list-style:none;cursor:pointer}
+.tuplayers summary::-webkit-details-marker{display:none}
+.tuplayers summary h2::after{content:' ▾';color:var(--mute);font-size:14px}
+.tugrp{margin:10px 0 4px;font-size:13px;color:var(--mute)}
+.tuchip{display:inline-block;margin:0 6px 6px 0;padding:4px 10px;border-radius:12px;background:var(--panel2,#262a33);font-size:14px}
+.tures{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tures label{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.tuclock{margin-top:6px;font-size:20px;font-weight:800;text-align:center}
+.tuclock.over{color:#ffb347;display:flex;align-items:center;justify-content:center;gap:10px;font-size:16px}
+.tuclock.over .big{width:auto;margin:0;padding:6px 16px;min-height:40px}
+.tetitle{font-size:24px;margin:6px 0 10px}
+.testeps{display:flex;gap:6px;margin-bottom:4px}
+.testeps span{width:28px;height:28px;border-radius:50%;background:var(--panel2,#262a33);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--mute)}
+.testeps span.on{background:var(--acc);color:#0f1115;font-weight:800}
+.testeps span.done{color:var(--acc)}
+.telbl{display:block;margin:12px 0 6px;font-size:14px;color:var(--mute)}
+.tedt{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tedt .telbl{display:flex;flex-direction:column;gap:6px}
+.techk{display:flex;align-items:center;gap:10px;padding:10px 0;font-size:16px;border-bottom:1px solid var(--line,#2a2f3a)}
+.techk input{width:22px;height:22px}
+.tesum p{margin:4px 0}
+/* Fernseher / Beamer */
+#tour.tv{max-width:none;padding:12px 20px}
+#tour.tv .tvhead{display:flex;align-items:baseline;gap:16px;margin-bottom:10px}
+#tour.tv .tvhead h1{margin:0;font-size:34px}
+#tour.tv .tvhead span{color:var(--mute);font-size:20px;flex:1}
+#tour.tv .tvgrid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:14px;align-items:start}
+#tour.tv .card{margin:0}
+#tour.tv .tuteams,#tour.tv .tuq,#tour.tv .turow{font-size:20px}
+#tour.tv .tusc{font-size:30px}
+#tour.tv .tutbl b{font-size:22px}
+#tour.tv .tvci{margin:14px auto 0;max-width:240px;background:#fff;color:#000;border-radius:16px;padding:10px;text-align:center}
+#tour.tv .tvci b{display:block;font-size:18px}
+@media (max-width:800px){#tour.tv .tvgrid{grid-template-columns:1fr}}
+body:has(#tour.tv:not(.hidden)) #tabbar{display:none}
+
+.tuname{font-size:26px;margin:0 0 2px}
+#tour.tv .tutable .turow{grid-template-columns:34px minmax(0,1fr) 54px 40px 86px 52px}
+.tutable .turow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

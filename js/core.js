@@ -75,7 +75,7 @@ const MODES={
     ['play','Spiel','tPlay'],['groups','Entdecken','tExplore'],
     ['rank','Bilanz','tRank'],['settings','Mehr','tSettings']]}
 };
-const SCREENS=['home','train','chal','stats','settings','test','lab','play','groups','rank','match','lobby','mine'];
+const SCREENS=['home','train','chal','stats','settings','test','lab','play','groups','rank','match','lobby','mine','tour','touredit'];
 const TABS=[...new Set(Object.keys(MODES).flatMap(m=>MODES[m].tabs.map(t=>t[0])))];
 function curMode(){return MODES[S.mode]?S.mode:'train'}
 function curScreen(){return SCREENS.find(x=>!$('#'+x).classList.contains('hidden'))||''}
@@ -85,8 +85,8 @@ function markTab(id){
 function show(id){
   SCREENS.forEach(x=>$('#'+x).classList.toggle('hidden',x!==id));
   // Lobby: Leiste bleibt sichtbar, damit man kurz in Bilanz & Co. wechseln kann, ohne die Lobby zu verlassen
-  $('#tabbar').classList.toggle('hidden',!TABS.includes(id)&&id!=='lobby');
-  markTab(id==='lobby'?'play':id);
+  $('#tabbar').classList.toggle('hidden',!TABS.includes(id)&&!['lobby','tour','touredit'].includes(id));
+  markTab(id==='lobby'||id==='tour'||id==='touredit'?'play':id);
   window.scrollTo(0,0);
   if(typeof todoBarUpdate==='function')todoBarUpdate();
   if(typeof lobBarShow==='function')lobBarShow()}

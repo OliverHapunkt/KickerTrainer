@@ -30,7 +30,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.reload({waitUntil:'networkidle'}); await pg.waitForTimeout(800);
   await pg.evaluate(()=>go('groups')); await pg.waitForTimeout(800);
   ok(await pg.evaluate(()=>GR.sub)==='groups'&&await pg.isVisible('[data-gid]'),'Entdecken startet in der Ansicht „Gruppen“');
-  ok((await pg.$$eval('#grSub .chip',a=>a.map(x=>x.textContent))).join()==='Tische,Gruppen,Teams','Ansichten: Tische, Gruppen, Teams');
+  ok((await pg.$$eval('#grSub .chip',a=>a.map(x=>x.textContent))).join()==='Tische,Gruppen,Turniere,Teams','Ansichten: Tische, Gruppen, Turniere, Teams');
   ok(!(await pg.$('#tqNewOwn')),'Gruppenansicht zeigt keine Tischliste mehr');
   await pg.click('#grSub .chip:has-text("Tische")'); await pg.waitForTimeout(600);
   ok(await pg.isVisible('#tqNewOwn')&&await pg.isVisible('#txQ'),'Tische: Suchfeld und Link „Tisch ohne Gruppe anlegen“');

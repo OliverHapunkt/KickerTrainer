@@ -261,6 +261,7 @@ create function public.tour_reshuffle(p_edition uuid, p_player uuid) returns voi
 language plpgsql security definer set search_path = '' as $$
 declare r record; pool uuid[]; o int;
 begin
+  perform set_config('kt.tour', '1', true);
   -- laufende Partie ohne Tor abbrechen und zurück in die Schlange
   for r in select s.* from public.tournament_slots s
             where s.edition_id = p_edition and s.state = 'playing' and p_player in (s.p1, s.p2, s.p3, s.p4) loop
@@ -429,7 +430,9 @@ begin
   select * into t from public.tournaments where code = upper(btrim(coalesce(p_ref, ''))) and deleted_at is null;
   if t.id is not null then return t; end if;
   if coalesce(p_ref, '') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then return null; end if;
-  select * into t from public.tournaments x where x.id = p_ref::uuid and x.deleted_at is null
+  select * into t from public.tournaments x
+   where (x.id = p_ref::uuid or x.id = (select tournament_id from public.tournament_editions where id = p_ref::uuid))
+     and x.deleted_at is null
      and (x.is_public or public.is_group_member(x.group_id)
           or exists (select 1 from public.tournament_staff s where s.tournament_id = x.id and s.player_id = me)
           or exists (select 1 from public.tournament_players tp join public.tournament_editions e on e.id = tp.edition_id
@@ -528,7 +531,7 @@ $$;
 -- Meine Turniere (angemeldet, Leitung) – für Spielmenü und „Weiter zum Turnier“
 create function public.tour_mine() returns jsonb
 language sql stable security definer set search_path = '' as $$
-  select coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'name', t.name, 'state', e.state, 'starts_at', e.starts_at,
+  select coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'name', t.name, 'edition', e.id, 'state', e.state, 'starts_at', e.starts_at,
            'status', tp.status, 'staff', s.player_id is not null) order by e.starts_at nulls last), '[]'::jsonb)
     from public.tournaments t
     join public.tournament_editions e on e.tournament_id = t.id and e.state in ('signup', 'open', 'prelim', 'ko')
@@ -734,6 +737,7 @@ language plpgsql security definer set search_path = '' as $$
 declare e public.tournament_editions; s public.tournament_slots;
 begin
   perform public.tour_need_staff(p_tour);
+  perform set_config('kt.tour', '1', true);
   update public.tournament_tables set active = p_active where tournament_id = p_tour and table_id = p_table;
   if not found then raise exception 'Tisch gehört nicht zum Turnier' using errcode = 'P0001'; end if;
   e := public.tour_live(p_tour);
@@ -830,6 +834,7 @@ language plpgsql security definer set search_path = '' as $$
 declare e public.tournament_editions; t public.tournaments; nxt timestamptz; r jsonb; i int := 0;
 begin
   perform public.tour_need_staff(p_tour);
+  perform set_config('kt.tour', '1', true);
   e := public.tour_live(p_tour);
   if e.id is null then raise exception 'Kein laufender Termin' using errcode = 'P0001'; end if;
   select * into t from public.tournaments where id = p_tour;
@@ -915,6 +920,31 @@ begin
 end;
 $function$;
 
+-- Turnierspiele: Abbrechen, Löschen, Korrigieren nur über die Turnierleitung (tour_result u. a.)
+create function public.tour_guard_match() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare via boolean := coalesce(current_setting('kt.tour', true), '') = '1';
+begin
+  if tg_op = 'DELETE' then
+    if old.edition_id is not null and not via then
+      raise exception 'Turnierspiele löscht nur die Turnierleitung (Turnier beenden)' using errcode = 'P0001';
+    end if;
+    return old;
+  end if;
+  if new.edition_id is null then return new; end if;
+  if new.end_req is not null and old.end_req is distinct from new.end_req then
+    raise exception 'Im Turnier trägt die Turnierleitung das Ergebnis ein' using errcode = 'P0001';
+  end if;
+  if new.state is distinct from old.state and not via and not (
+       (old.state = 'lobby' and new.state = 'running') or (old.state = 'running' and new.state = 'finished')
+       or (old.state = 'finished' and new.state = 'confirmed') or (old.state = 'confirmed' and new.state = 'finished')) then
+    raise exception 'Im Turnier trägt die Turnierleitung das Ergebnis ein' using errcode = 'P0001';
+  end if;
+  return new;
+end $$;
+create trigger tour_guard_match before update or delete on public.matches
+  for each row execute function public.tour_guard_match();
+
 -- Wer im Turnier ist, startet keine freien Spiele und tritt keiner Lobby bei
 create function public.tour_guard_mp() returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -959,7 +989,7 @@ do $$ declare f text; begin
     'tour_settings(jsonb)', 'tour_live(uuid)', 'tour_is_staff(uuid)', 'tour_need_staff(uuid)', 'tour_busy(uuid)',
     'tour_pair_cost(uuid,uuid,uuid,boolean)', 'tour_split(uuid,uuid[])', 'tour_draw(uuid,uuid,uuid[],integer)',
     'tour_dispatch(uuid)', 'tour_reshuffle(uuid,uuid)', 'tour_standings(uuid)', 'tour_set_tables(uuid,uuid,uuid[])',
-    'tour_find(text)', 'tour_missed(uuid,uuid)', 'tour_waitlist_fill(uuid)', 'tour_match_trg()', 'tour_guard_mp()', 'tour_guard_lm()', 'tour_guard_lobby()',
+    'tour_find(text)', 'tour_missed(uuid,uuid)', 'tour_waitlist_fill(uuid)', 'tour_match_trg()', 'tour_guard_match()', 'tour_guard_mp()', 'tour_guard_lm()', 'tour_guard_lobby()',
     'tour_create(uuid,text,jsonb,uuid[],boolean,boolean,timestamptz)',
     'tour_update(uuid,text,jsonb,uuid[],boolean,boolean,timestamptz)',
     'tour_delete(uuid)', 'tour_staff(uuid,uuid,boolean)', 'tour_view(text)', 'tour_list(text,uuid)', 'tour_mine()',

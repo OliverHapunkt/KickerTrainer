@@ -867,6 +867,18 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - „Ergebnis nachtragen“ und der Erklärtext sind aus dem Spielmenü entfernt.
 - Kopfzeile der Lobby: „Spiellobby“ bzw. „Tischlobby“; ohne Tisch steht „Freies Spiel“ statt „Freie Lobby“.
 
+## v3.80.0 (12.12.2026) – Turnier, Stufe 1 (Monster-DYP)
+- Turniere gehören zu einer Gruppe; jedes Mitglied legt an (Gruppe › Turniere oder Entdecken › Turniere): „Schritt für Schritt“ oder „Alle Einstellungen“, danach bearbeitbar.
+- Einmalig oder wöchentlich (nach dem Beenden entsteht der nächste Termin, Link und Name bleiben). Öffentlich wählbar → Entdecken › Turniere (auch ohne Konto ansehen).
+- Anmeldelink `?turnier=CODE` (dauerhaft, teilbar, als QR); Check-in-QR `?ci=CODE` entsteht erst beim „Turnier öffnen“. Einchecken meldet auch gleich an; Konto nötig, keine Gäste, max. 60.
+- Vorrunde Monster-DYP: Leitung startet Runden von Hand, auch überlappend. Partien stehen in einer Warteschlange, jeder freie Turniertisch bekommt sofort die nächste Partie, deren Spieler frei sind. Partner möglichst nie doppelt, Freilose gleichmäßig.
+- Sichtbar für alle: Läuft (Tisch, Stand, Uhr), Als Nächstes, Tabelle. Spieler: „Du spielst jetzt an Tisch 2“ mit Ton/Vibration, „Zum Zählen“ (Zählen pro Person), „Kurz weg“ (ans Ende der Schlange), „Ich gehe“.
+- Wertung Sieg 2 / Unentschieden 1 / Niederlage 0, Freilos und verpasste Runden je 1; Gleichstand: Tordifferenz der Partien, Gegnerstärke (Buchholz), Siege.
+- Zeitlimit je Partie (Uhr in der Zählansicht, Ton bei 0:00, „Ende“ bzw. automatisch nach 30 s); Gleichstand = Unentschieden oder nächstes Tor entscheidet.
+- Leitung (Ersteller, Co-Leitung, Gruppen-Admins): Hauptknopf „Als Nächstes“, Ergebnis eintragen/korrigieren, Tisch raus/Partie verschieben, Teilnehmer ein-/auschecken/herausnehmen, beenden/absagen. Zuschauer-Ansicht für Fernseher.
+- Turnierspiele gelten nach Spielende sofort als bestätigt und zählen für die Elo. Abbrechen/Korrigieren nur über die Leitung. Eingecheckte starten keine freien Spiele; Turniertische sind für Lobbys gesperrt.
+- K.-o.-Runde folgt in Stufe 2. Migration `20261213090000_turnier.sql`, Tests `99_test_turnier.sql`, `turnier.test.js`.
+
 ## v3.79.0 (12.12.2026) – Zählen pro Person
 - Jeder zählt standardmäßig nur seine eigenen Tore am eigenen Handy – auch der, der das Spiel angelegt hat (sobald mindestens zwei mit Konto dabei sind; allein mit Gästen zählt der Host wie bisher alles).
 - Der Tor-Knopf trägt den eigenen Namen (+ Position). Gäste des eigenen Teams: kleine Zeile „Gast Max +“ darunter.
