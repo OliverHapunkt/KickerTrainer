@@ -82,6 +82,13 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   // Emil auf der Bank: Herausfordern
   await asUser(E); await pg.click('#pResume').catch(()=>{}); await pg.waitForTimeout(1000);
   ok(await pg.$('#qGo'),'Bank sieht „⚔ Herausfordern“');
+  // v3.81: Bank sieht den Torverlauf live (je Satz, Dominanzlinie)
+  await DB(()=>{ const m=__fake.DB.matches.slice(-1)[0], ps=__fake.DB.match_players.filter(x=>x.match_id===m.id); const t0=Date.now()-60000;
+    [1,2,1].forEach((tm,i)=>__fake.DB.goals.push({match_id:m.id,set_no:1,seq:i+1,team:tm,scorer_id:ps.find(x=>x.team===tm).player_id,scorer_position:null,own_goal:false,t:new Date(t0+i*15000).toISOString()}));
+    __fake.persist() });
+  await pg.evaluate(()=>pLobbyPoll(0)); await pg.waitForTimeout(1500);
+  ok(!!(await pg.$('#lobBody svg.tline'))&&(await lob()).includes('Torverlauf'),'Bank sieht den Torverlauf live mit Dominanzlinie');
+  await DB(()=>{ const m=__fake.DB.matches.slice(-1)[0]; __fake.DB.goals=__fake.DB.goals.filter(g=>g.match_id!==m.id); __fake.persist() });
   await pg.evaluate(()=>{ const b=document.querySelector('#qGo'); window.__qc=0; b.click(); window.__qb=b.classList.contains('qbusy')&&b.disabled; b.click(); b.click() });
   ok(await pg.evaluate(()=>window.__qb),'Sofortiges Feedback: Knopf gesperrt und „busy“ direkt nach dem Tipp');
   await pg.waitForTimeout(700);

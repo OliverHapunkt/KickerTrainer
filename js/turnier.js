@@ -37,7 +37,7 @@ function tourBoot(){
 
 /* ---------- Laden ---------- */
 async function tourOpen(ref, tv){
-  if(ref !== TU.ref){ TU.d = null; TU.err = null; TU.seen = {} }
+  if(ref !== TU.ref){ TU.d = null; TU.err = null; TU.seen = {}; TU.match = null; TU.mv = null }
   TU.ref = ref; if(tv !== undefined) TU.tv = !!tv;
   show('tour'); renderTour();
   await tourLoad();
@@ -61,6 +61,7 @@ function tourPoll(){
   if(curScreen() !== 'tour') return;
   const d = TU.d, live = d && d.edition && ['open','prelim','ko'].includes(d.edition.state);
   const me = d && d.me && d.me.status === 'active';
+  if(TU.match){ TU.timer = setTimeout(()=>{ if(curScreen() === 'tour' && !document.hidden && TU.match) tourMatchLoad(); else tourPoll() }, 3000); return }
   TU.timer = setTimeout(()=>{ if(curScreen() === 'tour' && !document.hidden) tourLoad(); else tourPoll() },
     !live ? 30000 : (me || d.staff ? 4000 : 10000));
 }
@@ -77,11 +78,25 @@ function tourNotice(prev, d){
 }
 
 /* ---------- Hilfen ---------- */
+const TOUR_DOW = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+const TOUR_NTH = {1:'1.', 2:'2.', 3:'3.', 4:'4.', '-1':'letzten'};
+function tourDate(iso, long){
+  const t = new Date(iso);
+  return t.toLocaleDateString('de-DE', long ? {weekday:'long', day:'numeric', month:'long'} : {weekday:'short', day:'2-digit', month:'2-digit'}) + ' · ' + t.toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'}) + ' Uhr';
+}
+function tourRhythm(sc){
+  sc = sc || {}; const dw = TOUR_DOW[sc.dow] || '';
+  if(sc.kind === 'weekly') return 'jeden ' + dw + (sc.time ? ' · ' + sc.time + ' Uhr' : '');
+  if(sc.kind === 'biweekly') return 'alle 2 Wochen ' + dw + 's' + (sc.time ? ' · ' + sc.time + ' Uhr' : '');
+  if(sc.kind === 'monthly') return 'jeden ' + (TOUR_NTH[sc.nth] || '1.') + ' ' + dw + ' im Monat' + (sc.time ? ' · ' + sc.time + ' Uhr' : '');
+  if(sc.kind === 'dates') return 'eigene Termine';
+  return '';
+}
 function tourWhen(d){
-  const e = d.edition; if(!e || !e.starts_at) return d.weekly ? 'wöchentlich' : '';
-  const t = new Date(e.starts_at);
-  const s = t.toLocaleDateString('de-DE', {weekday:'short', day:'2-digit', month:'2-digit'}) + ' · ' + t.toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'}) + ' Uhr';
-  return d.weekly ? 'jeden ' + ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'][t.getDay()] + ' · nächster Termin ' + s : s;
+  const e = d.edition, r = tourRhythm(d.schedule);
+  const pause = d.ended ? 'Serie beendet' : d.paused_until ? (String(d.paused_until).startsWith('infinity') ? 'pausiert' : 'pausiert bis ' + new Date(d.paused_until).toLocaleDateString('de-DE')) : '';
+  const s = e && e.starts_at && ['signup','open','prelim','ko'].includes(e.state) ? (r ? 'nächster Termin ' : '') + tourDate(e.starts_at) : '';
+  return [r, pause, s].filter(Boolean).join(' · ');
 }
 const TOUR_ST = {signup:'Anmeldung offen', open:'Check-in läuft', prelim:'Vorrunde läuft', ko:'K.-o. läuft', finished:'Beendet', cancelled:'Abgesagt'};
 function tourNames(s, team, meId){
@@ -117,6 +132,7 @@ function renderTour(){
     $('#tuBack').onclick = tourBack; return;
   }
   if(TU.tv) return renderTourTv(el, d);
+  if(TU.match) return renderTourMatch(el, d);
   const e = d.edition || {}, st = e.state, meId = d.me && d.me.id, my = d.me && d.me.status;
   const playing = (d.slots || []).filter(s=>s.state === 'playing'), queued = (d.slots || []).filter(s=>s.state === 'queued');
   let h = '<button class="link" id="tuBack" style="padding-left:0">‹ Zurück</button>';
@@ -134,12 +150,13 @@ function renderTour(){
 
   if(['prelim','ko'].includes(st) || playing.length){
     const free = (d.tables || []).filter(t=>t.active && !playing.some(s=>s.table_id === t.id));
-    h += '<div class="card"><h2>Läuft</h2>' + (playing.length ? playing.map(s=>'<div class="tuslot' + (s.t1.concat(s.t2).includes(meId) ? ' me' : '') + '">'
+    h += '<div class="card"><h2>Läuft</h2>' + (playing.length ? playing.map(s=>'<div class="tuslot' + (s.t1.concat(s.t2).includes(meId) ? ' me' : '') + '" data-tuwatch="' + s.match + '">'
         + '<div class="tutbl"><b>' + esc(s.table || 'Tisch') + '</b><small>Runde ' + s.round + ' · ' + tourClock(s) + '</small></div>'
         + '<div class="tuteams"><span>' + tourNames(s, 1, meId) + '</span><b class="tusc">' + (s.s1 || 0) + ' : ' + (s.s2 || 0) + '</b><span>' + tourNames(s, 2, meId) + '</span></div>'
         + (d.staff ? '<div class="tuacts"><button class="link" data-tures="' + s.match + '">Ergebnis</button><button class="link" data-tumove="' + s.id + '">Tisch …</button></div>' : '')
         + '</div>').join('') : '<p class="hint" style="margin:0">Gerade keine Partie.</p>')
-      + (free.length ? '<p class="hint" style="margin-bottom:0">Frei: ' + free.map(t=>esc(t.name)).join(', ') + '</p>' : '') + '</div>';
+      + (free.length ? '<p class="hint" style="margin-bottom:0">Frei: ' + free.map(t=>esc(t.name)).join(', ') + '</p>' : '')
+      + (playing.length ? '<p class="hint" style="margin-bottom:0">Tisch antippen: Torverlauf live.</p>' : '') + '</div>';
   }
   if(queued.length || (d.byes || []).length){
     h += '<div class="card"><h2>Als Nächstes</h2>' + queued.map((s, i)=>'<div class="tuq' + (s.t1.concat(s.t2).includes(meId) ? ' me' : '') + '"><b class="tupos">' + (i + 1) + '</b>'
@@ -147,7 +164,9 @@ function renderTour(){
       + ((d.byes || []).length ? '<p class="hint" style="margin-bottom:0">Freilos in Runde ' + d.byes[0].round + ': ' + d.byes.map(b=>b.id === meId ? '<b>' + esc(b.nick) + '</b>' : esc(b.nick)).join(', ') + '</p>' : '') + '</div>';
   }
   if((d.standings || []).length && ['prelim','ko','finished'].includes(st)) h += tourTable(d, false);
+  h += tourDoneCard(d);
   h += tourPlayersCard(d);
+  h += tourDatesCard(d);
   if(!pLoggedIn() && !['finished','cancelled'].includes(st))
     h += '<div class="card"><p class="lead">Mitspielen? Dafür brauchst du ein Konto (nur ein Nickname, keine E-Mail).</p><button class="big primary" id="tuAcct">Konto anlegen und anmelden</button>'
       + '<button class="link" id="tuHave">Ich habe schon ein Konto</button></div>';
@@ -172,6 +191,7 @@ function tourStaffCard(d){
       + '<button class="link" id="tuCiShow">Groß zeigen</button></div>';
   }
   if(st === 'prelim') h += '<button class="big" id="tuFinish" style="margin-top:8px">Turnier beenden</button><p class="hint">Die Vorrunden-Tabelle wird zur Endplatzierung. Der K.-o. kommt mit der nächsten Version.</p>';
+  if(st === 'signup') h += '<button class="link" id="tuMoveE" data-e="' + e.id + '">Termin verschieben</button>';
   if(st === 'signup' || st === 'open') h += '<button class="link" id="tuCancel">Termin absagen</button>';
   return h + '</div>';
 }
@@ -262,7 +282,111 @@ async function tourQrSvg(url){
   catch(e){ return null }
 }
 
-function tourBack(){ clearTimeout(TU.timer); TU.tv = false; go(TU.from || 'play') }
+function tourBack(){ clearTimeout(TU.timer); TU.tv = false; TU.match = null; go(TU.from || 'play') }
+
+/* ---------- Gespielt (Leitung kann korrigieren) ---------- */
+function tourDoneCard(d){
+  const done = (d.slots || []).filter(s=>s.state === 'done'), meId = d.me && d.me.id;
+  if(!done.length) return '';
+  return '<details class="card tudone"><summary><h2>Gespielt (' + done.length + ')</h2></summary>'
+    + done.map(s=>'<div class="tuslot" data-tuwatch="' + s.match + '"><div class="tutbl"><b>' + esc(s.table || 'Tisch') + '</b><small>Runde ' + s.round + (s.w === 0 ? ' · unentschieden' : '') + '</small></div>'
+      + '<div class="tuteams"><span>' + tourNames(s, 1, meId) + '</span><b class="tusc">' + (s.s1 || 0) + ' : ' + (s.s2 || 0) + '</b><span>' + tourNames(s, 2, meId) + '</span></div>'
+      + (d.staff ? '<div class="tuacts"><button class="link" data-tures="' + s.match + '">Ergebnis ändern</button></div>' : '') + '</div>').join('')
+    + '<p class="hint" style="margin-bottom:0">Antippen: Torverlauf.' + (d.staff ? ' Korrekturen rechnen Tabelle und Elo neu.' : '') + '</p></details>';
+}
+
+/* ---------- Termine ---------- */
+function tourDatesCard(d){
+  const up = d.upcoming || [], loggedIn = pLoggedIn() && d.me;
+  if(!up.length && !d.staff) return '';
+  let h = '<div class="card"><h2>Weitere Termine</h2>';
+  h += up.length ? up.map(x=>'<div class="tudate' + (x.state === 'cancelled' ? ' off' : '') + '"><div><b>' + esc(tourDate(x.starts_at)) + '</b><small>'
+      + (x.state === 'cancelled' ? 'abgesagt' : (x.count || 0) + ' angemeldet' + (x.mine === 'registered' ? ' · <b>du bist dabei</b>' : x.mine === 'waitlist' ? ' · du stehst auf der Warteliste' : '')) + '</small></div>'
+      + (loggedIn && x.state === 'signup' ? (x.mine ? '<button class="link" data-tuunreg="' + x.id + '">Abmelden</button>' : '<button class="link" data-tureg="' + x.id + '">Anmelden</button>') : '')
+      + (d.staff ? '<button class="link" data-tueg="' + x.id + '" aria-label="Termin bearbeiten">…</button>' : '') + '</div>').join('')
+    : '<p class="hint">' + (d.ended ? 'Die Serie ist beendet.' : d.paused_until ? 'Die Serie ist pausiert.' : 'Keine weiteren Termine geplant.') + '</p>';
+  if(d.staff){
+    h += '<div class="tubtns"><button class="big" id="tuAddE">＋ Zusatztermin</button></div>';
+    if(d.schedule && d.schedule.kind !== 'once' || d.paused_until || d.ended)
+      h += (d.paused_until || d.ended ? '<button class="link" id="tuResume">Serie fortsetzen</button>' : '<button class="link" id="tuPause">Serie pausieren</button>')
+        + (!d.ended ? '<button class="link" id="tuEndS">Serie beenden</button>' : '');
+  }
+  return h + '</div>';
+}
+function tourDtInputs(iso){
+  const t = iso ? new Date(iso) : new Date(Date.now() + 7 * 864e5);
+  return '<div class="tedt"><label class="telbl">Datum<input type="date" class="dinput" id="tdD" value="' + t.toLocaleDateString('sv-SE') + '"></label>'
+    + '<label class="telbl">Uhrzeit<input type="time" class="dinput" id="tdT" value="' + (iso ? t.toTimeString().slice(0, 5) : '20:00') + '"></label></div>';
+}
+const tourDtRead = o=>{ const d = o.querySelector('#tdD').value, t = o.querySelector('#tdT').value; return d && t ? new Date(d + 'T' + t).toISOString() : null };
+async function tourEditionAct(d, eid){
+  const x = (d.upcoming || []).find(y=>y.id === eid) || (d.edition && d.edition.id === eid ? d.edition : null); if(!x) return;
+  if(x.state === 'cancelled'){
+    if(await ask(tourDate(x.starts_at) + ' wieder ansetzen?', {title:'Termin wieder ansetzen', ok:'Wieder ansetzen'})) tourRpc('tour_edition', {p_edition:eid, p_action:'restore'}, 'Termin steht wieder');
+    return;
+  }
+  const v = await dlg('<h3 class="dtitle">' + esc(tourDate(x.starts_at, true)) + '</h3><p class="dmsg">Verschieben:</p>' + tourDtInputs(x.starts_at),
+    [{t:'Verschieben', v:o=>({move:tourDtRead(o)}), cls:'primary', primary:true}, {t:'Termin absagen', v:'cancel', cls:'dangerbtn'}, {t:'Abbrechen', v:null, cancel:true}]);
+  if(!v) return;
+  if(v === 'cancel'){ if(await ask('Wer angemeldet ist, sieht den Termin als abgesagt.', {title:'Termin absagen?', ok:'Absagen', danger:true})) tourRpc('tour_edition', {p_edition:eid, p_action:'cancel'}, 'Termin abgesagt'); return }
+  if(!v.move) return toast('Datum und Uhrzeit fehlen');
+  tourRpc('tour_edition', {p_edition:eid, p_action:'move', p_starts_at:v.move}, 'Termin verschoben');
+}
+async function tourEditionAdd(d){
+  const v = await dlg('<h3 class="dtitle">Zusatztermin</h3>' + tourDtInputs(null), [{t:'Hinzufügen', v:o=>tourDtRead(o) || '', cls:'primary', primary:true}, {t:'Abbrechen', v:null, cancel:true}]);
+  if(v === null) return; if(!v) return toast('Datum und Uhrzeit fehlen');
+  tourRpc('tour_edition_add', {p_tour:d.id, p_starts_at:v}, 'Termin hinzugefügt');
+}
+async function tourSeries(d, act){
+  if(act === 'pause'){
+    const v = await dlg('<h3 class="dtitle">Serie pausieren</h3><p class="dmsg">Geplante Termine in der Pause fallen weg (mit Anmeldungen: abgesagt).</p>'
+      + '<label class="telbl">Bis (leer = bis auf Weiteres)<input type="date" class="dinput" id="tdU"></label>',
+      [{t:'Pausieren', v:o=>({u:o.querySelector('#tdU').value}), cls:'primary', primary:true}, {t:'Abbrechen', v:null, cancel:true}]);
+    if(!v) return;
+    return tourRpc('tour_series', {p_tour:d.id, p_action:'pause', p_until:v.u ? new Date(v.u + 'T00:00').toISOString() : null}, 'Serie pausiert');
+  }
+  if(act === 'end'){
+    if(!await ask('Es werden keine neuen Termine mehr geplant. Geplante Termine werden abgesagt. Fortsetzen geht später wieder.', {title:'Serie beenden?', ok:'Beenden', danger:true})) return;
+    return tourRpc('tour_series', {p_tour:d.id, p_action:'end'}, 'Serie beendet');
+  }
+  tourRpc('tour_series', {p_tour:d.id, p_action:'resume'}, 'Serie läuft wieder');
+}
+
+/* ---------- Eine Partie live ansehen: Torverlauf je Satz mit Dominanzlinie ---------- */
+async function tourMatchLoad(){
+  const id = TU.match; if(!id) return;
+  try{
+    const sb = await sbInit();
+    const {data, error} = await sb.rpc('tour_match_view', {p_match:id, p_code:TU.d && TU.d.code || null});
+    if(error) throw error;
+    if(TU.match === id){ TU.mv = data; TU.mvErr = null }
+  }catch(e){ if(TU.match === id) TU.mvErr = errText(e, 'Partie konnte nicht geladen werden') }
+  if(curScreen() === 'tour' && TU.match === id) renderTour();
+  tourPoll();
+}
+function renderTourMatch(el, d){
+  const m = TU.mv;
+  let h = '<button class="link" id="tuMBack" style="padding-left:0">‹ Zurück zum Turnier</button>';
+  if(!m || m.id !== TU.match){ el.innerHTML = h + '<div class="card"><p class="hint" style="margin:0">' + esc(TU.mvErr || 'Wird geladen …') + '</p></div>'; $('#tuMBack').onclick = tourMatchBack; return }
+  const set = (m.sets || []).find(x=>x.winner_team == null) || (m.sets || []).slice(-1)[0] || {score1:0, score2:0};
+  const nm = t=>(m.players || []).filter(p=>p.team === t).map(p=>esc(p.nickname)).join(' + ');
+  const sl = (d.slots || []).find(x=>x.match === m.id);
+  h += '<div class="card tumatch"><div class="tutbl"><b>' + esc(m.table || 'Tisch') + '</b><small>' + (m.state === 'running' ? 'läuft' + (sl ? ' · ' + tourClock(sl) : '') : 'beendet') + '</small></div>'
+    + '<div class="tuteams big"><span>' + nm(1) + '</span><b class="tusc">' + (set.score1 || 0) + ' : ' + (set.score2 || 0) + '</b><span>' + nm(2) + '</span></div></div>';
+  // Spielkarte aus der Spielansicht wiederverwenden (pGoalsCard/pSetChart lesen das globale L)
+  let chart = '';
+  if(typeof pGoalsCard === 'function'){
+    const keep = typeof L !== 'undefined' ? L : null;
+    try{ L = {id:m.id, state:m.state, players:m.players || [], goals:m.goals || [], detail:m.detail, mode:m.mode, resultOnly:false}; chart = pGoalsCard() }
+    catch(e){ chart = '' } finally{ L = keep }
+  }
+  h += chart || '<div class="card"><h2>Torverlauf</h2><p class="hint" style="margin:0">Noch keine Tore.</p></div>';
+  if(m.state === 'running') h += '<p class="hint center">Aktualisiert sich alle 3 Sekunden.</p>';
+  el.innerHTML = h;
+  $('#tuMBack').onclick = tourMatchBack;
+  el.querySelectorAll('.tlgoals').forEach(x=>{ x.open = true });
+}
+function tourMatchBack(){ TU.match = null; TU.mv = null; renderTour(); tourLoad() }
 
 function tourWire(el, d){
   const on = (id, f)=>{ const b = $('#' + id); if(b) b.onclick = f };
@@ -285,7 +409,7 @@ function tourWire(el, d){
     tourRpc('tour_finish', {p_tour:d.id, p_cancel:false}, 'Turnier beendet');
   });
   on('tuCancel', async ()=>{
-    if(!await ask('Alle Anmeldungen für diesen Termin verfallen.' + (d.weekly ? ' Der nächste Termin wird angelegt.' : ''), {title:'Termin absagen?', ok:'Absagen', danger:true})) return;
+    if(!await ask('Alle Anmeldungen für diesen Termin verfallen.' + (d.weekly ? ' Die anderen Termine bleiben.' : ''), {title:'Termin absagen?', ok:'Absagen', danger:true})) return;
     tourRpc('tour_finish', {p_tour:d.id, p_cancel:true}, 'Termin abgesagt');
   });
   const ciShow = ()=>tourShowCheckin(d);
@@ -298,8 +422,17 @@ function tourWire(el, d){
   on('tuCount', e=>{ clearTimeout(TU.timer); pMineOpen(e.currentTarget.dataset.m) });
   on('tuAcct', ()=>tourAccount(true));
   on('tuHave', ()=>tourAccount(false));
-  el.querySelectorAll('[data-tures]').forEach(b=>b.onclick = ()=>tourResult(d, b.dataset.tures));
-  el.querySelectorAll('[data-tumove]').forEach(b=>b.onclick = ()=>tourMove(d, b.dataset.tumove));
+  el.querySelectorAll('[data-tures]').forEach(b=>b.onclick = e=>{ e.stopPropagation(); tourResult(d, b.dataset.tures) });
+  el.querySelectorAll('[data-tuwatch]').forEach(b=>b.onclick = e=>{ if(e.target.closest('[data-tures],[data-tumove]')) return; TU.match = b.dataset.tuwatch; TU.mv = null; renderTour(); tourMatchLoad(); window.scrollTo(0, 0) });
+  el.querySelectorAll('[data-tueg]').forEach(b=>b.onclick = ()=>tourEditionAct(d, b.dataset.tueg));
+  el.querySelectorAll('[data-tureg]').forEach(b=>b.onclick = ()=>tourRpc('tour_register', {p_code:d.code, p_edition:b.dataset.tureg}, 'Angemeldet'));
+  el.querySelectorAll('[data-tuunreg]').forEach(b=>b.onclick = ()=>tourRpc('tour_leave', {p_tour:d.id, p_edition:b.dataset.tuunreg}, 'Abgemeldet'));
+  on('tuMoveE', e=>tourEditionAct(d, e.currentTarget.dataset.e));
+  on('tuAddE', ()=>tourEditionAdd(d));
+  on('tuPause', ()=>tourSeries(d, 'pause'));
+  on('tuResume', ()=>tourSeries(d, 'resume'));
+  on('tuEndS', ()=>tourSeries(d, 'end'));
+  el.querySelectorAll('[data-tumove]').forEach(b=>b.onclick = e=>{ e.stopPropagation(); tourMove(d, b.dataset.tumove) });
   el.querySelectorAll('[data-tup]').forEach(b=>b.onclick = ()=>tourPlayerAct(d, b.dataset.tup, b.dataset.nick, b.dataset.st));
 }
 
@@ -423,7 +556,7 @@ function tourGroupWire(gid){
 }
 function tourListRow(t){
   const when = t.starts_at ? new Date(t.starts_at).toLocaleDateString('de-DE', {weekday:'short', day:'2-digit', month:'2-digit'}) + ' ' + new Date(t.starts_at).toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'}) : '';
-  return '<button class="pickrow" data-tour="' + t.id + '">' + esc(t.name) + '<small>' + [TOUR_ST[t.state] || '', when, t.weekly ? 'wöchentlich' : '',
+  return '<button class="pickrow" data-tour="' + t.id + '">' + esc(t.name) + '<small>' + [TOUR_ST[t.state] || '', when, t.ended ? 'beendet' : t.paused ? 'pausiert' : '',
     t.group && !TG.gid ? esc(t.group) + (t.city ? ', ' + esc(t.city) : '') : '', t.count ? t.count + ' dabei' : ''].filter(Boolean).join(' · ') + '</small></button>';
 }
 // Entdecken › Turniere: öffentliche Turniere
@@ -447,7 +580,7 @@ function renderTourList(el, subHead){
 /* ---------- Anlegen / Bearbeiten ---------- */
 function tourDefaults(gid){
   const t = new Date(Date.now() + 864e5); t.setHours(20, 0, 0, 0);
-  return {name:'', weekly:false, date:t.toISOString().slice(0, 10), time:'20:00', group:gid || ((PL.groups || [])[0] || {}).id || null,
+  return {name:'', kind:'once', nth:0, dates:[], now:false, date:t.toLocaleDateString('sv-SE'), time:'20:00', group:gid || ((PL.groups || [])[0] || {}).id || null,
           tables:null, gps:7, time_min:0, draw:true, pub:false, max:60};
 }
 async function tourNew(gid){
@@ -460,7 +593,10 @@ async function tourNew(gid){
 }
 function tourEditOpen(d){
   const e = d.edition || {}, s = Object.assign({}, d.settings || {}, e.settings || {}), t = e.starts_at ? new Date(e.starts_at) : null;
-  TE.f = {name:d.name, weekly:d.weekly, date:t ? t.toLocaleDateString('sv-SE') : '', time:t ? t.toTimeString().slice(0, 5) : '20:00', group:d.group.id,
+  const sc = d.schedule || {kind:'once'};
+  TE.f = {name:d.name, kind:sc.kind || 'once', nth:sc.nth || 0, now:false,
+          dates:(sc.dates || []).map(x=>({date:String(x).slice(0, 10), time:String(x).slice(11, 16)})),
+          date:sc.start && sc.kind !== 'once' ? sc.start : t ? t.toLocaleDateString('sv-SE') : '', time:sc.time || (t ? t.toTimeString().slice(0, 5) : '20:00'), group:d.group.id,
           tables:(d.tables || []).filter(x=>x.active).map(x=>x.id), gps:s.gps || 7, time_min:s.time || 0, draw:s.draw !== false, pub:!!d.public, max:s.max || 60};
   TE.mode = 'all'; TE.step = 1; TE.id = d.id; TE.from = 'tour'; TE.state = e.state;
   show('touredit'); renderTourEdit();
@@ -472,6 +608,7 @@ function tourTablesFor(gid){
       catch(e){ TE.tables[gid] = [] }
       if(TE.f && TE.f.group === gid && TE.f.tables === null) TE.f.tables = TE.tables[gid].map(t=>t.id);
       if(curScreen() === 'touredit') renderTourEdit() })() }
+  if(TE.tables[gid] && TE.f && TE.f.group === gid && TE.f.tables === null) TE.f.tables = TE.tables[gid].map(t=>t.id);
   return TE.tables[gid];
 }
 const TE_STEPS = ['Name und Termin', 'Ort und Tische', 'Vorrunde', 'Sichtbarkeit', 'Übersicht'];
@@ -482,11 +619,24 @@ function renderTourEdit(){
   let h = '<button class="link" id="teBack" style="padding-left:0">‹ ' + (TE.id ? 'Zurück zum Turnier' : 'Abbrechen') + '</button>';
   h += '<h1 class="tetitle">' + (TE.id ? 'Turnier bearbeiten' : 'Turnier anlegen') + '</h1>';
   if(!all) h += '<div class="testeps">' + TE_STEPS.map((t, i)=>'<span class="' + (i + 1 === st ? 'on' : i + 1 < st ? 'done' : '') + '">' + (i + 1) + '</span>').join('') + '</div><p class="hint">' + TE_STEPS[st - 1] + '</p>';
-  if(sec(1)) h += '<div class="card"><h2>Name und Termin</h2><label class="telbl">Name</label><input class="dinput" id="teName" maxlength="40" placeholder="z. B. Dienstags-DYP" value="' + esc(f.name) + '">'
-    + '<label class="telbl">Wie oft?</label><div class="chips sc" id="teWeekly"></div>'
-    + '<div class="tedt"><label class="telbl">' + (f.weekly ? 'Erster Termin' : 'Datum') + '<input type="date" class="dinput" id="teDate" value="' + esc(f.date) + '"' + (TE.id && TE.state !== 'signup' ? ' disabled' : '') + '></label>'
-    + '<label class="telbl">Uhrzeit<input type="time" class="dinput" id="teTime" value="' + esc(f.time) + '"' + (TE.id && TE.state !== 'signup' ? ' disabled' : '') + '></label></div>'
-    + (f.weekly ? '<p class="hint">Nach jedem Turnierabend legt die App den nächsten Termin eine Woche später an. Link und Name bleiben gleich.</p>' : '') + '</div>';
+  if(sec(1)){
+    const dis = TE.id && TE.state !== 'signup' && f.kind === 'once' ? ' disabled' : '';
+    const dw = f.date ? TOUR_DOW[new Date(f.date + 'T12:00').getDay()] : '';
+    const nthAuto = f.date ? Math.floor((new Date(f.date + 'T12:00').getDate() - 1) / 7) + 1 : 1;
+    h += '<div class="card"><h2>Name und Termin</h2><label class="telbl">Name</label><input class="dinput" id="teName" maxlength="40" placeholder="z. B. Dienstags-DYP" value="' + esc(f.name) + '">'
+      + '<label class="telbl">Wie oft?</label><div class="chips sc tewrap" id="teKind"></div>';
+    if(f.kind === 'dates'){
+      h += '<div id="teDates">' + (f.dates.length ? f.dates.map((x, i)=>'<div class="tedt terow"><input type="date" class="dinput" data-tdd="' + i + '" value="' + esc(x.date) + '"><input type="time" class="dinput" data-tdt="' + i + '" value="' + esc(x.time || '20:00') + '"><button class="link" data-tdx="' + i + '" aria-label="Termin entfernen">✕</button></div>').join('') : '<p class="hint">Noch kein Termin.</p>')
+        + '</div><button class="big" id="teDateAdd">＋ Termin</button><p class="hint">Unregelmäßig: jeden Termin einzeln eintragen. Später kannst du weitere hinzufügen.</p>';
+    } else {
+      h += '<div class="tedt"><label class="telbl">' + (f.kind === 'once' ? 'Datum' : 'Erster Termin') + '<input type="date" class="dinput" id="teDate" value="' + esc(f.date) + '"' + dis + '></label>'
+        + '<label class="telbl">Uhrzeit<input type="time" class="dinput" id="teTime" value="' + esc(f.time) + '"' + dis + '></label></div>';
+      if(f.kind === 'monthly') h += '<label class="telbl">Welcher ' + esc(dw) + ' im Monat?</label><div class="chips sc" id="teNth"></div>';
+      if(f.kind !== 'once') h += '<p class="hint">' + esc(tourRhythm({kind:f.kind, dow:f.date ? new Date(f.date + 'T12:00').getDay() : null, nth:f.nth || nthAuto, time:f.time})) + '. Die App plant die nächsten 4 Termine; einzelne kannst du absagen oder verschieben, die Serie pausieren.</p>';
+      else if(!TE.id) h += '<button class="link" id="teNow">Jetzt starten – spontanes Turnier heute</button>';
+    }
+    h += '</div>';
+  }
   if(sec(2)){
     const gs = PL.groups || [], tb = tourTablesFor(f.group);
     h += '<div class="card"><h2>Ort und Tische</h2>';
@@ -506,7 +656,7 @@ function renderTourEdit(){
   if(!all && st === 5){
     const g = (PL.groups || []).find(x=>x.id === f.group);
     h += '<div class="card"><h2>Übersicht</h2><div class="tesum">'
-      + '<p><b>' + esc(f.name || '–') + '</b></p><p>' + (f.weekly ? 'Wöchentlich ab ' : '') + esc(f.date) + ' · ' + esc(f.time) + ' Uhr</p>'
+      + '<p><b>' + esc(f.name || '–') + '</b></p><p>' + (f.kind === 'dates' ? f.dates.length + ' Termine' : (f.kind !== 'once' ? esc(tourRhythm(tourSchedOf(f))) + ' · ab ' : '') + esc(f.date) + ' · ' + esc(f.time) + ' Uhr') + '</p>'
       + '<p>' + esc(g ? g.name : '') + ' · ' + ((f.tables || []).length) + ' Tisch' + ((f.tables || []).length === 1 ? '' : 'e') + '</p>'
       + '<p>Bis ' + f.gps + ' Tore' + (f.time_min ? ' · ' + f.time_min + ' min' : '') + (f.draw ? ' · Unentschieden möglich' : '') + '</p>'
       + '<p>' + (f.pub ? 'Öffentlich' : 'Nicht öffentlich') + ' · max. ' + f.max + ' Teilnehmer</p></div></div>';
@@ -515,11 +665,22 @@ function renderTourEdit(){
   else h += '<div class="two"><button class="big" id="tePrev">' + (st === 1 ? 'Abbrechen' : 'Zurück') + '</button><button class="big primary" id="teNext">' + (st === 5 ? 'Turnier anlegen' : 'Weiter') + '</button></div>'
     + (st >= 2 && st < 5 ? '<button class="link" id="teQuick">Mit Standards anlegen</button>' : '');
   el.innerHTML = h;
-  const read = ()=>{ const n = $('#teName'); if(n) f.name = n.value; const dd = $('#teDate'); if(dd) f.date = dd.value; const tt = $('#teTime'); if(tt) f.time = tt.value };
+  const read = ()=>{ const n = $('#teName'); if(n) f.name = n.value; const dd = $('#teDate'); if(dd) f.date = dd.value; const tt = $('#teTime'); if(tt) f.time = tt.value;
+    el.querySelectorAll('[data-tdd]').forEach(x=>{ f.dates[+x.dataset.tdd].date = x.value }); el.querySelectorAll('[data-tdt]').forEach(x=>{ f.dates[+x.dataset.tdt].time = x.value }) };
   const re = ()=>{ read(); renderTourEdit() };
   const back = ()=>{ if(TE.id) return tourOpen(TE.id); go(TE.from === 'tour' ? 'play' : (TE.from || 'groups')) };
   $('#teBack').onclick = back;
-  if($('#teWeekly')) chips($('#teWeekly'), [{v:false, t:'Einmalig'}, {v:true, t:'Jede Woche'}], v=>f.weekly === v, v=>{ read(); f.weekly = v }, renderTourEdit);
+  if($('#teKind')) chips($('#teKind'), [{v:'once', t:'Einmalig'}, {v:'weekly', t:'Jede Woche'}, {v:'biweekly', t:'Alle 2 Wochen'}, {v:'monthly', t:'Monatlich'}, {v:'dates', t:'Eigene Termine'}],
+    v=>f.kind === v, v=>{ read(); f.kind = v; if(v === 'dates' && !f.dates.length) f.dates = [{date:f.date, time:f.time}] }, renderTourEdit);
+  if($('#teNth')){ const auto = f.date ? Math.floor((new Date(f.date + 'T12:00').getDate() - 1) / 7) + 1 : 1;
+    chips($('#teNth'), [1, 2, 3, 4, -1].map(n=>({v:n, t:TOUR_NTH[n]})), v=>(f.nth || auto) === v, v=>{ read(); f.nth = v }, renderTourEdit) }
+  el.querySelectorAll('[data-tdx]').forEach(b=>b.onclick = ()=>{ read(); f.dates.splice(+b.dataset.tdx, 1); renderTourEdit() });
+  const da = $('#teDateAdd'); if(da) da.onclick = ()=>{ read(); const last = f.dates[f.dates.length - 1];
+    const nd = last && last.date ? new Date(Date.parse(last.date + 'T12:00') + 7 * 864e5).toLocaleDateString('sv-SE') : f.date;
+    f.dates.push({date:nd, time:(last && last.time) || f.time}); renderTourEdit() };
+  const nw = $('#teNow'); if(nw) nw.onclick = ()=>{ read(); if(btrim(f.name).length < 3) return toast('Gib zuerst einen Namen ein');
+    const n = new Date(); f.now = true; f.date = n.toLocaleDateString('sv-SE'); f.time = n.toTimeString().slice(0, 5);
+    if(TE.mode === 'all') return save(); TE.step = 2; renderTourEdit(); toast('Termin: jetzt. Wähle noch die Tische.') };
   if($('#teGroup')) chips($('#teGroup'), (PL.groups || []).map(g=>({v:g.id, t:g.name})), v=>f.group === v, v=>{ read(); if(f.group !== v){ f.group = v; f.tables = null } }, renderTourEdit);
   el.querySelectorAll('[data-tet]').forEach(c=>c.onchange = ()=>{ read(); f.tables = [...el.querySelectorAll('[data-tet]:checked')].map(x=>x.dataset.tet) });
   if($('#teGps')) slider($('#teGps'), {min:3, max:15, step:1, value:f.gps, fmt:n=>n + ' Tore', onInput:v=>{ f.gps = v }, after:re});
@@ -528,18 +689,23 @@ function renderTourEdit(){
   if($('#tePub')) chips($('#tePub'), [{v:false, t:'Nicht öffentlich'}, {v:true, t:'Öffentlich'}], v=>f.pub === v, v=>{ read(); f.pub = v }, renderTourEdit);
   if($('#teMax')) slider($('#teMax'), {min:8, max:60, step:4, value:f.max, fmt:n=>n + ' Spieler', onInput:v=>{ f.max = v }, after:re});
   const ok1 = ()=>{ read(); if(btrim(f.name).length < 3){ toast('Der Name braucht mindestens 3 Zeichen'); return false }
+    if(f.kind === 'dates'){ f.dates = f.dates.filter(x=>x.date); if(!f.dates.length){ toast('Trag mindestens einen Termin ein'); return false } return true }
     if(!f.date || !f.time){ toast('Datum und Uhrzeit fehlen'); return false } return true };
   const ok2 = ()=>{ if(!f.group){ toast('Wähle eine Gruppe'); return false } return true };
   const save = async ()=>{
     read(); if(!ok1() || !ok2()) return;
-    const starts = new Date(f.date + 'T' + f.time).toISOString();
+    if(f.tables === null) f.tables = (TE.tables[f.group] || []).map(t=>t.id);
+    const sc = tourSchedOf(f), first = f.kind === 'dates' ? f.dates.map(x=>x.date + 'T' + (x.time || '20:00')).sort()[0] : f.date + 'T' + f.time;
+    const starts = f.now ? new Date().toISOString() : new Date(first).toISOString();
     const settings = {gps:f.gps, time:f.time_min || null, draw:f.draw, max:f.max};
-    const args = {p_name:btrim(f.name), p_settings:settings, p_tables:f.tables || [], p_public:f.pub, p_weekly:f.weekly, p_starts_at:starts};
+    const args = {p_name:btrim(f.name), p_settings:settings, p_tables:f.tables || [], p_public:f.pub, p_schedule:sc, p_starts_at:starts};
     try{
       const {sb} = await pSb();
       const r = TE.id ? await sb.rpc('tour_update', Object.assign({p_tour:TE.id}, args)) : await sb.rpc('tour_create', Object.assign({p_group:f.group}, args));
       if(r.error) throw r.error;
-      toast(TE.id ? 'Gespeichert' : 'Turnier angelegt');
+      let opened = false;
+      if(!TE.id && f.now){ const o = await sb.rpc('tour_open', {p_tour:r.data.id}); opened = !o.error; if(o.error) toast(errText(o.error, 'Angelegt, aber noch nicht geöffnet')) }
+      if(!f.now || opened) toast(TE.id ? 'Gespeichert' : opened ? 'Turnier ist offen – zeig den Check-in-Code' : 'Turnier angelegt');
       TG.gid = null; TU.from = TE.from === 'tour' ? (TU.from || 'play') : (TE.from || 'groups');
       tourOpen(TE.id || r.data.id);
     }catch(e){ toast(errText(e, 'Nicht gespeichert')) }
@@ -555,6 +721,13 @@ function renderTourEdit(){
   const qk = $('#teQuick'); if(qk) qk.onclick = ()=>{ if(ok2()) save() };
 }
 function btrim(s){ return String(s || '').trim() }
+function tourSchedOf(f){
+  if(f.kind === 'dates') return {kind:'dates', dates:f.dates.filter(x=>x.date).map(x=>x.date + 'T' + (x.time || '20:00')).sort()};
+  if(f.kind === 'once' || f.now) return {kind:'once'};
+  const dt = new Date(f.date + 'T12:00'), o = {kind:f.kind, dow:dt.getDay(), time:f.time, start:f.date};
+  if(f.kind === 'monthly') o.nth = f.nth || Math.floor((dt.getDate() - 1) / 7) + 1;
+  return o;
+}
 
 /* ---------- Zählansicht: Zeitlimit ---------- */
 function tourMineClock(){

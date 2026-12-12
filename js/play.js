@@ -1243,6 +1243,11 @@ async function pLobbyLoad(id){
     clkFrom(id, m.data);
     const st = await sb.rpc('match_state', {p_match:id});
     L.live = st.error ? null : st.data;
+    // v3.81: Zuschauer sehen den Torverlauf je Satz mit Dominanzlinie live
+    if(m.data.detail === 'full'){
+      const gg = await sb.from('goals').select('set_no,seq,team,scorer_id,scorer_position,own_goal,t').eq('match_id', id).order('set_no').order('seq');
+      L.goals = gg.error ? [] : (gg.data || []);
+    }
   }
   // Für ein durchgespieltes Spiel zusätzlich Ergebnis und Bestätigungen
   if(['finished','confirmed','disputed'].includes(L.state)){
@@ -1499,7 +1504,7 @@ function pGoalsCard(){
     const s1 = sg.filter(x=>x.team === 1).length, s2 = sg.length - s1; let a = 0, b = 0;
     h += '<div class="tlset"><div class="blockh">Satz ' + set + ' <small>' + s1 + ':' + s2 + (sg.length > 1 && t1 > t0 ? ' · ' + pMMSS(t1 - t0) + ' min' : '') + '</small></div>'
       + pSetChart(gs, set, swaps)
-      + '<details class="tlgoals"><summary>Tore anzeigen (' + sg.length + ')</summary>';
+      + '<details class="tlgoals"' + (L.state === 'running' ? ' open' : '') + '><summary>Tore anzeigen (' + sg.length + ')</summary>';
     for(const g of sg){
       const w = swaps.find(z=>gs[z.to] === g);
       if(w) h += '<div class="swrow">⇄ Positionstausch · ' + (nm(w.off) ? esc(nm(w.off)) : '?') + ' vorne, ' + (nm(w.def) ? esc(nm(w.def)) : '?') + ' hinten</div>';
@@ -1579,6 +1584,7 @@ function renderLobby(){
   if(['lobby','running'].includes(L.state) && pMyTeam()){ pAutoDevice(); h += pDevCard() }
 
   if(det) h += pGoalsCard() + pFactsCard();
+  else if(L.state === 'running' && L.detail === 'full' && (L.goals || []).length) h += pGoalsCard();
 
   // Lobby-Abend (v3.60): Tisch-Grafik statt Liste; Start, Bank und Mehr gehören dazu
   if(lob){ h += lpPitch(duel);

@@ -276,7 +276,16 @@
   function TDB(){ for(const k of ['tournaments','tournament_editions','tournament_staff','tournament_tables','tournament_players','tournament_rounds','tournament_byes','tournament_slots']) DB[k]=DB[k]||[] }
   const TME=()=>DB.players.find(p=>p.user_id===UID());
   const TSET=p=>{ p=p||{}; return {gps:p.gps||7, time:p.time||null, draw:p.draw!==false, ko_gps:7, ko_stw:1, final_stw:2, third:false, max:p.max||60} };
-  const TLIVE=tid=>{ TDB(); return DB.tournament_editions.filter(e=>e.tournament_id===tid&&['signup','open','prelim','ko'].includes(e.state)).slice(-1)[0]||null };
+  const TLIVE=tid=>{ TDB(); const l=DB.tournament_editions.filter(e=>e.tournament_id===tid&&['signup','open','prelim','ko'].includes(e.state));
+    return l.find(e=>e.state!=='signup')||l.sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at))[0]||null };
+  function TPLAN(tid){ const t=DB.tournaments.find(x=>x.id===tid); if(!t||t.deleted_at||t.ended_at) return; const sc=t.schedule||{kind:'once'};
+    const add=ts=>{ if(Date.parse(ts)<=Date.now()) return; if(t.paused_until&&(t.paused_until==='infinity'||Date.parse(ts)<Date.parse(t.paused_until))) return;
+      if(DB.tournament_editions.some(e=>e.tournament_id===tid&&new Date(e.starts_at).toDateString()===new Date(ts).toDateString())) return;
+      DB.tournament_editions.push({id:uid(), tournament_id:tid, starts_at:new Date(ts).toISOString(), state:'signup', settings:t.settings, created_at:new Date().toISOString()}) };
+    if(sc.kind==='dates'){ (sc.dates||[]).forEach(x=>add(new Date(x).toISOString())); return }
+    if(sc.kind==='once') return;
+    const step=(sc.kind==='biweekly'?14:sc.kind==='monthly'?28:7)*864e5; let ts=Date.parse(sc.start+'T'+(sc.time||'20:00'));
+    for(let i=0;i<60&&DB.tournament_editions.filter(e=>e.tournament_id===tid&&e.state==='signup'&&Date.parse(e.starts_at)>Date.now()).length<4;i++){ add(new Date(ts).toISOString()); ts+=step } }
   const TSTAFF=tid=>{ TDB(); const me=TME(); const t=DB.tournaments.find(x=>x.id===tid); return !!me&&(DB.tournament_staff.some(s=>s.tournament_id===tid&&s.player_id===me.id)||(!!t&&DB.group_members.some(x=>x.group_id===t.group_id&&x.player_id===me.id&&['owner','admin'].includes(x.role)))) };
   function TTAB(tid, ids){ ids=ids||[]; DB.tournament_tables.forEach(x=>{ if(x.tournament_id===tid) x.active=ids.includes(x.table_id) });
     ids.forEach(id=>{ if(!DB.tournament_tables.some(x=>x.tournament_id===tid&&x.table_id===id)) DB.tournament_tables.push({tournament_id:tid, table_id:id, active:true}) }) }
@@ -595,13 +604,36 @@
     },
     // ---------- Turnier (v3.80): vereinfachte Abbildung von 20261213090000_turnier.sql ----------
     tour_create: a => { const me=TME(); if(!me||!DB.group_members.some(x=>x.group_id===a.p_group&&x.player_id===me.id)) return res(null,{message:'Turniere legt an, wer in der Gruppe ist',code:'42501'});
-      TDB(); const t={id:uid(), group_id:a.p_group, name:String(a.p_name).trim(), is_public:!!a.p_public, code:'TU'+String(seq).padStart(6,'0'), weekly:!!a.p_weekly, settings:TSET(a.p_settings), created_by:me.id, deleted_at:null};
+      TDB(); const sc=a.p_schedule||{kind:'once'}; const t={id:uid(), group_id:a.p_group, name:String(a.p_name).trim(), is_public:!!a.p_public, code:'TU'+String(seq).padStart(6,'0'), weekly:sc.kind!=='once', schedule:sc, settings:TSET(a.p_settings), created_by:me.id, deleted_at:null};
       DB.tournaments.push(t); DB.tournament_staff.push({tournament_id:t.id, player_id:me.id, role:'lead'});
-      TTAB(t.id, a.p_tables); DB.tournament_editions.push({id:uid(), tournament_id:t.id, starts_at:a.p_starts_at, state:'signup', checkin_code:null, settings:t.settings, created_at:new Date().toISOString()});
+      TTAB(t.id, a.p_tables); if(sc.kind==='once') DB.tournament_editions.push({id:uid(), tournament_id:t.id, starts_at:a.p_starts_at, state:'signup', checkin_code:null, settings:t.settings, created_at:new Date().toISOString()});
+      TPLAN(t.id);
       persist(); return res({id:t.id, code:t.code}) },
     tour_update: a => { TDB(); if(!TSTAFF(a.p_tour)) return res(null,{message:'Nur die Turnierleitung darf das',code:'42501'});
-      const t=DB.tournaments.find(x=>x.id===a.p_tour); Object.assign(t,{name:String(a.p_name).trim(), settings:TSET(a.p_settings), is_public:!!a.p_public, weekly:!!a.p_weekly}); TTAB(t.id, a.p_tables);
-      const e=TLIVE(t.id); if(e){ e.settings=t.settings; if(e.state==='signup') e.starts_at=a.p_starts_at; TDISP(e.id) } persist(); return res(null) },
+      const t=DB.tournaments.find(x=>x.id===a.p_tour); const sc=a.p_schedule||{kind:'once'}, changed=JSON.stringify(sc)!==JSON.stringify(t.schedule);
+      Object.assign(t,{name:String(a.p_name).trim(), settings:TSET(a.p_settings), is_public:!!a.p_public, schedule:sc, weekly:sc.kind!=='once'}); TTAB(t.id, a.p_tables);
+      if(changed) DB.tournament_editions=DB.tournament_editions.filter(e=>!(e.tournament_id===t.id&&e.state==='signup'&&!DB.tournament_players.some(p=>p.edition_id===e.id)));
+      const e=TLIVE(t.id); if(e){ e.settings=t.settings; if(e.state==='signup'&&sc.kind==='once') e.starts_at=a.p_starts_at; TDISP(e.id) }
+      else if(sc.kind==='once') DB.tournament_editions.push({id:uid(), tournament_id:t.id, starts_at:a.p_starts_at, state:'signup', settings:t.settings, created_at:new Date().toISOString()});
+      TPLAN(t.id); persist(); return res(null) },
+    tour_edition: a => { TDB(); const e=DB.tournament_editions.find(x=>x.id===a.p_edition); if(!TSTAFF(e.tournament_id)) return res(null,{message:'Nur die Turnierleitung darf das',code:'42501'});
+      if(a.p_action==='cancel'){ e.state='cancelled'; TPLAN(e.tournament_id) } else if(a.p_action==='move') e.starts_at=a.p_starts_at; else if(a.p_action==='restore') e.state='signup';
+      persist(); return res(null) },
+    tour_edition_add: a => { TDB(); if(!TSTAFF(a.p_tour)) return res(null,{message:'Nur die Turnierleitung darf das',code:'42501'}); const t=DB.tournaments.find(x=>x.id===a.p_tour);
+      if(DB.tournament_editions.some(e=>e.tournament_id===t.id&&e.state==='signup'&&new Date(e.starts_at).toDateString()===new Date(a.p_starts_at).toDateString())) return res(null,{message:'An diesem Tag gibt es schon einen Termin',code:'P0001'});
+      const e={id:uid(), tournament_id:t.id, starts_at:a.p_starts_at, state:'signup', settings:t.settings, created_at:new Date().toISOString()}; DB.tournament_editions.push(e); t.ended_at=null; persist(); return res(e.id) },
+    tour_series: a => { TDB(); if(!TSTAFF(a.p_tour)) return res(null,{message:'Nur die Turnierleitung darf das',code:'42501'}); const t=DB.tournaments.find(x=>x.id===a.p_tour);
+      const fut=e=>e.tournament_id===t.id&&e.state==='signup';
+      if(a.p_action==='pause'){ t.paused_until=a.p_until||'infinity'; const lim=a.p_until?Date.parse(a.p_until):Infinity;
+        DB.tournament_editions.filter(e=>fut(e)&&Date.parse(e.starts_at)<lim).forEach(e=>{ e.state='cancelled' }); TPLAN(t.id) }
+      else if(a.p_action==='resume'){ t.paused_until=null; t.ended_at=null; TPLAN(t.id) }
+      else if(a.p_action==='end'){ t.ended_at=new Date().toISOString(); DB.tournament_editions.filter(fut).forEach(e=>{ e.state='cancelled' }) }
+      persist(); return res(null) },
+    tour_match_view: a => { TDB(); const m=DB.matches.find(x=>x.id===a.p_match); if(!m||!m.edition_id) return res(null,{message:'Kein Turnierspiel',code:'P0001'});
+      const sl=DB.tournament_slots.find(x=>x.id===m.slot_id), tb=sl&&(DB.kicker_tables||[]).find(k=>k.id===sl.table_id);
+      return res({id:m.id, state:m.state, detail:m.detail, mode:m.mode, gps:m.goals_per_set, stw:m.sets_to_win, started_at:m.started_at, time_limit:m.time_limit, table:tb?tb.name:null,
+        players:DB.match_players.filter(x=>x.match_id===m.id).map(x=>{ const p=DB.players.find(y=>y.id===x.player_id)||{}; return {player_id:x.player_id, team:x.team, position:x.position, nickname:p.nickname, kind:p.kind} }),
+        sets:DB.match_sets.filter(x=>x.match_id===m.id), goals:DB.goals.filter(g=>g.match_id===m.id).sort((x,y)=>x.set_no-y.set_no||x.seq-y.seq)}) },
     tour_delete: a => { TDB(); if(!TSTAFF(a.p_tour)) return res(null,{message:'Nur die Turnierleitung darf das',code:'42501'}); const e=TLIVE(a.p_tour);
       if(e&&['prelim','ko'].includes(e.state)) return res(null,{message:'Das Turnier läuft. Beende es zuerst.',code:'P0001'});
       if(e){ e.state='cancelled'; e.checkin_code=null } DB.tournaments.find(x=>x.id===a.p_tour).deleted_at=new Date().toISOString(); persist(); return res(null) },
@@ -619,7 +651,11 @@
           return {id:s.id, round:(DB.tournament_rounds.find(r=>r.id===s.round_id)||{}).no, ord:s.ord, state:s.state, table:tb?tb.name:null, table_id:s.table_id||null, match:s.match_id||null,
             t1:[s.p1,s.p2], t2:[s.p3,s.p4], n:[nm(s.p1),nm(s.p2),nm(s.p3),nm(s.p4)], s1:ms.score1==null?null:ms.score1, s2:ms.score2==null?null:ms.score2, w:ms.winner_team==null?null:ms.winner_team, started:m.started_at||null, limit:m.time_limit||null} });
       const lr=DB.tournament_rounds.filter(r=>r.edition_id===e.id).sort((x,y)=>y.no-x.no)[0];
-      return res({id:t.id, name:t.name, code:t.code, public:t.is_public, weekly:t.weekly, settings:t.settings,
+      const meP=me;
+      const upcoming=DB.tournament_editions.filter(x=>x.tournament_id===t.id&&x.id!==e.id&&(x.state==='signup'||(staff&&x.state==='cancelled'&&Date.parse(x.starts_at)>Date.now()))).sort((x,y)=>Date.parse(x.starts_at)-Date.parse(y.starts_at))
+        .map(x=>({id:x.id, starts_at:x.starts_at, state:x.state, count:DB.tournament_players.filter(p=>p.edition_id===x.id&&['registered','active'].includes(p.status)).length,
+          mine:meP?((DB.tournament_players.find(p=>p.edition_id===x.id&&p.player_id===meP.id)||{}).status||null):null}));
+      return res({id:t.id, name:t.name, code:t.code, public:t.is_public, weekly:t.weekly, settings:t.settings, schedule:t.schedule||{kind:'once'}, paused_until:t.paused_until||null, ended:!!t.ended_at, upcoming,
         group:{id:g.id, name:g.name, place:g.loc&&g.loc.name||null, city:g.loc&&g.loc.city||null, member:!!me&&DB.group_members.some(x=>x.group_id===g.id&&x.player_id===me.id)},
         staff, lead:DB.tournament_staff.filter(s=>s.tournament_id===t.id).map(s=>({id:s.player_id, nick:nm(s.player_id), role:s.role})),
         tables:DB.tournament_tables.filter(x=>x.tournament_id===t.id).map(x=>({id:x.table_id, name:((DB.kicker_tables||[]).find(k=>k.id===x.table_id)||{}).name, active:x.active})),
@@ -637,12 +673,12 @@
         const st=DB.tournament_staff.some(s=>s.tournament_id===t.id&&s.player_id===me.id);
         return (tp&&['registered','waitlist','active'].includes(tp.status))||st ? {id:t.id, name:t.name, edition:e.id, state:e.state, starts_at:e.starts_at, status:tp?tp.status:null, staff:st} : null }).filter(Boolean)) },
     tour_register: a => { TDB(); const me=TME(); const t=DB.tournaments.find(x=>x.code===String(a.p_code).toUpperCase()&&!x.deleted_at); if(!t) return res(null,{message:'Turnier nicht gefunden',code:'P0001'});
-      const e=TLIVE(t.id); if(!e||e.state==='ko') return res(null,{message:'Anmeldung ist geschlossen',code:'P0001'});
+      const e=a.p_edition?DB.tournament_editions.find(x=>x.id===a.p_edition):TLIVE(t.id); if(!e||e.state==='ko') return res(null,{message:'Anmeldung ist geschlossen',code:'P0001'});
       const ex=DB.tournament_players.find(x=>x.edition_id===e.id&&x.player_id===me.id); if(ex&&['registered','waitlist','active'].includes(ex.status)) return res(ex.status);
       const n=DB.tournament_players.filter(x=>x.edition_id===e.id&&['registered','active'].includes(x.status)).length, st=n>=e.settings.max?'waitlist':'registered';
       if(ex) Object.assign(ex,{status:st}); else DB.tournament_players.push({edition_id:e.id, player_id:me.id, status:st, checked_in_at:null, bonus:0});
       persist(); return res(st) },
-    tour_leave: a => { TDB(); const me=TME(), e=TLIVE(a.p_tour); const x=e&&DB.tournament_players.find(y=>y.edition_id===e.id&&y.player_id===me.id); if(!x) return res(null);
+    tour_leave: a => { TDB(); const me=TME(), e=a.p_edition?DB.tournament_editions.find(x=>x.id===a.p_edition):TLIVE(a.p_tour); const x=e&&DB.tournament_players.find(y=>y.edition_id===e.id&&y.player_id===me.id); if(!x) return res(null);
       if(x.status==='active'){ x.status='left'; TRESH(e.id, me.id) } else DB.tournament_players=DB.tournament_players.filter(y=>y!==x); persist(); return res(null) },
     tour_open: a => { TDB(); if(!TSTAFF(a.p_tour)) return res(null,{message:'Nur die Turnierleitung darf das',code:'42501'}); const e=TLIVE(a.p_tour);
       if(e.state!=='signup') return res(e.checkin_code); if(!DB.tournament_tables.some(x=>x.tournament_id===a.p_tour&&x.active)) return res(null,{message:'Wähle zuerst mindestens einen Tisch',code:'P0001'});
@@ -686,7 +722,7 @@
       DB.tournament_slots.filter(s=>s.edition_id===e.id&&['queued','playing'].includes(s.state)).forEach(s=>{ if(s.match_id){ const m=DB.matches.find(x=>x.id===s.match_id); if(m&&m.state==='running') m.state='cancelled' } s.state='void' });
       if(!a.p_cancel) TSTAND(e.id).forEach((r,i)=>{ DB.tournament_players.find(x=>x.edition_id===e.id&&x.player_id===r.id).final_rank=i+1 });
       e.state=a.p_cancel?'cancelled':'finished'; e.checkin_code=null; e.finished_at=new Date().toISOString();
-      if(t.weekly) DB.tournament_editions.push({id:uid(), tournament_id:t.id, starts_at:new Date(Date.parse(e.starts_at||new Date().toISOString())+7*864e5).toISOString(), state:'signup', settings:t.settings, created_at:new Date().toISOString()});
+      TPLAN(t.id);
       persist(); return res(null) },
     // Tische mit QR (v3.50) – vereinfachte Abbildung von tables_list/table_create/table_edit/table_delete/table_enter
     tables_list: a => {

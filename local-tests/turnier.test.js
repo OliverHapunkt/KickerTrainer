@@ -81,7 +81,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#teNext'); await pg.waitForTimeout(200);
   ok((await toasts()).includes('mindestens 3 Zeichen'),'Ohne Namen geht es nicht weiter');
   await pg.fill('#teName','Dienstags-DYP');
-  await pg.click('#teWeekly button:has-text("Jede Woche")'); await pg.waitForTimeout(200);
+  await pg.click('#teKind button:has-text("Jede Woche")'); await pg.waitForTimeout(200);
   await pg.click('#teNext'); await pg.waitForTimeout(700);
   ok((await pg.$$('[data-tet]')).length===2,'Schritt 2: beide Gruppentische zur Auswahl');
   ok(await pg.$$eval('[data-tet]',c=>c.every(x=>x.checked)),'… standardmäßig ausgewählt');
@@ -92,11 +92,18 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#teNext'); await pg.waitForTimeout(200);
   await pg.click('#tePub button >> nth=1'); await pg.waitForTimeout(200);
   await pg.click('#teNext'); await pg.waitForTimeout(200);
-  ok((await txt('#tourEditBody')).includes('Wöchentlich')&&(await txt('#tourEditBody')).includes('6 min'),'Übersicht fasst zusammen');
+  ok((await txt('#tourEditBody')).includes('jeden')&&(await txt('#tourEditBody')).includes('6 min'),'Übersicht fasst zusammen');
   await pg.click('#teNext'); await pg.waitForTimeout(1000);
   ok(await vis('tour'),'Angelegt → Turnierseite');
   ok((await txt('#tourBody')).includes('Dienstags-DYP')&&(await txt('#tourBody')).includes('Anmeldung offen'),'Name und Status');
   ok(!!(await pg.$('#tuShare'))&&!!(await pg.$('#tuNext')),'Anmeldelink teilen + Hauptknopf der Leitung');
+  ok((await txt('#tourBody')).includes('Weitere Termine')&&(await pg.$$('.tudate')).length===3,'Weitere Termine: 3 geplant (wöchentlich, 4 im Voraus)');
+  ok(/jeden \w+/.test(await txt('.tuhead')),'Kopf zeigt den Rhythmus: '+(await txt('.tumeta')).replace(/\s+/g,' '));
+  // Leitung sagt den 3. Termin ab
+  await pg.click('.tudate >> nth=1 >> [data-tueg]'); await pg.waitForTimeout(300);
+  await dlgBtn('Termin absagen'); await pg.waitForTimeout(300); await dlgBtn('Absagen'); await pg.waitForTimeout(900);
+  ok((await toasts()).includes('Termin abgesagt'),'Einzelnen Termin abgesagt');
+  ok((await pg.$$('.tudate.off')).length===1,'… erscheint durchgestrichen (wieder ansetzbar)');
   ok((await txt('#tuNext')).includes('Turnier öffnen'),'Als Nächstes: Turnier öffnen');
   const tcode=await pg.evaluate(()=>TU.d.code);
   // Öffnen
@@ -139,9 +146,26 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok((await txt('.tutable')).includes('Tabelle'),'Tabelle sichtbar');
   ok(await pg.evaluate(()=>TU.d.standings[0].pts)>=2,'Sieger mit 2 Punkten vorn');
   ok(await pg.evaluate(()=>TU.d.slots.filter(s=>s.state==='playing').length)===2,'Freier Tisch bekommt sofort die nächste Partie');
+  // Gespielt: Torverlauf einer fertigen Partie
+  await pg.evaluate(()=>document.querySelector('.tudone').open=true);
+  await pg.click('.tudone [data-tuwatch]'); await pg.waitForTimeout(1200);
+  ok((await txt('#tourBody')).includes('Torverlauf')&&(await txt('#tourBody')).includes('Satz 1'),'Gespielte Partie: Torverlauf je Satz');
+  ok(!!(await pg.$('#tourBody svg.tline')),'… mit Dominanzlinie');
+  await pg.click('#tuMBack'); await pg.waitForTimeout(800);
   // Leitung trägt ein Ergebnis ein
   await asUser(H); await pg.evaluate(c=>tourOpen(c),tcode); await pg.waitForTimeout(1200);
-  await pg.click('[data-tures]'); await pg.waitForTimeout(300);
+  // Live: laufende Partie antippen → Torverlauf, wächst mit jedem Tor
+  const lm=await pg.evaluate(()=>TU.d.slots.find(s=>s.state==='playing').match);
+  await pg.click('[data-tuwatch="'+lm+'"] .tutbl'); await pg.waitForTimeout(1000);
+  ok((await txt('#tourBody')).includes('Zurück zum Turnier'),'Laufende Partie: Live-Ansicht');
+  await pg.evaluate(m=>{ const sl=__fake.DB.tournament_slots.find(s=>s.match_id===m); const t0=Date.now()-60000;
+    [[1,sl.p1],[2,sl.p3]].forEach(([tm,p],i)=>__fake.DB.goals.push({match_id:m,set_no:1,seq:i+1,team:tm,scorer_id:p,scorer_position:'off',own_goal:false,t:new Date(t0+i*20000).toISOString()}));
+    const ms=__fake.DB.match_sets.find(x=>x.match_id===m); ms.score1=1; ms.score2=1; __fake.persist() }, lm);
+  await pg.waitForTimeout(3800);
+  ok(!!(await pg.$('#tourBody svg.tline'))&&(await txt('#tourBody')).includes('1 : 1'),'… nach Toren live: Stand und Dominanzlinie');
+  ok((await txt('#tourBody .tlgoals')).includes('1:1'),'… Tore je Satz aufgelistet');
+  await pg.click('#tuMBack'); await pg.waitForTimeout(800);
+  await pg.click('.tuslot [data-tures]'); await pg.waitForTimeout(300);
   await pg.fill('#tuS1','2'); await pg.fill('#tuS2','2'); await dlgBtn('Eintragen'); await pg.waitForTimeout(1200);
   ok((await toasts()).includes('Ergebnis eingetragen'),'Leitung trägt 2:2 ein');
   ok(await pg.evaluate(()=>TU.d.standings.some(r=>r.d===1)),'Unentschieden in der Tabelle');
@@ -160,7 +184,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   // Beenden → nächster Termin
   await pg.evaluate(c=>tourOpen(c),tcode); await pg.waitForTimeout(900);
   await pg.click('#tuFinish'); await pg.waitForTimeout(300); await dlgBtn('Beenden'); await pg.waitForTimeout(1200);
-  ok(await pg.evaluate(()=>__fake.DB.tournament_editions.filter(e=>e.state==='signup').length)===1,'Wöchentlich: nächster Termin angelegt');
+  ok(await pg.evaluate(()=>__fake.DB.tournament_editions.filter(e=>e.state==='signup').length)>=3,'Wöchentlich: weitere Termine geplant');
   ok((await txt('#tourBody')).includes('Anmeldung offen'),'Seite zeigt den neuen Termin');
   ok(errs.length===0,'Keine Fehler: '+errs.join(' | '));
   await br.close(); srv.close(); console.log(fails?fails+' FEHLER':'ALLE BESTANDEN'); process.exit(fails?1:0);

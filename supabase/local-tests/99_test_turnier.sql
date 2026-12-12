@@ -123,21 +123,21 @@ insert into t3 select name, id from kicker_tables;
 \echo
 select '== Anlegen ==';
 select gtst('P10 (nicht in der Gruppe) darf nicht anlegen', :'U10',
-  $$select tour_create((select id from t3 where name='G'),'X',null,null,true,false,now())$$, 'err');
+  $$select tour_create((select id from t3 where name='G'),'X',null,null,true,'{"kind":"once"}'::jsonb,now())$$, 'err');
 select gtst('P05 (Mitglied, kein Admin) legt an', :'U5',
   $$select tour_create((select id from t3 where name='G'),'Dienstags-DYP','{"gps":5}'::jsonb,
-     array[(select id from t3 where name='Tisch 1'),(select id from t3 where name='Tisch 2')],true,true,now() + interval '1 hour')$$, 'ok');
+     array[(select id from t3 where name='Tisch 1'),(select id from t3 where name='Tisch 2')],true,'{"kind":"weekly"}'::jsonb,now() + interval '1 hour')$$, 'ok');
 insert into t3 select 'T', id from tournaments;
 insert into tv select 'code', code from tournaments;
 select gtst('Fremder Tisch wird abgewiesen', :'U5',
-  $$select tour_create((select id from t3 where name='G'),'Fremd',null,array[gen_random_uuid()],false,false,now())$$, 'err');
+  $$select tour_create((select id from t3 where name='G'),'Fremd',null,array[gen_random_uuid()],false,'{"kind":"once"}'::jsonb,now())$$, 'err');
 select gtxt('Ohne Konto sichtbar (Zuschauen per Code)', null, $$select tour_view((select v from tv where k='code'))->>'name'$$, 'Dienstags-DYP');
 select gtxt('… Check-in-Code ist für Zuschauer nicht sichtbar', null, $$select coalesce(tour_view((select v from tv where k='code'))->'edition'->>'checkin','null')$$, 'null');
 select gnum('Öffentliche Liste ohne Konto', null, $$select jsonb_array_length(tour_list(''))$$, 1);
 select gnum('Suche nach Gruppenname', null, $$select jsonb_array_length(tour_list('kneipe'))$$, 1);
 select gnum('Direkter Tabellenzugriff gesperrt', 'super', $$select count(*) from information_schema.role_table_grants where table_name like 'tournament%' and grantee in ('anon','authenticated')$$, 0);
 select gtst('Ohne Konto kein Anlegen', null,
-  $$select tour_create((select id from t3 where name='G'),'X',null,null,true,false,now())$$, 'err');
+  $$select tour_create((select id from t3 where name='G'),'X',null,null,true,'{"kind":"once"}'::jsonb,now())$$, 'err');
 
 \echo
 select '== Anmelden ==';
@@ -176,7 +176,7 @@ select gnum('… beide Tische belegt', 'super', $$select count(*) from tournamen
 select gnum('… je Partie 4 verschiedene Spieler', 'super', $$select count(*) from tournament_slots where array_length(array(select distinct unnest(array[p1,p2,p3,p4])),1)=4$$, 2);
 select gnum('… Spiele laufen, Konto-Spieler zählen am eigenen Handy', 'super',
   $$select count(*) from match_players mp join matches m on m.id=mp.match_id where m.edition_id is not null and m.state='running' and mp.device='own'$$, 8);
-select gtxt('… Ausgabe in der Vorrunde', 'super', $$select state from tournament_editions$$, 'prelim');
+select gtxt('… Ausgabe in der Vorrunde', 'super', $$select state from tournament_editions where opened_at is not null$$, 'prelim');
 insert into t3 select 'S1', id from tournament_slots order by ord limit 1;
 insert into t3 select 'S2', id from tournament_slots order by ord offset 1 limit 1;
 insert into t3 select 'M1', match_id from tournament_slots where id=(select id from t3 where name='S1');
@@ -278,7 +278,7 @@ select gnum('… bleibt in der Tabelle', null,
 \echo
 select '== Zeitlimit ==';
 select gtst('Leitung setzt 1 Minute', :'U5', $$select tour_update((select id from t3 where name='T'),'Dienstags-DYP','{"gps":5,"time":1,"draw":true}'::jsonb,
-     array[(select id from t3 where name='Tisch 1'),(select id from t3 where name='Tisch 2')],true,true,now())$$, 'ok');
+     array[(select id from t3 where name='Tisch 1'),(select id from t3 where name='Tisch 2')],true,'{"kind":"weekly"}'::jsonb,now())$$, 'ok');
 -- Laufende Partien beenden, neue bekommen das Zeitlimit
 do $$ declare r record; begin
   for r in select match_id from tournament_slots where state='playing' loop
@@ -314,10 +314,9 @@ do $$ declare r record; begin
   end loop;
 end $$;
 select gtst('Leitung beendet', :'U5', $$select tour_finish((select id from t3 where name='T'), false)$$, 'ok');
-select gtxt('… Ausgabe beendet', 'super', $$select state from tournament_editions order by created_at limit 1$$, 'finished');
+select gtxt('… Ausgabe beendet', 'super', $$select state from tournament_editions where opened_at is not null$$, 'finished');
 select gnum('… Platzierungen vergeben', 'super', $$select count(*) from tournament_players where final_rank is not null$$, 11);
-select gnum('… wöchentlich: nächster Termin angelegt (7 Tage später)', 'super',
-  $$select count(*) from tournament_editions where state='signup' and starts_at > now() + interval '6 days'$$, 1);
+select gnum('… wöchentlich: weiter 4 Termine geplant', 'super', $$select count(*) from tournament_editions where state='signup'$$, 4);
 select gtst('Danach wieder frei: Lobby geht', :'U2', $$select create_lobby('double','full',5::smallint,1::smallint,null)$$, 'ok');
 select gtxt('Nächster Termin: gleicher Code, neu anmelden', :'U2', $$select tour_register((select v from tv where k='code'))$$, 'registered');
 select gtst('Turnier löschen (Leitung)', :'U5', $$select tour_delete((select id from t3 where name='T'))$$, 'ok');

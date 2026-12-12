@@ -867,6 +867,15 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - „Ergebnis nachtragen“ und der Erklärtext sind aus dem Spielmenü entfernt.
 - Kopfzeile der Lobby: „Spiellobby“ bzw. „Tischlobby“; ohne Tisch steht „Freies Spiel“ statt „Freie Lobby“.
 
+## v3.81.0 (13.12.2026) – Turnier: Termine, Korrekturen, Live-Torverlauf
+- Rhythmus beim Anlegen: Einmalig, Jede Woche, Alle 2 Wochen, Monatlich (1./2./3./4./letzter Wochentag), Eigene Termine (Liste). Regelmäßige Termine hängen immer an einem Wochentag; die App plant die nächsten 4 im Voraus.
+- Mehrere geplante Termine je Turnier; Anmeldung je Termin („Weitere Termine“ mit Anmelden/Abmelden). Gespielt wird immer nur einer.
+- Leitung: Termin verschieben, absagen, wieder ansetzen, Zusatztermin; Serie pausieren (bis Datum oder bis auf Weiteres), fortsetzen, beenden.
+- „Jetzt starten“: spontanes Turnier, wird angelegt und sofort geöffnet (Check-in-Code).
+- „Gespielt“: alle fertigen Partien; die Leitung kann jedes Ergebnis nachträglich ändern (Tabelle und Elo rechnen neu).
+- Live-Torverlauf: Tisch in „Läuft“ (oder eine gespielte Partie) antippen → Tore je Satz mit Dominanzlinie, aktualisiert alle 3 s, auch ohne Konto per Turnierlink. Auch in der Lobby sieht die Bank den Torverlauf des laufenden Spiels live.
+- Migration `20261213120000_turnier_termine.sql` (`schedule`, `paused_until`, `ended_at`, `tour_plan`, `tour_edition`, `tour_edition_add`, `tour_series`, `tour_match_view`; `tour_create`/`tour_update` mit `p_schedule`, `tour_register`/`tour_leave` mit `p_edition`). Tests `99_test_turnier_termine.sql`, `turnier-termine.test.js`.
+
 ## v3.80.0 (12.12.2026) – Turnier, Stufe 1 (Monster-DYP)
 - Turniere gehören zu einer Gruppe; jedes Mitglied legt an (Gruppe › Turniere oder Entdecken › Turniere): „Schritt für Schritt“ oder „Alle Einstellungen“, danach bearbeitbar.
 - Einmalig oder wöchentlich (nach dem Beenden entsteht der nächste Termin, Link und Name bleiben). Öffentlich wählbar → Entdecken › Turniere (auch ohne Konto ansehen).
