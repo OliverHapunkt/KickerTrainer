@@ -413,6 +413,27 @@
         goals:{off:gl.filter(g=>g.scorer_position==='off'&&!g.own_goal).length,def:gl.filter(g=>g.scorer_position==='def'&&!g.own_goal).length,own:gl.filter(g=>g.own_goal).length,games:new Set(gl.map(g=>g.match_id)).size}});
     },
     is_admin: () => res(!!(window.__fakeAdmin||localStorage.getItem('__fakeadmin'))),
+    // v3.83: alle beendeten Spiele; Namen nur, wenn sichtbar (vereinfacht wie players_select)
+    games_feed: a => { const me=(DB.players.find(p=>p.user_id===UID())||{}).id, adm=!!(window.__fakeAdmin||localStorage.getItem('__fakeadmin'));
+      const inM=(mid,pid)=>DB.match_players.some(x=>x.match_id===mid&&x.player_id===pid);
+      const myGroups=new Set((DB.group_members||[]).filter(x=>x.player_id===me).map(x=>x.group_id));
+      const sees=p=>adm||p.id===me||p.owner_id===me||(p.group_id&&myGroups.has(p.group_id))||(p.kind==='account'&&p.ranking_opt_in)
+        ||DB.match_players.some(x=>x.player_id===p.id&&(inM(x.match_id,me)||(DB.matches.find(m=>m.id===x.match_id)||{}).host_id===me))
+        ||(DB.group_members||[]).some(x=>x.player_id===p.id&&myGroups.has(x.group_id));
+      const nm=id=>{ const p=DB.players.find(x=>x.id===id)||{}; return sees(p)?p.nickname:(p.kind==='guest'?'Gast':'Spieler') };
+      let ms=DB.matches.filter(m=>['finished','confirmed','disputed'].includes(m.state)&&m.finished_at&&(!a.p_before||m.finished_at<a.p_before));
+      if(a.p_mine) ms=ms.filter(m=>m.host_id===me||inM(m.id,me));
+      ms=ms.sort((x,y)=>String(y.finished_at).localeCompare(String(x.finished_at))).slice(0,a.p_limit||30);
+      return res(ms.map(m=>{ const mp=DB.match_players.filter(x=>x.match_id===m.id), mine=m.host_id===me||inM(m.id,me);
+        return {id:m.id, mode:m.mode, category:m.category, state:m.state, finished_at:m.finished_at, tbl:m.tbl||null, tbl_name:m.tbl_name||null, tour:!!m.edition_id,
+          mine, can_open:adm||mine||(m.group_id&&myGroups.has(m.group_id))||(m.lobby_id&&(DB.lobby_members||[]).some(x=>x.lobby_id===m.lobby_id&&x.player_id===me)),
+          t1:mp.filter(x=>x.team===1).map(x=>nm(x.player_id)), t2:mp.filter(x=>x.team===2).map(x=>nm(x.player_id)),
+          sets:DB.match_sets.filter(x=>x.match_id===m.id).sort((x,y)=>x.set_no-y.set_no).map(x=>[x.score1,x.score2,x.winner_team])} })) },
+    admin_delete_match: a => { if(!(window.__fakeAdmin||localStorage.getItem('__fakeadmin'))) return res(null,{message:'Nur für Admins',code:'42501'});
+      const m=DB.matches.find(x=>x.id===a.p_match); if(!m) return res(null,{message:'Spiel nicht gefunden',code:'P0001'});
+      if(!['finished','confirmed','disputed'].includes(m.state)) return res(null,{message:'Löschen geht nur bei beendeten Spielen',code:'P0001'});
+      DB.matches=DB.matches.filter(x=>x.id!==m.id); DB.match_players=DB.match_players.filter(x=>x.match_id!==m.id);
+      DB.match_sets=DB.match_sets.filter(x=>x.match_id!==m.id); DB.goals=DB.goals.filter(x=>x.match_id!==m.id); recompute(); persist(); return res(null) },
     send_feedback: a => {
       const me=DB.players.find(p=>p.user_id===UID()); if(!UID()) return res(null,{message:'Bitte zuerst anmelden'});
       const b=String(a.p_body||'').trim();

@@ -1270,3 +1270,9 @@ body:has(#tour.tv:not(.hidden)) #tabbar{display:none}
 .tupod.p2{min-height:115px;background:color-mix(in srgb,#9aa4b2 30%,transparent)}
 .tupod.p3{min-height:90px;background:color-mix(in srgb,#c8794a 30%,transparent)}
 #tour.tv .tukot b{font-size:24px}
+/* Letzte Spiele (v3.83) */
+.prc #prcV{margin-bottom:6px}
+.prc .prcteams{display:block;font-weight:600;opacity:.9}
+.prc .prcteams i{font-style:normal;opacity:.6;font-weight:400}
+.prc .mrow.mine{background:color-mix(in srgb,var(--acc) 10%,transparent);border-radius:10px;padding-left:8px;padding-right:8px}
+.prc .mrow.noopen{cursor:default}

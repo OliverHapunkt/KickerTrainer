@@ -867,6 +867,12 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - „Ergebnis nachtragen“ und der Erklärtext sind aus dem Spielmenü entfernt.
 - Kopfzeile der Lobby: „Spiellobby“ bzw. „Tischlobby“; ohne Tisch steht „Freies Spiel“ statt „Freie Lobby“.
 
+## v3.83.0 (13.12.2026) – Alle Spiele im Spielmenü, Admin-Löschen
+- „Letzte Spiele“ zeigt jetzt alle beendeten Spiele der App (Umschalter „Alle“/„Meine“, gemerkt), 20 je Seite, „Ältere Spiele“ lädt nach.
+- Privatsphäre bleibt: Namen nur, wenn man die Person ohnehin sehen darf (Mitspieler, Gruppe, Lobby, eigene Gäste, Rangliste); sonst „Spieler“ bzw. „Gast“. Details öffnen nur Mitspieler, Gruppe und Lobby.
+- Admin (Betreiber-Konto): sieht alle Namen, öffnet jedes Spiel und kann jedes beendete Spiel löschen – ohne 2-Stunden-Grenze und ohne Zustimmung. Bilanz und Elo rechnen neu. Ausgenommen: Spiele eines noch laufenden Turniers.
+- Migration `20261213190000_spiele_admin.sql` (`games_feed`, `admin_delete_match`, Lese-Policies für Admins). Tests `99_test_spiele_admin.sql`, `spiele-admin.test.js`.
+
 ## v3.82.0 (13.12.2026) – Turnier Stufe 2: K.-o.-Runde
 - Leitung: „Auf K.-o. umschalten …“ öffnet einen Vorschlag. Wählbar: wer weiterkommt (Alle, Top 8/16/32; bei ungerader Zahl bleibt der Letzte draußen), Stärke für die Setzliste (Schieberegler Vorrunde ↔ Elo Doppel; unter 5 gewerteten Doppeln zählt nur die Vorrunde), Teams „Ausgleich“ (1+N, 2+N−1 …) oder „Stark mit stark“ (1+2, 3+4 …), Spiel um Platz 3.
 - Setzliste anpassen: zwei Spieler antippen tauscht sie (auch mit jemandem, der draußen ist), ▲ setzt ein Team höher. Dann „K.-o. starten“.

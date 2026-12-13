@@ -138,7 +138,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await asUser(GUEST2);
   const recent=await txt('#playBody');
   ok(recent.includes('Letzte Spiele'),'Mitspieler hat eine Spielliste');
-  ok(recent.includes('als Mitspieler'),'Fremde Spiele sind als solche gekennzeichnet');
+  ok(recent.includes(' gegen '),'Spielliste zeigt, wer gegen wen gespielt hat');
   ok(recent.includes('2 : 0'),'Ergebnis stimmt');
 
   console.log('== Verlassen ==');

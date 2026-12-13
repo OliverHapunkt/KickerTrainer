@@ -512,29 +512,45 @@ async function pLoadRunning(){
   }catch(e){ /* offline: dann eben nicht */ }
 }
 
-async function pLoadRecent(){
+/* Letzte Spiele (v3.83): alle beendeten Spiele der App oder nur meine, seitenweise.
+   Namen nur, wenn ich die Person ohnehin sehen darf (sonst „Spieler“/„Gast“); Details nur, wo ich darf (can_open). */
+const PRC = {view:null, rows:[], done:true, busy:false};
+const PRC_N = 20;
+function prcView(){ if(!PRC.view){ try{ PRC.view = localStorage.getItem('kt_recent_v') || 'all' }catch(e){ PRC.view = 'all' } } return PRC.view }
+async function pLoadRecent(more){
+  if(PRC.busy) return; PRC.busy = true;
+  if(typeof bbCheck === 'function') bbCheck().catch(()=>{});   // Admin? (für „Als Admin löschen“)
   try{
     const {sb} = await pSb();
-    const ids = await pMyMatchIds(sb);
     const el = pSlot('pRecent'); if(!el) return;
-    if(!ids.length){ el.innerHTML=''; return }
-    const {data} = await sb.from('matches')
-      .select('id,host_id,mode,detail,state,category,tbl,tbl_name,finished_at,match_sets(set_no,score1,score2,winner_team)')
-      .in('id', ids).in('state',['finished','confirmed','disputed'])
-      .order('finished_at',{ascending:false}).limit(10);
-    if(!data || !data.length){ el.innerHTML=''; return }
-    el.innerHTML = '<div class="card"><h2>Letzte Spiele</h2>' + data.map(m=>{
-      const s = (m.match_sets||[]).slice().sort((a,b)=>a.set_no-b.set_no);
-      const w1 = s.filter(x=>x.winner_team===1).length, w2 = s.filter(x=>x.winner_team===2).length;
-      return '<div class="mrow" data-mid="' + m.id + '"><div><b>' + w1 + ' : ' + w2 + '</b>'
-        + '<small>' + (m.mode==='single'?'Einzel':'Doppel')
-        + (m.host_id === PL.me.id ? '' : ' · als Mitspieler') + ' · '
-        + s.map(x=>x.score1+':'+x.score2).join('  ') + (m.tbl ? ' · ' + esc(tblLabel(m.tbl, m.tbl_name)) : '') + (m.category === 'casual' ? ' · locker' : '')
-        + '</small>' + pStateBadge(m.state) + '</div>'
-        + '<span>' + (m.finished_at ? fmtDate(Date.parse(m.finished_at), true) : '') + '</span></div>';
-    }).join('') + '</div>';
-    el.querySelectorAll('[data-mid]').forEach(r=>r.onclick = ()=>pOpenMatch(r.dataset.mid));
-  }catch(e){ /* offline */ }
+    const before = more && PRC.rows.length ? PRC.rows[PRC.rows.length - 1].finished_at : null;
+    const {data, error} = await sb.rpc('games_feed', {p_before:before, p_limit:PRC_N, p_mine:prcView() === 'mine'});
+    if(error) throw error;
+    PRC.rows = more ? PRC.rows.concat(data || []) : (data || []); PRC.done = (data || []).length < PRC_N;
+    pRecentRender(el);
+  }catch(e){ if(more) toast(errText(e, 'Nicht geladen')) /* sonst offline: Karte bleibt */ }
+  finally{ PRC.busy = false }
+}
+function pRecentRender(el){
+  const v = prcView(), rows = PRC.rows;
+  let h = '<div class="card prc"><h2>Letzte Spiele</h2><div class="chips sc" id="prcV"></div>';
+  if(!rows.length) h += '<p class="hint">' + (v === 'mine' ? 'Du hast noch kein Spiel beendet.' : 'Noch keine beendeten Spiele.') + '</p>';
+  h += rows.map(m=>{
+    const s = m.sets || [], w1 = s.filter(x=>x[2] === 1).length, w2 = s.filter(x=>x[2] === 2).length;
+    const t1 = (m.t1 || []).map(esc).join(' + '), t2 = (m.t2 || []).map(esc).join(' + ');
+    return '<div class="mrow' + (m.mine ? ' mine' : '') + (m.can_open ? '' : ' noopen') + '"' + (m.can_open ? ' data-mid="' + m.id + '"' : '') + '><div>'
+      + '<b>' + w1 + ' : ' + w2 + '</b><small class="prcteams">' + t1 + ' <i>gegen</i> ' + t2 + '</small>'
+      + '<small>' + (m.mode === 'single' ? 'Einzel' : 'Doppel') + ' · ' + s.map(x=>x[0] + ':' + x[1]).join('  ')
+      + (m.tbl ? ' · ' + esc(tblLabel(m.tbl, m.tbl_name)) : '') + (m.tour ? ' · Turnier' : m.category === 'casual' ? ' · locker' : '') + '</small>'
+      + (m.mine ? pStateBadge(m.state) : '') + '</div>'
+      + '<span>' + (m.finished_at ? fmtDate(Date.parse(m.finished_at), true) : '') + '</span></div>';
+  }).join('');
+  if(!PRC.done) h += '<button class="big" id="prcMore">Ältere Spiele</button>';
+  if(v === 'all' && rows.some(m=>!m.can_open)) h += '<p class="hint">Details sehen nur Mitspieler, Gruppe und Lobby. Wer nicht in der Rangliste sichtbar ist, erscheint als „Spieler“.</p>';
+  el.innerHTML = h + '</div>';
+  chips(el.querySelector('#prcV'), [{v:'all', t:'Alle'}, {v:'mine', t:'Meine'}], x=>v === x, x=>{ PRC.view = x; try{ localStorage.setItem('kt_recent_v', x) }catch(e){} }, ()=>pLoadRecent());
+  el.querySelectorAll('[data-mid]').forEach(r=>r.onclick = ()=>pOpenMatch(r.dataset.mid));
+  const mb = el.querySelector('#prcMore'); if(mb) mb.onclick = ()=>{ mb.disabled = true; pLoadRecent(true) };
 }
 
 /* Tisch am neuen Spiel festhalten. Nicht kritisch: scheitert es, läuft das Spiel trotzdem. */
@@ -1673,6 +1689,9 @@ function renderLobby(){
       // Löschen: jeder Mitspieler beantragt, die Gegenseite stimmt zu (v3.66)
       if(['finished','confirmed','disputed'].includes(L.state)) h += '<button class="big danger" id="lobDel">Spiel löschen</button>';
     }
+    // Admin (v3.83): jedes beendete Spiel löschen, ohne Zeitlimit und Zustimmung
+    if(typeof BB !== 'undefined' && BB.admin && ['finished','confirmed','disputed'].includes(L.state))
+      h += '<button class="big danger" id="lobAdmDel">Als Admin löschen</button><p class="hint">Ohne Zeitlimit und ohne Zustimmung der Mitspieler. Bilanz und Elo rechnen neu.</p>';
     h += !det && !lob && pIsHost() && ['finished','confirmed','disputed'].includes(L.state) && !L.next
       ? '<button class="big danger" id="lobBack">Lobby schließen</button>'
       : '<button class="big" id="lobBack">Zurück</button>';
@@ -1724,6 +1743,12 @@ function renderLobby(){
   on('lobCount', ()=>pMineOpen(L.id));
   on('lobAbort', ()=>pEndRequest(L.id, 'cancel', L));
   on('lobDel', ()=>pEndRequest(L.id, 'delete', L));
+  on('lobAdmDel', async ()=>{
+    if(!await ask('Das Spiel ist danach für alle weg, auch aus Bilanz und Elo. Das lässt sich nicht rückgängig machen.', {title:'Spiel endgültig löschen?', ok:'Löschen', danger:true})) return;
+    try{ const {sb} = await pSb(); const {error} = await sb.rpc('admin_delete_match', {p_match:L.id}); if(error) throw error;
+      toast('Spiel gelöscht'); const back = PDET.back || 'play'; PDET = {id:null, back:'play'}; L = null; go(back); if(back === 'play') renderPlayHome() }
+    catch(e){ toast(errText(e, 'Löschen nicht möglich')) }
+  });
   on('lobReqOk', ()=>pEndAnswer(L.id, true));
   on('lobReqNo', ()=>pEndAnswer(L.id, false));
   on('lobReqBack', ()=>pEndAnswer(L.id, false));
