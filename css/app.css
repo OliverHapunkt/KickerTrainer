@@ -1244,3 +1244,29 @@ body:has(#tour.tv:not(.hidden)) #tabbar{display:none}
 [data-tuwatch]{cursor:pointer}
 .tumatch .tuteams.big{font-size:17px;margin-top:8px}
 .tumatch .tusc{font-size:34px}
+/* K.-o. (v3.82) */
+.tusc small{display:block;font-size:11px;font-weight:600;opacity:.7;text-align:center}
+.tuko .tugrp{margin-top:14px}
+.tukog{border:1px solid var(--line,#2a2f3a);border-radius:12px;padding:6px 10px;margin:6px 0;cursor:pointer}
+.tukog.live{border-color:var(--acc)}
+.tukot{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;padding:4px 0}
+.tukot small{opacity:.55;font-size:12px}
+.tukot b{font-size:18px;min-width:20px;text-align:right}
+.tukot.win span,.tukot.win b{font-weight:800}
+.tukot.lost{opacity:.5}
+.tukot.open span{opacity:.5;font-style:italic;grid-column:2}
+.tukot.me{background:color-mix(in srgb,var(--acc) 14%,transparent);border-radius:8px;padding-left:4px}
+.tukost{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:22px}
+.tukost small{opacity:.7}
+.tukoseed{display:grid;grid-template-columns:24px 1fr auto 1fr 32px;gap:6px;align-items:center;margin:6px 0}
+.tukoseed i{opacity:.5;font-style:normal}
+.tuchip.sel{outline:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 24%,transparent)}
+.tuset{grid-template-columns:28px 1fr 14px 1fr;align-items:center;margin:6px 0}
+.tupods{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin-top:8px}
+.tupod{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;border-radius:12px 12px 0 0;padding:10px 6px;background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.tupod b{font-size:28px}
+.tupod span{font-size:14px}
+.tupod.p1{min-height:150px;background:color-mix(in srgb,#e3b341 30%,transparent)}
+.tupod.p2{min-height:115px;background:color-mix(in srgb,#9aa4b2 30%,transparent)}
+.tupod.p3{min-height:90px;background:color-mix(in srgb,#c8794a 30%,transparent)}
+#tour.tv .tukot b{font-size:24px}

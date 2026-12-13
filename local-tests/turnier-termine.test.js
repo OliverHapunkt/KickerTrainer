@@ -87,7 +87,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok((await pg.$$('[data-tdd]')).length===3,'… weitere Termine hinzufügen');
   await pg.click('[data-tdx="2"]'); await pg.waitForTimeout(200);
   ok((await pg.$$('[data-tdd]')).length===2,'… und entfernen');
-  for(let i=0;i<4;i++){ await pg.click('#teNext'); await pg.waitForTimeout(400) }
+  for(let i=0;i<5;i++){ await pg.click('#teNext'); await pg.waitForTimeout(400) }
   ok((await txt('#tourEditBody')).includes('2 Termine'),'Übersicht: 2 Termine');
   await pg.click('#teNext'); await pg.waitForTimeout(1200);
   ok(await vis('tour'),'Angelegt');

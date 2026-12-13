@@ -37,7 +37,7 @@ function tourBoot(){
 
 /* ---------- Laden ---------- */
 async function tourOpen(ref, tv){
-  if(ref !== TU.ref){ TU.d = null; TU.err = null; TU.seen = {}; TU.match = null; TU.mv = null }
+  if(ref !== TU.ref){ TU.d = null; TU.err = null; TU.seen = {}; TU.match = null; TU.mv = null; TU.ko = null }
   TU.ref = ref; if(tv !== undefined) TU.tv = !!tv;
   show('tour'); renderTour();
   await tourLoad();
@@ -109,6 +109,19 @@ function tourClock(s){
   if(s.limit){ const r = s.limit * 60 - sec; return r > 0 ? '⏱ ' + Math.floor(r / 60) + ':' + String(r % 60).padStart(2, '0') : '⏱ Zeit!' }
   return Math.floor(sec / 60) + ' min';
 }
+// K.-o.: Rundenname von hinten gezählt
+function tourKoName(rr, rnd, kind){
+  if(kind === 'third') return 'Spiel um Platz 3';
+  const left = rr - rnd;
+  return ['Finale', 'Halbfinale', 'Viertelfinale', 'Achtelfinale'][left] || 'K.-o. Runde ' + rnd;
+}
+function tourSlotLabel(d, s){ return s.phase === 'ko' ? tourKoName(d.ko && d.ko.rounds || 0, s.round, s.kokind) : 'Runde ' + s.round }
+const tourSetsWon = sets=>[(sets || []).filter(x=>x[2] === 1).length, (sets || []).filter(x=>x[2] === 2).length];
+// Stand einer Partie: bei mehreren Gewinnsätzen Sätze + laufender Satz
+function tourScore(s){
+  if((s.stw || 1) > 1){ const w = tourSetsWon(s.sets); return '<b class="tusc">' + (s.s1 || 0) + ' : ' + (s.s2 || 0) + '<small>Sätze ' + w[0] + ':' + w[1] + '</small></b>' }
+  return '<b class="tusc">' + (s.s1 || 0) + ' : ' + (s.s2 || 0) + '</b>';
+}
 async function tourRpc(fn, args, okMsg){
   if(TU.busy) return null; TU.busy = true;
   try{
@@ -133,6 +146,8 @@ function renderTour(){
   }
   if(TU.tv) return renderTourTv(el, d);
   if(TU.match) return renderTourMatch(el, d);
+  if(TU.ko && !['open','prelim'].includes((d.edition || {}).state)) TU.ko = null;
+  if(TU.ko) return renderTourKo(el, d);
   const e = d.edition || {}, st = e.state, meId = d.me && d.me.id, my = d.me && d.me.status;
   const playing = (d.slots || []).filter(s=>s.state === 'playing'), queued = (d.slots || []).filter(s=>s.state === 'queued');
   let h = '<button class="link" id="tuBack" style="padding-left:0">‹ Zurück</button>';
@@ -140,19 +155,22 @@ function renderTour(){
     + '<p class="lead">' + esc(d.group.name) + (d.group.place ? ' · ' + esc(d.group.place) : '') + (d.group.city ? ', ' + esc(d.group.city) : '') + '</p>'
     + '<p class="tumeta"><span class="tust ' + (st || '') + '">' + (TOUR_ST[st] || '') + '</span> ' + esc(tourWhen(d)) + '</p>'
     + '<p class="hint" style="margin:4px 0 0">Monster-DYP: jede Partie neue Partner · Sieg 2, Unentschieden 1, Niederlage 0, Freilos 1'
-    + (e.settings ? ' · bis ' + e.settings.gps + ' Tore' + (e.settings.time ? ' · ' + e.settings.time + ' min' : '') : '') + '</p>'
+    + (e.settings ? ' · bis ' + (e.settings.gps || 7) + ' Tore' + (e.settings.time ? ' · ' + e.settings.time + ' min' : '') : '')
+    + (e.settings ? '. Danach K.-o.: bis ' + (e.settings.ko_gps || 7) + ' Tore' + ((e.settings.ko_stw || 1) > 1 ? ', ' + e.settings.ko_stw + ' Gewinnsätze' : '')
+      + ', Finale ' + (e.settings.final_stw || 2) + ' Gewinnsätze' + (e.settings.third ? ', Spiel um Platz 3' : '') : '') + '</p>'
     + '<div class="tubtns"><button class="big" id="tuShare">Anmeldelink teilen</button>' + qrBtn(d.code, 'tour') + '</div>'
     + '<button class="link" id="tuTv">Zuschauer-Ansicht (Fernseher)</button>'
     + (d.staff ? '<button class="link" id="tuEdit">Turnier bearbeiten</button>' : '') + '</div>';
 
+  if(d.ko && st === 'finished') h += tourPodium(d);
   if(d.staff) h += tourStaffCard(d);
   h += tourMeCard(d);
 
   if(['prelim','ko'].includes(st) || playing.length){
     const free = (d.tables || []).filter(t=>t.active && !playing.some(s=>s.table_id === t.id));
     h += '<div class="card"><h2>Läuft</h2>' + (playing.length ? playing.map(s=>'<div class="tuslot' + (s.t1.concat(s.t2).includes(meId) ? ' me' : '') + '" data-tuwatch="' + s.match + '">'
-        + '<div class="tutbl"><b>' + esc(s.table || 'Tisch') + '</b><small>Runde ' + s.round + ' · ' + tourClock(s) + '</small></div>'
-        + '<div class="tuteams"><span>' + tourNames(s, 1, meId) + '</span><b class="tusc">' + (s.s1 || 0) + ' : ' + (s.s2 || 0) + '</b><span>' + tourNames(s, 2, meId) + '</span></div>'
+        + '<div class="tutbl"><b>' + esc(s.table || 'Tisch') + '</b><small>' + esc(tourSlotLabel(d, s)) + ' · ' + tourClock(s) + '</small></div>'
+        + '<div class="tuteams"><span>' + tourNames(s, 1, meId) + '</span>' + tourScore(s) + '<span>' + tourNames(s, 2, meId) + '</span></div>'
         + (d.staff ? '<div class="tuacts"><button class="link" data-tures="' + s.match + '">Ergebnis</button><button class="link" data-tumove="' + s.id + '">Tisch …</button></div>' : '')
         + '</div>').join('') : '<p class="hint" style="margin:0">Gerade keine Partie.</p>')
       + (free.length ? '<p class="hint" style="margin-bottom:0">Frei: ' + free.map(t=>esc(t.name)).join(', ') + '</p>' : '')
@@ -160,9 +178,10 @@ function renderTour(){
   }
   if(queued.length || (d.byes || []).length){
     h += '<div class="card"><h2>Als Nächstes</h2>' + queued.map((s, i)=>'<div class="tuq' + (s.t1.concat(s.t2).includes(meId) ? ' me' : '') + '"><b class="tupos">' + (i + 1) + '</b>'
-        + '<span>' + tourNames(s, 1, meId) + ' <i>gegen</i> ' + tourNames(s, 2, meId) + '</span><small>R' + s.round + '</small></div>').join('')
+        + '<span>' + tourNames(s, 1, meId) + ' <i>gegen</i> ' + tourNames(s, 2, meId) + '</span><small>' + (s.phase === 'ko' ? esc(tourSlotLabel(d, s)) : 'R' + s.round) + '</small></div>').join('')
       + ((d.byes || []).length ? '<p class="hint" style="margin-bottom:0">Freilos in Runde ' + d.byes[0].round + ': ' + d.byes.map(b=>b.id === meId ? '<b>' + esc(b.nick) + '</b>' : esc(b.nick)).join(', ') + '</p>' : '') + '</div>';
   }
+  if(d.ko) h += tourKoCard(d, false);
   if((d.standings || []).length && ['prelim','ko','finished'].includes(st)) h += tourTable(d, false);
   h += tourDoneCard(d);
   h += tourPlayersCard(d);
@@ -190,7 +209,14 @@ function tourStaffCard(d){
     if(e.checkin) h += '<div class="tuci"><button class="tuciqr" id="tuCiBig" aria-label="Check-in-Code groß zeigen">' + QR_ICON + '</button><div><small>Check-in-Code</small><b>' + esc(e.checkin) + '</b></div>'
       + '<button class="link" id="tuCiShow">Groß zeigen</button></div>';
   }
-  if(st === 'prelim') h += '<button class="big" id="tuFinish" style="margin-top:8px">Turnier beenden</button><p class="hint">Die Vorrunden-Tabelle wird zur Endplatzierung. Der K.-o. kommt mit der nächsten Version.</p>';
+  if(st === 'prelim') h += '<button class="big primary" id="tuKo" style="margin-top:8px"' + (act < 4 ? ' disabled' : '') + '>Auf K.-o. umschalten …</button>'
+    + '<p class="hint">Du siehst zuerst einen Vorschlag für Teams und Setzliste und kannst ihn ändern.</p>'
+    + '<button class="big" id="tuFinish">Turnier ohne K.-o. beenden</button><p class="hint">Dann wird die Vorrunden-Tabelle zur Endplatzierung.</p>';
+  if(st === 'ko'){
+    const left = d.ko && (d.ko.games || []).some(g=>g.winner == null && g.t1 && g.t2);
+    h += '<button class="big' + (left ? '' : ' primary') + '" id="tuFinish">' + (left ? 'Turnier vorzeitig beenden' : 'Siegerehrung: Turnier beenden') + '</button>'
+      + '<p class="hint">' + (left ? 'Es sind noch K.-o.-Partien offen.' : 'Alle Partien sind gespielt.') + ' Die Endplatzierung ergibt sich aus dem K.-o., danach aus der Vorrunde.</p>';
+  }
   if(st === 'signup') h += '<button class="link" id="tuMoveE" data-e="' + e.id + '">Termin verschieben</button>';
   if(st === 'signup' || st === 'open') h += '<button class="link" id="tuCancel">Termin absagen</button>';
   return h + '</div>';
@@ -218,6 +244,10 @@ function tourMeCard(d){
     return h + '<button class="link" id="tuLeave">Abmelden</button></div>';
   }
   if(my === 'left') return h + '<p class="lead">Du hast das Turnier verlassen. Deine Partien bleiben in der Tabelle.</p></div>';
+  if(my === 'done'){
+    const inKo = d.ko && (d.ko.teams || []).some(t=>t.p.includes(meId));
+    return h + '<p class="lead">' + (inKo ? 'Für dich ist der K.-o. vorbei. Danke fürs Mitspielen!' : 'Du bist nicht im K.-o. dabei. Schau gern zu.') + '</p><p class="hint">Freie Spiele sind wieder möglich.</p></div>';
+  }
   // aktiv
   const sl = d.slots || [], mine = s=>s.t1.concat(s.t2).includes(meId);
   const play = sl.find(s=>s.state === 'playing' && mine(s));
@@ -231,17 +261,17 @@ function tourMeCard(d){
     const s = qs[qi];
     h += '<div class="tunext"><small>' + (qi === 0 ? 'Du bist als Nächstes dran' : 'Du bist in ' + (qi + 1) + ' Partien dran') + '</small>'
       + '<span>mit ' + partner(s) + ' gegen ' + opp(s) + '</span></div>'
-      + '<button class="big" id="tuAway">Kurz weg</button><p class="hint">Setzt deine Partie ans Ende der Schlange.</p>';
+      + (st === 'ko' ? '<p class="hint">Bleib in der Nähe: Sobald ein Tisch frei ist, geht es los.</p>' : '<button class="big" id="tuAway">Kurz weg</button><p class="hint">Setzt deine Partie ans Ende der Schlange.</p>');
   } else if((d.byes || []).some(b=>b.id === meId)) h += '<p class="lead">Freilos in Runde ' + d.byes[0].round + ' – zählt 1 Punkt. Bleib in der Nähe.</p>';
-  else h += '<p class="lead">' + (st === 'open' ? 'Eingecheckt. Gleich geht es los.' : 'Warte auf die nächste Runde.') + '</p>';
+  else h += '<p class="lead">' + (st === 'open' ? 'Eingecheckt. Gleich geht es los.' : st === 'ko' ? 'Du bist weiter! Warte auf deine nächste K.-o.-Partie.' : 'Warte auf die nächste Runde.') + '</p>';
   const r = (d.standings || []).findIndex(x=>x.id === meId);
   if(r >= 0 && st === 'prelim') h += '<p class="hint">Platz ' + (r + 1) + ' · ' + d.standings[r].pts + ' Punkte</p>';
-  return h + '<button class="link" id="tuGo">Ich gehe</button></div>';
+  return h + (st === 'ko' ? '' : '<button class="link" id="tuGo">Ich gehe</button>') + '</div>';
 }
 
 function tourTable(d, tv){
   const meId = d.me && d.me.id, rows = tv ? d.standings.slice(0, 14) : d.standings;
-  return '<div class="card tutable"><h2>Tabelle</h2><div class="turow tuhd"><b>#</b><span>Spieler</span><b>Pkt</b><b>Sp</b><b class="tuw">S-U-N</b><b>TD</b></div>'
+  return '<div class="card tutable"><h2>' + (d.ko ? 'Vorrunde' : 'Tabelle') + '</h2><div class="turow tuhd"><b>#</b><span>Spieler</span><b>Pkt</b><b>Sp</b><b class="tuw">S-U-N</b><b>TD</b></div>'
     + rows.map((r, i)=>'<div class="turow' + (r.id === meId ? ' me' : '') + (r.status === 'left' ? ' left' : '') + '"><b>' + (i + 1) + '</b><span>' + esc(r.nick) + '</span><b>' + r.pts + '</b><b>' + r.games
       + '</b><b class="tuw">' + r.w + '-' + r.d + '-' + r.l + '</b><b>' + (r.gd > 0 ? '+' : '') + r.gd + '</b></div>').join('')
     + (tv ? '' : '<p class="hint" style="margin-bottom:0">Gleichstand: Tordifferenz, dann Stärke der Gegner, dann Siege. Freilose und verpasste Runden zählen je 1 Punkt.</p>') + '</div>';
@@ -266,11 +296,13 @@ function renderTourTv(el, d){
   const e = d.edition || {}, playing = (d.slots || []).filter(s=>s.state === 'playing'), queued = (d.slots || []).filter(s=>s.state === 'queued');
   let h = '<div class="tvhead"><h1>' + esc(d.name) + '</h1><span>' + (TOUR_ST[e.state] || '') + (e.rounds ? ' · Runde ' + e.rounds : '') + '</span><button class="link" id="tuTvOff">Schließen</button></div><div class="tvgrid">';
   h += '<div class="card"><h2>Läuft</h2>' + (playing.map(s=>'<div class="tuslot"><div class="tutbl"><b>' + esc(s.table || 'Tisch') + '</b><small>' + tourClock(s) + '</small></div>'
-      + '<div class="tuteams"><span>' + tourNames(s, 1) + '</span><b class="tusc">' + (s.s1 || 0) + ' : ' + (s.s2 || 0) + '</b><span>' + tourNames(s, 2) + '</span></div></div>').join('') || '<p class="hint">–</p>') + '</div>';
-  h += '<div class="card"><h2>Als Nächstes</h2>' + (queued.slice(0, 10).map((s, i)=>'<div class="tuq"><b class="tupos">' + (i + 1) + '</b><span>' + tourNames(s, 1) + ' <i>gegen</i> ' + tourNames(s, 2) + '</span></div>').join('') || '<p class="hint">–</p>')
+      + '<div class="tuteams"><span>' + tourNames(s, 1) + '</span>' + tourScore(s) + '<span>' + tourNames(s, 2) + '</span></div></div>').join('') || '<p class="hint">–</p>') + '</div>';
+  if(d.ko) h += tourKoCard(d, true);
+  else h += '<div class="card"><h2>Als Nächstes</h2>' + (queued.slice(0, 10).map((s, i)=>'<div class="tuq"><b class="tupos">' + (i + 1) + '</b><span>' + tourNames(s, 1) + ' <i>gegen</i> ' + tourNames(s, 2) + '</span></div>').join('') || '<p class="hint">–</p>')
     + ((d.byes || []).length ? '<p class="hint">Freilos: ' + d.byes.map(b=>esc(b.nick)).join(', ') + '</p>' : '')
     + (e.checkin && d.staff ? '<div class="tvci" id="tvCi"></div>' : '') + '</div>';
-  h += (d.standings || []).length ? tourTable(d, true) : '<div class="card"><h2>Tabelle</h2><p class="hint">Noch keine Partie.</p></div>';
+  if(d.ko && e.state === 'finished') h += tourPodium(d);
+  else h += (d.standings || []).length ? tourTable(d, true) : '<div class="card"><h2>Tabelle</h2><p class="hint">Noch keine Partie.</p></div>';
   h += '</div>';
   el.innerHTML = h;
   $('#tuTvOff').onclick = ()=>{ TU.tv = false; renderTour() };
@@ -282,15 +314,139 @@ async function tourQrSvg(url){
   catch(e){ return null }
 }
 
-function tourBack(){ clearTimeout(TU.timer); TU.tv = false; TU.match = null; go(TU.from || 'play') }
+function tourBack(){ clearTimeout(TU.timer); TU.tv = false; TU.match = null; TU.ko = null; go(TU.from || 'play') }
+
+/* ---------- K.-o.: Turnierbaum, Siegerehrung ---------- */
+function tourKoTeam(d, no){ return (d.ko.teams || []).find(t=>t.no === no) }
+function tourKoTeamName(d, no, meId){
+  const t = tourKoTeam(d, no); if(!t) return '';
+  return t.n.map((x, i)=>t.p[i] === meId ? '<b class="tme">' + esc(x) + '</b>' : esc(x)).join(' + ');
+}
+function tourKoCard(d, tv){
+  const ko = d.ko, meId = d.me && d.me.id, rr = ko.rounds || 0, gs = ko.games || [];
+  const order = [];
+  for(let r = rr; r >= 1; r--){
+    order.push(gs.filter(g=>g.kind === 'main' && g.rnd === r).sort((a, b)=>a.pos - b.pos));
+    if(r === rr){ const t3 = gs.filter(g=>g.kind === 'third'); if(t3.length) order.push(t3) }
+  }
+  const side = (g, no, i)=>{
+    if(!no) return '<div class="tukot open"><span>' + (g.rnd === 1 && g.kind === 'main' ? 'Freilos' : 'offen') + '</span></div>';
+    const won = tourSetsWon(g.sets), multi = (g.stw || 1) > 1;
+    const cur = (g.sets || []).find(x=>x[2] == null) || (g.sets || []).slice(-1)[0];
+    const sc = !g.sets ? '' : multi ? won[i] : (cur ? cur[i] : '');
+    const mine = (tourKoTeam(d, no) || {p:[]}).p.includes(meId);
+    return '<div class="tukot' + (g.winner === no ? ' win' : g.winner ? ' lost' : '') + (mine ? ' me' : '') + '"><small>' + no + '</small><span>' + tourKoTeamName(d, no, meId) + '</span><b>' + sc + '</b></div>';
+  };
+  const st = g=>{
+    if(g.winner != null && !(g.t1 && g.t2)) return 'weiter durch Freilos';
+    if(g.state === 'playing') return (g.table ? esc(g.table) + ' · ' : '') + 'läuft';
+    if(g.state === 'done') return 'beendet' + ((g.stw || 1) > 1 && g.sets ? ' · ' + g.sets.map(x=>x[0] + ':' + x[1]).join(' · ') : '');
+    if(g.state === 'queued') return 'wartet auf einen Tisch';
+    return '';
+  };
+  let h = '<div class="card tuko"><h2>K.-o.</h2>';
+  for(const grp of order){
+    if(!grp.length) continue;
+    // In Runde 1 reine Freilos-Paarungen ausblenden – sie stehen schon in Runde 2
+    const show = grp.filter(g=>!(g.kind === 'main' && g.rnd === 1 && !(g.t1 && g.t2)));
+    if(!show.length) continue;
+    h += '<p class="tugrp">' + esc(tourKoName(rr, grp[0].rnd, grp[0].kind)) + '</p>';
+    h += show.map(g=>'<div class="tukog' + (g.state === 'playing' ? ' live' : '') + '"' + (g.match && !tv ? ' data-tuwatch="' + g.match + '"' : '') + '>'
+      + side(g, g.t1, 0) + side(g, g.t2, 1)
+      + '<div class="tukost"><small>' + st(g) + '</small>' + (d.staff && !tv && g.match && ['playing', 'done'].includes(g.state) ? '<button class="link" data-tures="' + g.match + '">' + (g.state === 'done' ? 'Ergebnis ändern' : 'Ergebnis') + '</button>' : '') + '</div></div>').join('');
+  }
+  const byes = gs.filter(g=>g.kind === 'main' && g.rnd === 1 && !(g.t1 && g.t2) && (g.t1 || g.t2)).map(g=>g.t1 || g.t2);
+  if(byes.length && !tv) h += '<p class="hint">Freilos in der ersten Runde: Team ' + byes.join(', ') + '.</p>';
+  if(!tv) h += '<p class="hint" style="margin-bottom:0">Zahl = Setzplatz. Antippen: Torverlauf.' + (d.staff ? ' Ein Ergebnis lässt sich ändern, solange die Folgepartie noch nicht begonnen hat.' : '') + '</p>';
+  return h + '</div>';
+}
+function tourPodium(d){
+  const ko = d.ko, rr = ko.rounds || 0, gs = ko.games || [], meId = d.me && d.me.id;
+  const fin = gs.find(g=>g.kind === 'main' && g.rnd === rr), t3 = gs.find(g=>g.kind === 'third');
+  if(!fin || fin.winner == null) return '';
+  const second = fin.winner === fin.t1 ? fin.t2 : fin.t1;
+  let third = [];
+  if(t3 && t3.winner != null) third = [t3.winner];
+  else if(!t3) third = gs.filter(g=>g.kind === 'main' && g.rnd === rr - 1 && g.winner != null && g.t1 && g.t2).map(g=>g.winner === g.t1 ? g.t2 : g.t1);
+  const step = (cls, place, nos)=>'<div class="tupod ' + cls + '"><b>' + place + '</b>' + nos.map(n=>'<span>' + tourKoTeamName(d, n, meId) + '</span>').join('') + '</div>';
+  return '<div class="card tupodium"><h2>Siegerehrung</h2><div class="tupods">' + step('p2', '2', [second]) + step('p1', '1', [fin.winner]) + (third.length ? step('p3', '3', third) : '') + '</div>'
+    + (meId && (d.players || []).some(p=>p.id === meId && p.rank) ? '<p class="hint center">Du bist auf Platz ' + d.players.find(p=>p.id === meId).rank + '.</p>' : '') + '</div>';
+}
+
+/* ---------- K.-o. starten: Vorschlag, Setzliste, tauschen ---------- */
+function tourKoOpen(d){
+  const se = d.edition.settings || {};
+  TU.ko = {size:0, weight:100, mode:'balance', third:!!se.third, pv:null, teams:null, out:null, sel:null, err:null};
+  renderTour(); window.scrollTo(0, 0); tourKoLoad(d);
+}
+async function tourKoLoad(d){
+  const k = TU.ko; if(!k) return; k.pv = null; k.teams = null; k.err = null; renderTour();
+  try{
+    const {sb} = await pSb();
+    const {data, error} = await sb.rpc('tour_ko_preview', {p_tour:d.id, p_size:k.size || null, p_weight:k.weight, p_mode:k.mode});
+    if(error) throw error;
+    if(TU.ko !== k) return;
+    k.pv = data; k.teams = data.teams.map(t=>t.slice()); k.out = (data.out || []).slice(); k.sel = null;
+  }catch(e){ if(TU.ko === k) k.err = errText(e, 'Vorschlag nicht möglich') }
+  if(curScreen() === 'tour' && TU.ko === k) renderTour();
+}
+function renderTourKo(el, d){
+  const k = TU.ko, act = (d.players || []).filter(p=>p.status === 'active').length;
+  const nick = id=>{ const p = (k.pv && k.pv.players || []).find(x=>x.id === id) || (d.players || []).find(x=>x.id === id); return p ? p.nick : '?' };
+  let h = '<button class="link" id="tkBack" style="padding-left:0">‹ Zurück zum Turnier</button><h1 class="tetitle">K.-o. vorbereiten</h1>';
+  h += '<div class="card"><label class="telbl" style="margin-top:0">Wer kommt in den K.-o.?</label><div class="chips sc tewrap" id="tkSize"></div>'
+    + '<p class="hint">' + act + ' eingecheckt.' + (act % 2 ? ' Bei ungerader Zahl bleibt der Letzte draußen.' : '') + '</p>'
+    + '<label class="telbl">Stärke für die Setzliste</label><div id="tkW"></div>'
+    + '<p class="hint">Mischt die Plätze aus Vorrunde und Elo (Doppel). Wer weniger als 5 Doppel gewertet hat, zählt nur mit der Vorrunde.</p>'
+    + '<label class="telbl">Teams</label><div class="chips sc" id="tkMode"></div>'
+    + '<p class="hint">' + (k.mode === 'strong' ? 'Die Besten spielen zusammen (1+2, 3+4 …). Starke Teams oben, schwache unten.' : 'Ausgeglichene Teams: der Beste mit dem Schwächsten (1+N, 2+N−1 …).') + '</p>'
+    + '<label class="telbl">Spiel um Platz 3</label><div class="chips sc" id="tkThird"></div></div>';
+  if(k.err) h += '<div class="card"><p class="lead" style="margin:0">' + esc(k.err) + '</p></div>';
+  else if(!k.teams) h += '<div class="card"><p class="hint" style="margin:0">Vorschlag wird berechnet …</p></div>';
+  else {
+    const n = k.teams.length; let p = 1; while(p < n) p *= 2;
+    const isSel = (a, b, c)=>k.sel && k.sel[0] === a && k.sel[1] === b && k.sel[2] === c;
+    h += '<div class="card"><h2>Setzliste (' + n + ' Teams)</h2>'
+      + '<p class="hint" style="margin-top:0">Tippe zwei Spieler an, um sie zu tauschen – auch mit jemandem, der draußen ist. ▲ setzt ein Team einen Platz höher.</p>'
+      + k.teams.map((t, i)=>'<div class="tukoseed"><b>' + (i + 1) + '</b>'
+        + t.map((id, j)=>'<button class="tuchip' + (isSel('t', i, j) ? ' sel' : '') + '" data-ks="t,' + i + ',' + j + '">' + esc(nick(id)) + '</button>').join('<i>+</i>')
+        + (i ? '<button class="link" data-kup="' + i + '" aria-label="Team höher setzen">▲</button>' : '<span></span>') + '</div>').join('')
+      + (k.out.length ? '<p class="tugrp">Nicht dabei</p>' + k.out.map((id, j)=>'<button class="tuchip' + (isSel('o', j) ? ' sel' : '') + '" data-ks="o,' + j + '">' + esc(nick(id)) + '</button>').join('') : '')
+      + '<p class="hint">' + (p - n ? (p - n) + ' Freilos' + (p - n > 1 ? 'e' : '') + ' für die Bestgesetzten. ' : '') + 'Paarungen nach Setzplatz: 1 gegen ' + p + ', 2 gegen ' + (p - 1) + ' … – die Besten treffen erst spät aufeinander.</p></div>'
+      + '<button class="big primary" id="tkStart">K.-o. starten</button>'
+      + '<p class="hint center">Wartende Vorrundenpartien fallen weg. Laufende müssen vorher fertig sein (oder noch ohne Tor).</p>';
+  }
+  el.innerHTML = h;
+  $('#tkBack').onclick = ()=>{ TU.ko = null; renderTour() };
+  const sizes = [{v:0, t:'Alle'}].concat([8, 16, 32].filter(x=>x < act).map(x=>({v:x, t:'Top ' + x})));
+  chips($('#tkSize'), sizes, v=>k.size === v, v=>{ k.size = v }, ()=>tourKoLoad(d));
+  slider($('#tkW'), {min:0, max:100, step:25, value:k.weight, fmt:n=>n === 100 ? 'nur Vorrunde' : n === 0 ? 'nur Elo' : n + ' % Vorrunde, ' + (100 - n) + ' % Elo', onInput:v=>{ k.weight = v }, after:()=>tourKoLoad(d)});
+  chips($('#tkMode'), [{v:'balance', t:'Ausgleich'}, {v:'strong', t:'Stark mit stark'}], v=>k.mode === v, v=>{ k.mode = v }, ()=>tourKoLoad(d));
+  chips($('#tkThird'), [{v:true, t:'Ja'}, {v:false, t:'Nein'}], v=>k.third === v, v=>{ k.third = v }, ()=>renderTour());
+  const get = r=>r[0] === 't' ? k.teams[r[1]][r[2]] : k.out[r[1]];
+  const put = (r, v)=>{ if(r[0] === 't') k.teams[r[1]][r[2]] = v; else k.out[r[1]] = v };
+  el.querySelectorAll('[data-ks]').forEach(b=>b.onclick = ()=>{
+    const r = b.dataset.ks.split(',').map((x, i)=>i ? +x : x);
+    if(!k.sel){ k.sel = r; return renderTour() }
+    const a = k.sel; k.sel = null;
+    if(a.join() !== r.join() && !(a[0] === 'o' && r[0] === 'o')){ const x = get(a); put(a, get(r)); put(r, x) }
+    renderTour();
+  });
+  el.querySelectorAll('[data-kup]').forEach(b=>b.onclick = ()=>{ const i = +b.dataset.kup; const t = k.teams[i]; k.teams[i] = k.teams[i - 1]; k.teams[i - 1] = t; k.sel = null; renderTour() });
+  const sb = $('#tkStart'); if(sb) sb.onclick = async ()=>{
+    if(!await ask(k.teams.length + ' Teams spielen im K.-o. Wer nicht dabei ist, ist frei für andere Spiele.', {title:'K.-o. starten?', ok:'Starten'})) return;
+    const r = await tourRpc('tour_ko_start', {p_tour:d.id, p_teams:k.teams, p_third:k.third});
+    if(r){ TU.ko = null; toast('K.-o. läuft' + (r.data && r.data.byes ? ' · ' + r.data.byes + ' Freilos' + (r.data.byes > 1 ? 'e' : '') : '')); window.scrollTo(0, 0) }
+  };
+}
 
 /* ---------- Gespielt (Leitung kann korrigieren) ---------- */
 function tourDoneCard(d){
   const done = (d.slots || []).filter(s=>s.state === 'done'), meId = d.me && d.me.id;
   if(!done.length) return '';
   return '<details class="card tudone"><summary><h2>Gespielt (' + done.length + ')</h2></summary>'
-    + done.map(s=>'<div class="tuslot" data-tuwatch="' + s.match + '"><div class="tutbl"><b>' + esc(s.table || 'Tisch') + '</b><small>Runde ' + s.round + (s.w === 0 ? ' · unentschieden' : '') + '</small></div>'
-      + '<div class="tuteams"><span>' + tourNames(s, 1, meId) + '</span><b class="tusc">' + (s.s1 || 0) + ' : ' + (s.s2 || 0) + '</b><span>' + tourNames(s, 2, meId) + '</span></div>'
+    + done.map(s=>'<div class="tuslot" data-tuwatch="' + s.match + '"><div class="tutbl"><b>' + esc(s.table || 'Tisch') + '</b><small>' + esc(tourSlotLabel(d, s)) + (s.w === 0 ? ' · unentschieden' : '') + '</small></div>'
+      + '<div class="tuteams"><span>' + tourNames(s, 1, meId) + '</span>' + ((s.stw || 1) > 1 ? '<b class="tusc">' + tourSetsWon(s.sets).join(' : ') + '<small>' + (s.sets || []).map(x=>x[0] + ':' + x[1]).join(' · ') + '</small></b>' : '<b class="tusc">' + (s.s1 || 0) + ' : ' + (s.s2 || 0) + '</b>') + '<span>' + tourNames(s, 2, meId) + '</span></div>'
       + (d.staff ? '<div class="tuacts"><button class="link" data-tures="' + s.match + '">Ergebnis ändern</button></div>' : '') + '</div>').join('')
     + '<p class="hint" style="margin-bottom:0">Antippen: Torverlauf.' + (d.staff ? ' Korrekturen rechnen Tabelle und Elo neu.' : '') + '</p></details>';
 }
@@ -404,8 +560,10 @@ function tourWire(el, d){
     if(st === 'signup') return tourRpc('tour_open', {p_tour:d.id}, 'Check-in ist offen');
     return tourRpc('tour_round', {p_tour:d.id}).then(r=>{ if(r && r.data) toast('Runde ' + r.data.round + ': ' + r.data.games + ' Partien' + (r.data.byes ? ', ' + r.data.byes + ' Freilos' + (r.data.byes > 1 ? 'e' : '') : '')) });
   });
+  on('tuKo', ()=>tourKoOpen(d));
   on('tuFinish', async ()=>{
-    if(!await ask('Die Vorrunden-Tabelle wird zur Endplatzierung. Wartende Partien fallen weg.', {title:'Turnier beenden?', ok:'Beenden'})) return;
+    const ko = d.edition.state === 'ko';
+    if(!await ask(ko ? 'Die Endplatzierung ergibt sich aus dem K.-o., danach aus der Vorrunde. Offene Partien fallen weg.' : 'Die Vorrunden-Tabelle wird zur Endplatzierung. Wartende Partien fallen weg.', {title:'Turnier beenden?', ok:'Beenden'})) return;
     tourRpc('tour_finish', {p_tour:d.id, p_cancel:false}, 'Turnier beendet');
   });
   on('tuCancel', async ()=>{
@@ -491,13 +649,26 @@ async function tourShowCheckin(d){
 /* ---------- Leitung ---------- */
 async function tourResult(d, matchId){
   const s = (d.slots || []).find(x=>x.match === matchId); if(!s) return;
+  if((s.stw || 1) > 1) return tourResultSets(d, s);
   const v = await dlg('<h3 class="dtitle">Ergebnis ' + esc(s.table || '') + '</h3>'
     + '<div class="tures"><label>' + esc(s.n[0]) + ' + ' + esc(s.n[1]) + '<input type="number" class="dinput" id="tuS1" min="0" max="50" value="' + (s.s1 || 0) + '"></label>'
     + '<label>' + esc(s.n[2]) + ' + ' + esc(s.n[3]) + '<input type="number" class="dinput" id="tuS2" min="0" max="50" value="' + (s.s2 || 0) + '"></label></div>'
-    + '<p class="dmsg">Das Spiel endet mit diesem Stand' + (d.edition.settings && d.edition.settings.draw ? ' (Gleichstand = Unentschieden)' : '') + '.</p>',
+    + '<p class="dmsg">Das Spiel endet mit diesem Stand' + (s.phase === 'ko' ? ' (im K.-o. kein Unentschieden)' : d.edition.settings && d.edition.settings.draw ? ' (Gleichstand = Unentschieden)' : '') + '.</p>',
     [{t:'Eintragen', v:o=>[+o.querySelector('#tuS1').value, +o.querySelector('#tuS2').value], cls:'primary', primary:true}, {t:'Abbrechen', v:null, cancel:true}]);
   if(!v) return;
-  tourRpc('tour_result', {p_match:matchId, p_s1:v[0], p_s2:v[1]}, 'Ergebnis eingetragen');
+  tourRpc('tour_result', {p_match:matchId, p_s1:v[0], p_s2:v[1], p_sets:null}, 'Ergebnis eingetragen');
+}
+// Mehrere Gewinnsätze (K.-o.): Satz für Satz, leere Sätze zählen nicht
+async function tourResultSets(d, s){
+  const n = s.stw, max = 2 * n - 1, have = s.sets || [];
+  const row = i=>'<div class="tures tuset"><b>' + (i + 1) + '.</b><input type="number" class="dinput" data-r1="' + i + '" min="0" max="50" value="' + (have[i] ? have[i][0] : '') + '">'
+    + '<span>:</span><input type="number" class="dinput" data-r2="' + i + '" min="0" max="50" value="' + (have[i] ? have[i][1] : '') + '"></div>';
+  const v = await dlg('<h3 class="dtitle">Ergebnis ' + esc(s.table || '') + '</h3><p class="dmsg">' + esc(s.n[0]) + ' + ' + esc(s.n[1]) + ' <i>gegen</i> ' + esc(s.n[2]) + ' + ' + esc(s.n[3]) + '</p>'
+    + '<p class="dmsg">' + n + ' Gewinnsätze. Leere Sätze werden nicht gespielt.</p>' + Array.from({length:max}, (_, i)=>row(i)).join(''),
+    [{t:'Eintragen', v:o=>{ const r = []; for(let i = 0; i < max; i++){ const a = o.querySelector('[data-r1="' + i + '"]').value, b = o.querySelector('[data-r2="' + i + '"]').value; if(a !== '' && b !== '') r.push([+a, +b]) } return r }, cls:'primary', primary:true},
+     {t:'Abbrechen', v:null, cancel:true}]);
+  if(!v) return; if(!v.length) return toast('Trag mindestens einen Satz ein');
+  tourRpc('tour_result', {p_match:s.match, p_s1:null, p_s2:null, p_sets:v}, 'Ergebnis eingetragen');
 }
 async function tourMove(d, slotId){
   const playing = (d.slots || []).filter(s=>s.state === 'playing');
@@ -512,6 +683,7 @@ async function tourMove(d, slotId){
 async function tourPlayerAct(d, pid, nick, st){
   const co = (d.lead || []).some(l=>l.id === pid && l.role === 'co'), lead = (d.lead || []).some(l=>l.id === pid && l.role === 'lead');
   const b = [];
+  if(d.edition.state === 'ko') return toast('Im K.-o. stehen die Teams fest');
   if(st !== 'active' && ['open','prelim'].includes(d.edition.state)) b.push({t:'Einchecken', v:'checkin', cls:'primary'});
   if(st === 'active') b.push({t:'Auschecken (ist nicht da)', v:'checkout'});
   if(st !== 'out') b.push({t:'Herausnehmen', v:'remove', cls:'dangerbtn'});
@@ -581,7 +753,7 @@ function renderTourList(el, subHead){
 function tourDefaults(gid){
   const t = new Date(Date.now() + 864e5); t.setHours(20, 0, 0, 0);
   return {name:'', kind:'once', nth:0, dates:[], now:false, date:t.toLocaleDateString('sv-SE'), time:'20:00', group:gid || ((PL.groups || [])[0] || {}).id || null,
-          tables:null, gps:7, time_min:0, draw:true, pub:false, max:60};
+          tables:null, gps:7, time_min:0, draw:true, pub:false, max:60, ko_gps:7, ko_stw:1, final_stw:2, third:false};
 }
 async function tourNew(gid){
   if(!pLoggedIn()) return toast('Dafür brauchst du ein Konto');
@@ -597,7 +769,8 @@ function tourEditOpen(d){
   TE.f = {name:d.name, kind:sc.kind || 'once', nth:sc.nth || 0, now:false,
           dates:(sc.dates || []).map(x=>({date:String(x).slice(0, 10), time:String(x).slice(11, 16)})),
           date:sc.start && sc.kind !== 'once' ? sc.start : t ? t.toLocaleDateString('sv-SE') : '', time:sc.time || (t ? t.toTimeString().slice(0, 5) : '20:00'), group:d.group.id,
-          tables:(d.tables || []).filter(x=>x.active).map(x=>x.id), gps:s.gps || 7, time_min:s.time || 0, draw:s.draw !== false, pub:!!d.public, max:s.max || 60};
+          tables:(d.tables || []).filter(x=>x.active).map(x=>x.id), gps:s.gps || 7, time_min:s.time || 0, draw:s.draw !== false, pub:!!d.public, max:s.max || 60,
+          ko_gps:s.ko_gps || 7, ko_stw:s.ko_stw || 1, final_stw:s.final_stw || 2, third:!!s.third};
   TE.mode = 'all'; TE.step = 1; TE.id = d.id; TE.from = 'tour'; TE.state = e.state;
   show('touredit'); renderTourEdit();
 }
@@ -611,7 +784,7 @@ function tourTablesFor(gid){
   if(TE.tables[gid] && TE.f && TE.f.group === gid && TE.f.tables === null) TE.f.tables = TE.tables[gid].map(t=>t.id);
   return TE.tables[gid];
 }
-const TE_STEPS = ['Name und Termin', 'Ort und Tische', 'Vorrunde', 'Sichtbarkeit', 'Übersicht'];
+const TE_STEPS = ['Name und Termin', 'Ort und Tische', 'Vorrunde', 'K.-o.-Runde', 'Sichtbarkeit', 'Übersicht'];
 function renderTourEdit(){
   const el = $('#tourEditBody'), f = TE.f; if(!el || !f) return;
   const all = TE.mode === 'all', st = TE.step;
@@ -650,20 +823,27 @@ function renderTourEdit(){
     + '<label class="telbl">Zeitlimit je Partie (Minuten)</label><div class="chips sc" id="teTimeL"></div>'
     + '<label class="telbl">Unentschieden</label><div class="chips sc" id="teDraw"></div>'
     + '<p class="hint">' + (f.draw ? 'Bei Gleichstand nach Ablauf der Zeit: Unentschieden, je 1 Punkt.' : 'Bei Gleichstand nach Ablauf der Zeit entscheidet das nächste Tor.') + '</p></div>';
-  if(sec(4)) h += '<div class="card"><h2>Sichtbarkeit</h2><div class="chips sc" id="tePub"></div><p class="hint">'
+  if(sec(4)) h += '<div class="card"><h2>K.-o.-Runde</h2><p class="hint" style="margin-top:0">Nach der Vorrunde schaltest du auf K.-o. um und wählst dann, wer weiterkommt und wie die Teams gebildet werden. Hier legst du die Spielregeln fest.</p>'
+    + '<label class="telbl">Tore je Satz</label><div id="teKoGps"></div>'
+    + '<label class="telbl">Gewinnsätze je Partie</label><div class="chips sc" id="teKoStw"></div>'
+    + '<label class="telbl">Gewinnsätze im Finale</label><div class="chips sc" id="teFinStw"></div>'
+    + '<label class="telbl">Spiel um Platz 3</label><div class="chips sc" id="teThird"></div>'
+    + '<p class="hint">Unentschieden gibt es im K.-o. nicht: Bei Gleichstand nach Ablauf der Zeit entscheidet das nächste Tor. Das Zeitlimit gilt nur für Partien mit einem Satz.</p></div>';
+  if(sec(5)) h += '<div class="card"><h2>Sichtbarkeit</h2><div class="chips sc" id="tePub"></div><p class="hint">'
     + (f.pub ? 'Erscheint in Entdecken › Turniere. Jeder kann zuschauen und sich anmelden.' : 'Nur über den Anmeldelink und für Mitglieder der Gruppe.') + '</p>'
     + '<label class="telbl">Höchstens Teilnehmer</label><div id="teMax"></div></div>';
-  if(!all && st === 5){
+  if(!all && st === 6){
     const g = (PL.groups || []).find(x=>x.id === f.group);
     h += '<div class="card"><h2>Übersicht</h2><div class="tesum">'
       + '<p><b>' + esc(f.name || '–') + '</b></p><p>' + (f.kind === 'dates' ? f.dates.length + ' Termine' : (f.kind !== 'once' ? esc(tourRhythm(tourSchedOf(f))) + ' · ab ' : '') + esc(f.date) + ' · ' + esc(f.time) + ' Uhr') + '</p>'
       + '<p>' + esc(g ? g.name : '') + ' · ' + ((f.tables || []).length) + ' Tisch' + ((f.tables || []).length === 1 ? '' : 'e') + '</p>'
-      + '<p>Bis ' + f.gps + ' Tore' + (f.time_min ? ' · ' + f.time_min + ' min' : '') + (f.draw ? ' · Unentschieden möglich' : '') + '</p>'
+      + '<p>Vorrunde: bis ' + f.gps + ' Tore' + (f.time_min ? ' · ' + f.time_min + ' min' : '') + (f.draw ? ' · Unentschieden möglich' : '') + '</p>'
+      + '<p>K.-o.: bis ' + f.ko_gps + ' Tore · ' + f.ko_stw + ' Gewinnsatz' + (f.ko_stw > 1 ? 'e' : '') + ' · Finale ' + f.final_stw + (f.third ? ' · Spiel um Platz 3' : '') + '</p>'
       + '<p>' + (f.pub ? 'Öffentlich' : 'Nicht öffentlich') + ' · max. ' + f.max + ' Teilnehmer</p></div></div>';
   }
   if(all) h += '<button class="big primary" id="teSave">' + (TE.id ? 'Speichern' : 'Turnier anlegen') + '</button>' + (TE.id ? '<button class="big dangerbtn" id="teDel" style="margin-top:8px">Turnier löschen</button>' : '');
-  else h += '<div class="two"><button class="big" id="tePrev">' + (st === 1 ? 'Abbrechen' : 'Zurück') + '</button><button class="big primary" id="teNext">' + (st === 5 ? 'Turnier anlegen' : 'Weiter') + '</button></div>'
-    + (st >= 2 && st < 5 ? '<button class="link" id="teQuick">Mit Standards anlegen</button>' : '');
+  else h += '<div class="two"><button class="big" id="tePrev">' + (st === 1 ? 'Abbrechen' : 'Zurück') + '</button><button class="big primary" id="teNext">' + (st === 6 ? 'Turnier anlegen' : 'Weiter') + '</button></div>'
+    + (st >= 2 && st < 6 ? '<button class="link" id="teQuick">Mit Standards anlegen</button>' : '');
   el.innerHTML = h;
   const read = ()=>{ const n = $('#teName'); if(n) f.name = n.value; const dd = $('#teDate'); if(dd) f.date = dd.value; const tt = $('#teTime'); if(tt) f.time = tt.value;
     el.querySelectorAll('[data-tdd]').forEach(x=>{ f.dates[+x.dataset.tdd].date = x.value }); el.querySelectorAll('[data-tdt]').forEach(x=>{ f.dates[+x.dataset.tdt].time = x.value }) };
@@ -686,6 +866,10 @@ function renderTourEdit(){
   if($('#teGps')) slider($('#teGps'), {min:3, max:15, step:1, value:f.gps, fmt:n=>n + ' Tore', onInput:v=>{ f.gps = v }, after:re});
   if($('#teTimeL')) chips($('#teTimeL'), [0, 4, 5, 6, 8, 10].map(n=>({v:n, t:n ? String(n) : 'Aus'})), v=>f.time_min === v, v=>{ read(); f.time_min = v }, renderTourEdit);
   if($('#teDraw')) chips($('#teDraw'), [{v:true, t:'Erlaubt'}, {v:false, t:'Nächstes Tor'}], v=>f.draw === v, v=>{ read(); f.draw = v }, renderTourEdit);
+  if($('#teKoGps')) slider($('#teKoGps'), {min:3, max:15, step:1, value:f.ko_gps, fmt:n=>n + ' Tore', onInput:v=>{ f.ko_gps = v }, after:re});
+  if($('#teKoStw')) chips($('#teKoStw'), [1, 2, 3].map(n=>({v:n, t:String(n)})), v=>f.ko_stw === v, v=>{ read(); f.ko_stw = v; if(f.final_stw < v) f.final_stw = v }, renderTourEdit);
+  if($('#teFinStw')) chips($('#teFinStw'), [1, 2, 3].map(n=>({v:n, t:String(n)})), v=>f.final_stw === v, v=>{ read(); f.final_stw = v }, renderTourEdit);
+  if($('#teThird')) chips($('#teThird'), [{v:false, t:'Nein'}, {v:true, t:'Ja'}], v=>f.third === v, v=>{ read(); f.third = v }, renderTourEdit);
   if($('#tePub')) chips($('#tePub'), [{v:false, t:'Nicht öffentlich'}, {v:true, t:'Öffentlich'}], v=>f.pub === v, v=>{ read(); f.pub = v }, renderTourEdit);
   if($('#teMax')) slider($('#teMax'), {min:8, max:60, step:4, value:f.max, fmt:n=>n + ' Spieler', onInput:v=>{ f.max = v }, after:re});
   const ok1 = ()=>{ read(); if(btrim(f.name).length < 3){ toast('Der Name braucht mindestens 3 Zeichen'); return false }
@@ -697,7 +881,7 @@ function renderTourEdit(){
     if(f.tables === null) f.tables = (TE.tables[f.group] || []).map(t=>t.id);
     const sc = tourSchedOf(f), first = f.kind === 'dates' ? f.dates.map(x=>x.date + 'T' + (x.time || '20:00')).sort()[0] : f.date + 'T' + f.time;
     const starts = f.now ? new Date().toISOString() : new Date(first).toISOString();
-    const settings = {gps:f.gps, time:f.time_min || null, draw:f.draw, max:f.max};
+    const settings = {gps:f.gps, time:f.time_min || null, draw:f.draw, max:f.max, ko_gps:f.ko_gps, ko_stw:f.ko_stw, final_stw:f.final_stw, third:f.third};
     const args = {p_name:btrim(f.name), p_settings:settings, p_tables:f.tables || [], p_public:f.pub, p_schedule:sc, p_starts_at:starts};
     try{
       const {sb} = await pSb();
@@ -717,7 +901,7 @@ function renderTourEdit(){
     catch(e){ toast(errText(e, 'Nicht möglich')) }
   };
   const pv = $('#tePrev'); if(pv) pv.onclick = ()=>{ read(); if(st === 1) return back(); TE.step--; renderTourEdit(); window.scrollTo(0, 0) };
-  const nx = $('#teNext'); if(nx) nx.onclick = ()=>{ if(st === 1 && !ok1()) return; if(st === 2 && !ok2()) return; if(st === 5) return save(); TE.step++; renderTourEdit(); window.scrollTo(0, 0) };
+  const nx = $('#teNext'); if(nx) nx.onclick = ()=>{ if(st === 1 && !ok1()) return; if(st === 2 && !ok2()) return; if(st === 6) return save(); TE.step++; renderTourEdit(); window.scrollTo(0, 0) };
   const qk = $('#teQuick'); if(qk) qk.onclick = ()=>{ if(ok2()) save() };
 }
 function btrim(s){ return String(s || '').trim() }

@@ -90,6 +90,9 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   if(process.env.SHOTS) await pg.screenshot({path:'/tmp/tu_wiz3.png', fullPage:true});
   await pg.evaluate(()=>{ TE.f.gps=3 }); await pg.click('#teTimeL button:text-is("6")'); await pg.waitForTimeout(200);
   await pg.click('#teNext'); await pg.waitForTimeout(200);
+  ok((await txt('#tourEditBody')).includes('Gewinnsätze im Finale'),'Schritt 4: K.-o.-Regeln');
+  await pg.click('#teThird button:text-is("Ja")'); await pg.waitForTimeout(150);
+  await pg.click('#teNext'); await pg.waitForTimeout(200);
   await pg.click('#tePub button >> nth=1'); await pg.waitForTimeout(200);
   await pg.click('#teNext'); await pg.waitForTimeout(200);
   ok((await txt('#tourEditBody')).includes('jeden')&&(await txt('#tourEditBody')).includes('6 min'),'Übersicht fasst zusammen');

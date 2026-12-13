@@ -867,6 +867,15 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - „Ergebnis nachtragen“ und der Erklärtext sind aus dem Spielmenü entfernt.
 - Kopfzeile der Lobby: „Spiellobby“ bzw. „Tischlobby“; ohne Tisch steht „Freies Spiel“ statt „Freie Lobby“.
 
+## v3.82.0 (13.12.2026) – Turnier Stufe 2: K.-o.-Runde
+- Leitung: „Auf K.-o. umschalten …“ öffnet einen Vorschlag. Wählbar: wer weiterkommt (Alle, Top 8/16/32; bei ungerader Zahl bleibt der Letzte draußen), Stärke für die Setzliste (Schieberegler Vorrunde ↔ Elo Doppel; unter 5 gewerteten Doppeln zählt nur die Vorrunde), Teams „Ausgleich“ (1+N, 2+N−1 …) oder „Stark mit stark“ (1+2, 3+4 …), Spiel um Platz 3.
+- Setzliste anpassen: zwei Spieler antippen tauscht sie (auch mit jemandem, der draußen ist), ▲ setzt ein Team höher. Dann „K.-o. starten“.
+- Einfacher K.-o. mit Standard-Setzung (1 gegen 8, 4 gegen 5 …) und Freilosen für die Bestgesetzten. Partien werden automatisch auf freie Tische verteilt.
+- Eigene Regeln: Tore je Satz, Gewinnsätze je Partie, Gewinnsätze im Finale, Spiel um Platz 3 (neuer Schritt „K.-o.-Runde“ im Assistenten). Kein Unentschieden: Bei Gleichstand nach Ablauf der Zeit entscheidet das nächste Tor; das Zeitlimit gilt nur bei einem Satz.
+- Turnierbaum (Finale, Platz 3, Halbfinale, Viertelfinale …) mit Live-Stand und Tischen, antippen → Torverlauf; auch in der Zuschauer-Ansicht. Ergebnis eintragen auch für mehrere Sätze. Korrektur nur, solange die Folgepartie noch nicht begonnen hat.
+- Ausgeschiedene und nicht Qualifizierte sind sofort frei für andere Spiele. Endplatzierung aus dem K.-o., danach aus der Vorrunde. Siegerehrung mit Treppchen.
+- Migration `20261213150000_turnier_ko.sql` (Status `done`, `tournament_teams`, `tournament_ko`, Slot-Regeln `gps`/`stw`, `tour_ko_preview`, `tour_ko_start`; `tour_result` mit `p_sets`). Tests `99_test_turnier_ko.sql`, `turnier-ko.test.js`.
+
 ## v3.81.1 (13.12.2026)
 - Zuschauen am Tisch (Entdecken › Gruppe › Tisch › Zuschauen) zeigt jetzt ebenfalls den Torverlauf je Satz mit Dominanzlinie statt der flachen Torliste.
 
