@@ -1042,7 +1042,7 @@
       if(DB.lobby_members.some(x=>x.lobby_id===lob.id&&x.player_id===me.id&&x.banned)) return res(null,{message:'Kein offenes Spiel mit diesem Code',code:'P0001'});
       lobLeaveOthers(me.id, lob.id);
       lobJoin(lob.id, me.id);
-      const cur = lobCurrent(lob.id); const seated = cur ? lobPut(cur, me.id, null) : false;
+      const cur = lobCurrent(lob.id); const seated = cur && !(a.p_bank && window.__bankJoin) ? lobPut(cur, me.id, null) : false;
       persist(); return res({lobby:lob.id, match:cur?cur.id:null, seated});
     },
     lobby_view: a => {

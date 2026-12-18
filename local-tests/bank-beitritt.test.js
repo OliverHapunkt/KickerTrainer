@@ -1,0 +1,32 @@
+/* Browsertest v3.86: Beitritt per Code setzt auf die Bank */
+const {chromium}=require('playwright');
+const http=require('http'),fs=require('fs'),path=require('path');
+const ROOT=path.resolve(__dirname,'..'), HERE=__dirname;
+const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css'};
+const srv=http.createServer((rq,rs)=>{let p=rq.url.split('?')[0];if(p==='/')p='/index.html';
+  const base=p==='/fake-supabase.js'?HERE:ROOT;
+  try{const b=fs.readFileSync(path.join(base,p));rs.writeHead(200,{'Content-Type':MIME[path.extname(p)]||'application/octet-stream'});rs.end(b)}catch(e){rs.writeHead(404);rs.end()}});
+const H='11111111-0000-4000-8000-000000000001', B='22222222-0000-4000-8000-000000000002';
+let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails++};
+(async()=>{
+  await new Promise(r=>srv.listen(8205,'127.0.0.1',r));
+  const br=await chromium.launch(); const ctx=await br.newContext({viewport:{width:375,height:667}});
+  await ctx.addInitScript({path:HERE+'/fake-supabase.js'});
+  await ctx.addInitScript(()=>{window.__bankJoin=true});
+  const pg=await ctx.newPage(); const errs=[];
+  pg.on('pageerror',e=>errs.push(e.message));
+  const asUser=async u=>{await pg.addInitScript(([u])=>{try{localStorage.setItem('sb-ihbyurdtfjwhpladpmwz-auth-token',JSON.stringify({user:{id:u}}));localStorage.setItem('__fakeuid',u);localStorage.setItem('kt2_settings',JSON.stringify({onb:true,pwa:true,mode:'play'}))}catch(e){}},[u]);
+    await pg.goto('http://127.0.0.1:8205/',{waitUntil:'networkidle'}); await pg.waitForTimeout(800)};
+  const setNick=async n=>{await pg.waitForSelector('#pNick');await pg.click('#pNick');await pg.waitForTimeout(250);await pg.fill('.dlg .dinput',n);await pg.click('.dlg .dbtns [data-i="0"]');await pg.waitForTimeout(500)};
+  await asUser(H); await setNick('Olli');
+  await pg.click('#pcMode button:has-text("Einzel")'); await pg.click('#pcInvite button:has-text("Per Code")'); await pg.waitForTimeout(250);
+  await pg.click('#pLobby'); await pg.waitForTimeout(1000);
+  const code=(await pg.textContent('#lobCode b')).trim();
+  await asUser(B); await setNick('Basti');
+  await pg.click('#pJoinBtn'); await pg.waitForTimeout(250);
+  await pg.evaluate(c=>{for(const d of String(c))document.querySelector('.kp [data-k="'+d+'"]').click()},code); await pg.waitForTimeout(1000);
+  ok(!(await pg.$('#lobBody .lpseat.me')),'Basti sitzt in keinem Team');
+  ok((await pg.textContent('#lobBody')).includes('Bank'),'Basti sieht die Bank');
+  ok(errs.length===0,'Keine JS-Fehler '+errs.join('|'));
+  await br.close(); srv.close(); console.log(fails?fails+' FEHLER':'ALLES GRÜN'); process.exit(fails?1:0);
+})().catch(e=>{console.error(e);process.exit(1)});

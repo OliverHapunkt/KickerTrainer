@@ -1,4 +1,4 @@
--- v3.86 (18.12.2026, Oliver): Wer am Tisch in eine bestehende Lobby scannt, sitzt zuerst auf der Bank und wählt Team und Position selbst.
+-- v3.86 (18.12.2026, Oliver): Wer am Tisch in eine bestehende Lobby scannt oder mit Code beitritt, sitzt zuerst auf der Bank und wählt Team und Position selbst.
 -- (sonst landet er zufällig in einem Team und muss den falsch gesetzten Partner rausschmeißen). Sonst unverändert gegenüber 20261210210000_spieltag.sql.
 
 create or replace function public.table_enter(p_code text, p_mode text DEFAULT 'double'::text, p_detail text DEFAULT 'simple'::text, p_goals_per_set smallint DEFAULT 5, p_sets_to_win smallint DEFAULT 2, p_category text DEFAULT 'ranked'::text, p_rules jsonb DEFAULT NULL::jsonb)
@@ -76,3 +76,40 @@ begin
 end;
 $function$;
 
+
+-- Beitritt per Lobby-Code: auf Wunsch (p_bank) ebenfalls erst auf die Bank (v3.86). Ohne p_bank wie bisher.
+drop function if exists public.join_lobby(text);
+create function public.join_lobby(p_code text, p_bank boolean default false)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  me uuid := public.my_player_id();
+  l  public.lobbies;
+  cur uuid;
+  seated boolean := false;
+begin
+  if me is null then
+    raise exception 'Zum Mitspielen wird erst ein Nickname benötigt' using errcode = 'P0001';
+  end if;
+  select * into l from public.lobbies where code = btrim(coalesce(p_code, '')) and state = 'open';
+  if l.id is null then
+    return jsonb_build_object('match', public.join_match_by_code(p_code));
+  end if;
+  if not public.lobby_live(l.id)
+     or exists (select 1 from public.lobby_members where lobby_id = l.id and player_id = me and banned) then
+    raise exception 'Kein offenes Spiel mit diesem Code' using errcode = 'P0001';
+  end if;
+  perform public.lobby_leave_others(l.id);
+  insert into public.lobby_members (lobby_id, player_id) values (l.id, me)
+  on conflict (lobby_id, player_id) do update set left_at = null where public.lobby_members.banned = false;
+  cur := public.lobby_current(l.id);
+  if cur is not null and not coalesce(p_bank, false) then seated := public.lobby_put(cur, me, null); end if;
+  update public.lobbies set last_at = now() where id = l.id;
+  return jsonb_build_object('lobby', l.id, 'match', cur, 'seated', seated);
+end;
+$$;
+revoke execute on function public.join_lobby(text, boolean) from public, anon;
+grant execute on function public.join_lobby(text, boolean) to authenticated;

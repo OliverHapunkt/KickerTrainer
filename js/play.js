@@ -1191,7 +1191,7 @@ async function pJoin(pre){
   if(!PL.me){ toast('Lege zuerst einen Nickname fest'); return }
   try{
     const {sb} = await pSb();
-    const {data, error} = await sb.rpc('join_lobby', {p_code:code});
+    const {data, error} = await sb.rpc('join_lobby', {p_code:code, p_bank:true});
     if(error) throw error;
     if(data && data.lobby && data.seated === false) toast('Du sitzt auf der Bank – setz dich auf einen freien Platz oder fordere heraus');
     await pOpenLobby(data.match);

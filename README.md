@@ -938,4 +938,5 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 
 ## v3.86.0 (18.12.2026) – Tisch scannen: erst auf die Bank
 - Wer am Tisch in eine bestehende Lobby scannt, sitzt zuerst auf der Bank und wählt Team und Position selbst. Vorher landete er zufällig in einem Team. Wer eine neue Lobby eröffnet, ist wie bisher Host und sitzt.
-- Migration `20261218230000_tisch_bank.sql` (nur `table_enter`). Beitritt per Code bleibt unverändert.
+- Auch der Beitritt per Code setzt auf die Bank (`join_lobby(p_code, p_bank)`, die App sendet `p_bank=true`).
+- Migration `20261218230000_tisch_bank.sql` (`table_enter`, `join_lobby`).
