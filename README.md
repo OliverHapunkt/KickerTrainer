@@ -921,3 +921,10 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - Migration `20261212100000_gruppen_einladung.sql`: `group_invite_info(code)` liefert ohne Anmeldung nur den Gruppennamen (kein Fehler bei falschem Code).
 - Grenze: Öffnet jemand den Link in einem anderen Browser als dem, in dem er sich später anmeldet (z. B. WhatsApp-Browser, dann installierte App), geht der Code verloren; dann hilft der Code oder erneut der Link.
 - Tests: `gruppen-einladung.test.js`, `99_test_gruppen_einladung.sql`.
+
+## v3.84.0 (18.12.2026) – Kein Bestätigen mehr, Anfechten; Gäste der Gegenseite zählen
+- Ein beendetes Spiel zählt sofort (Elo, Bilanz). Das Bestätigen der Gegenseite entfällt; damit hängt auch niemand mehr im Bestätigen-Modus fest, wenn der Host gleich das nächste Spiel startet.
+- Stattdessen: Mitspieler können das Ergebnis bis 2 Stunden nach Spielende **anfechten** (mit Hinweis) und die Anfechtung zurückziehen. Angefochtene Spiele zählen nicht, bis sie korrigiert sind. Im Turnier korrigiert die Turnierleitung.
+- Korrigieren (`reopen_match`) geht für jeden Mitspieler direkt, ohne Zustimmung, bis 2 Stunden nach Spielende.
+- Selbst zählen im Doppel mit Gästen: Hat die Gegenseite nur Gäste, zählt genau ein Spieler (`guest_counter`: Sturm zuerst) deren Tore mit – Knopf „Gast der Gegner“. Der Server prüft das in `record_goal`.
+- Migration `20261218200000_anfechten_gaeste.sql` (wertet alle wartenden Spiele sofort). Tests: `99_test_anfechten_gaeste.sql`, bestehende Suiten angepasst.

@@ -1,7 +1,7 @@
-/* Browsertest: Spieldetail (nur lesen) und Bestätigungs-Banner.
+/* Browsertest: Spieldetail (nur lesen) und Anfechten (v3.84, vorher Bestätigungs-Banner).
    - Antippen eines beendeten Spiels in „Letzte Spiele“ zeigt Ergebnis, Torverlauf, Eckdaten – ohne Lobby-Knöpfe
    - Zurück führt dahin, wo man herkam
-   - offene Bestätigung: Banner oben auf jedem Reiter, Antippen öffnet das Spiel, nach Bestätigung weg */
+   - Spiel zählt sofort, kein Banner mehr; Anfechten aus dem Detail */
 const {chromium}=require('playwright');
 const http=require('http'),fs=require('fs'),path=require('path');
 const ROOT=path.resolve(__dirname,'..'), HERE=__dirname;
@@ -30,7 +30,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.evaluate(([me,opp])=>{
     const D=__fake.DB, t0=Date.now()-3600e3, id='m-detail';
     D.players.push({id:me,user_id:me,nickname:'Ich',kind:'account'},{id:opp,user_id:opp,nickname:'Basti',kind:'account'});
-    D.matches.push({id,host_id:opp,mode:'single',detail:'full',goals_per_set:5,sets_to_win:1,state:'finished',rev:1,
+    D.matches.push({id,host_id:opp,mode:'single',detail:'full',goals_per_set:5,sets_to_win:1,state:'confirmed',rev:1,
       finished_at:new Date(t0+600e3).toISOString(),started_at:new Date(t0).toISOString(),category:'ranked',created_at:new Date(t0).toISOString()});
     D.match_players.push({match_id:id,player_id:opp,team:1,position:null,is_host:true},{match_id:id,player_id:me,team:2,position:null,is_host:false});
     D.match_sets.push({match_id:id,set_no:1,score1:3,score2:5,winner_team:2});
@@ -42,16 +42,11 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.reload({waitUntil:'networkidle'}); await pg.waitForTimeout(1500);
   const vis=id=>pg.evaluate(i=>!document.querySelector('#'+i).classList.contains('hidden'),id);
 
-  // Banner: sichtbar auf dem Start-Reiter
-  ok(await vis('todoBar'),'Banner sichtbar');
-  ok(/1 Spiel wartet auf deine Bestätigung/.test(await pg.textContent('#todoBar')),'Banner nennt die Zahl');
-  await pg.evaluate(()=>go('settings')); await pg.waitForTimeout(300);
-  ok(await vis('todoBar'),'Banner auch in anderen Reitern');
-
-  // Antippen → Detail mit Bestätigungskarte
-  await pg.click('#todoBar'); await pg.waitForTimeout(900);
-  ok(await vis('lobby'),'Banner öffnet das Spiel');
-  ok(!(await vis('todoBar')),'Im Spiel selbst kein Banner');
+  // Kein Banner mehr: nichts wartet auf eine Bestätigung
+  ok(!(await vis('todoBar')),'Kein Banner');
+  await pg.evaluate(()=>go('play')); await pg.waitForTimeout(1200);
+  await pg.click('#pRecent [data-mid]'); await pg.waitForTimeout(900);
+  ok(await vis('lobby'),'Spiel öffnet');
   let t=await pg.textContent('#lobBody');
   await pg.screenshot({path:'/tmp/detail.png',fullPage:true});
   ok(/Ergebnis/.test(t)&&/Torverlauf/.test(t)&&/Eckdaten/.test(t),'Ergebnis, Torverlauf, Eckdaten da');
@@ -61,18 +56,14 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok((await pg.$$('#lobBody .tline .ball.t1')).length===3,'Davon drei oben (Team 1)');
   ok(!!(await pg.$('#lobBody .tline .domln'))&&(await pg.$$('#lobBody .tlset')).length>=1,'Dominanzlinie und Satz-Block da');
   ok(await pg.$eval('#lobBody details.tlgoals',e=>!e.open),'Einzelne Tore standardmäßig zugeklappt');
-  ok(await pg.$('#lobOk')!==null,'Bestätigen-Knopf da');
+  ok(await pg.$('#lobOk')===null&&await pg.$('#lobNo')===null,'Keine Bestätigungsknöpfe');
+  ok(await pg.$('#lobDispute')!==null,'Anfechten-Knopf da');
   ok(await pg.$('#lobClose')===null&&await pg.$('#lobGone')===null&&await pg.$('#lobNext')===null,'Keine Lobby-Knöpfe');
-  await pg.click('#lobOk'); await pg.waitForSelector('.dlg .dbtns [data-i="0"]'); await pg.click('.dlg .dbtns [data-i="1"], .dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(100);
-  // Dialog: ok ist je nach Reihenfolge i=0 oder 1 – beide Varianten probieren
-  await pg.waitForTimeout(800);
-  const conf=await pg.evaluate(()=>__fake.DB.match_confirmations.length);
-  if(!conf){ const b=await pg.$$('.dlg .dbtns button'); if(b.length){ await b[b.length-1].click(); await pg.waitForTimeout(900) } }
-  ok(await pg.evaluate(()=>__fake.DB.match_confirmations.length)>=1,'Bestätigung gespeichert');
+  await pg.click('#lobDispute'); await pg.waitForSelector('.dlg .dinput'); await pg.fill('.dlg .dinput','war 4:5'); await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(900);
+  ok(await pg.evaluate(()=>__fake.DB.match_confirmations.filter(c=>c.decision==='reject').length)===1,'Anfechtung gespeichert');
+  ok(await pg.evaluate(()=>__fake.DB.matches[0].state)==='disputed','Spiel ist angefochten');
   await pg.click('#lobBack'); await pg.waitForTimeout(800);
   ok(await vis('play')||await vis('settings'),'Zurück verlässt das Spiel');
-  await pg.evaluate(()=>{TODO.at=0;todoBarUpdate(true)}); await pg.waitForTimeout(800);
-  ok(!(await vis('todoBar')),'Nach Bestätigung kein Banner mehr');
 
   // Letzte Spiele → Detail, nicht Lobby
   await pg.evaluate(()=>go('play')); await pg.waitForTimeout(1200);

@@ -165,9 +165,8 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   const gid=await DB(()=>__fake.DB.matches.slice(-1)[0].id);   // vor „Zurück zur Lobby“: danach gibt es schon das nächste Spiel
   await (await pg.$('#msumDone') ? pg.click('#msumDone') : pg.click('#msumNext').then(()=>pg.waitForTimeout(1000)).then(async()=>{ { await pg.evaluate(()=>{ __fake.othersLeave(); if(typeof L!=='undefined'&&L&&typeof pLobbyLoad==='function') return pLobbyLoad(L.id).then(()=>renderLobby()).catch(()=>{}) }); await pg.waitForTimeout(400); if(await pg.$('#lobClose')) await pg.click('#lobClose') } })); await pg.waitForTimeout(250); if(await pg.$('.dlg .dtitle:has-text("Lobby schließen")')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) } await pg.waitForTimeout(500);
   await asUser(B);
-  await pg.click('#pTodo [data-conf]'); await pg.waitForTimeout(800);
-  await pg.click('#lobOk'); await pg.waitForTimeout(300); await dlgBtn('Bestätigen'); await pg.waitForTimeout(800);
-  ok(await DB(id=>__fake.DB.matches.find(m=>m.id===id).state==='confirmed',gid),'Spiel bestätigt');
+  await pg.evaluate(id=>pOpenLobby(id), gid); await pg.waitForTimeout(800);
+  ok(await DB(id=>__fake.DB.matches.find(m=>m.id===id).state==='confirmed',gid),'Spiel zählt sofort (v3.84)');
   ok(await DB(()=>__fake.DB.rating_history.length>0),'Elo-Verlauf vorhanden');
   ok(!!(await pg.$('#lobDel')),'Ohne Host: auch der Mitspieler kann das Löschen beantragen');
   await asUser(H);
@@ -209,18 +208,12 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(await DB(()=>{const m=__fake.DB.matches.find(m=>m.id==='zz000001-0000-4000-8000-000000000002');return !!m&&m.end_req==='delete'}),'Löschen beantragt, Spiel bleibt');
   ok((await toasts()).includes('Gegenseite'),'Hinweis: Gegenseite muss zustimmen');
 
-  console.log('== Bestätigtes Spiel korrigieren: nur mit Zustimmung ==');
+  console.log('== Gewertetes Spiel korrigieren: direkt, ohne Zustimmung (v3.84) ==');
   await pg.evaluate(()=>pOpenLobby('zz000001-0000-4000-8000-000000000003')); await pg.waitForTimeout(700);
-  ok(!!(await pg.$('#lobFixReq'))&&!(await pg.$('#lobFix')),'Bestätigt: „Korrektur beantragen“ statt „Ergebnis korrigieren“');
-  await pg.click('#lobFixReq'); await pg.waitForTimeout(300);
-  ok((await txt('.dlg')).includes('Basti muss zustimmen'),'Dialog: Basti muss zustimmen');
-  await dlgBtn('Beantragen'); await pg.waitForTimeout(800);
-  ok(await DB(()=>__fake.DB.matches.find(m=>m.id==='zz000001-0000-4000-8000-000000000003').end_req)==='reopen','Korrektur beantragt');
-  await asUser(B);
-  await pg.evaluate(()=>pOpenLobby('zz000001-0000-4000-8000-000000000003')); await pg.waitForTimeout(800);
-  ok((await txt('#lobBody')).includes('Korrektur beantragt'),'Basti sieht den Antrag');
-  await pg.click('#lobReqOk'); await pg.waitForTimeout(900);
-  ok(await DB(()=>{const m=__fake.DB.matches.find(m=>m.id==='zz000001-0000-4000-8000-000000000003');return m.state+'/'+__fake.DB.players.find(p=>p.id===m.host_id).nickname})==='running/Olli','Zugestimmt: Spiel läuft wieder, Olli korrigiert');
+  ok(!!(await pg.$('#lobFix'))&&!(await pg.$('#lobFixReq')),'Direkt „Ergebnis korrigieren“, kein Antrag');
+  await pg.click('#lobFix'); await pg.waitForTimeout(300);
+  await dlgBtn('Korrigieren'); await pg.waitForTimeout(900);
+  ok(await DB(()=>{const m=__fake.DB.matches.find(m=>m.id==='zz000001-0000-4000-8000-000000000003');return m.state})==='running','Spiel läuft wieder');
 
   ok(errs.length===0,'Keine Fehler in der Konsole'+(errs.length?': '+errs.join(' / '):''));
   await br.close(); srv.close();

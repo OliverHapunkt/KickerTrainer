@@ -124,9 +124,9 @@ select gtst('Host zählt, obwohl er nicht spielt', '00000000-0000-4000-8000-0000
   $$select public.record_goal(m2(), 1::smallint)$$, 'ok');
 
 select finish(m2(), 1);
-select gtxt('Neutraler Host: wartet auf beide Teams', 'super', $$select public.settle_match(m2())$$, 'finished');
+select gtxt('Neutraler Host: sofort gewertet', 'super', $$select public.settle_match(m2())$$, 'confirmed');
 select gtst('A (Team 1) bestätigt', '00000000-0000-4000-8000-0000000000f1', $$select public.confirm_match(m2(), 'ok')$$, 'ok');
-select gtxt('… noch offen', 'super', $$select state from matches where id = m2()$$, 'finished');
+select gtxt('… bleibt gewertet', 'super', $$select state from matches where id = m2()$$, 'confirmed');
 select gtst('E (Team 2) bestätigt', '00000000-0000-4000-8000-0000000000f5', $$select public.confirm_match(m2(), 'ok')$$, 'ok');
 select gtxt('… jetzt bestätigt', 'super', $$select state from matches where id = m2()$$, 'confirmed');
 -- Gewinner bleibt

@@ -353,8 +353,7 @@
     if(m.edition_id){ m.state='confirmed'; const sl=(DB.tournament_slots||[]).find(x=>x.id===m.slot_id); if(sl&&sl.state==='playing') sl.state='done'; if(sl) TKOAFTER(sl); recompute(); TDISP(m.edition_id); return }
     if(DB.match_confirmations.some(c=>c.match_id===id&&c.rev===m.rev&&c.decision==='reject')){
       m.state='disputed'; recompute(); return }
-    if(teamDone(id,1)&&teamDone(id,2)){ m.state='confirmed'; recompute(); return }
-    m.state='finished'; recompute();
+    m.state='confirmed'; recompute();   // v3.84: sofort gewertet
   }
 
   const gLoc=t=>{ const me=DB.players.find(p=>p.user_id===UID()); const g=t.group_id&&(DB.groups||[]).find(x=>x.id===t.group_id);
@@ -599,8 +598,16 @@
         if(!mine||!mine.device) return res(null,{message:'Nur der Host zählt die Tore',code:'42501'});
         if(m.count_all){ const hp=DB.match_players.find(x=>x.match_id===m.id&&x.player_id===m.host_id&&!x.device);
           if(hp) return res(null,{message:((DB.players.find(p=>p.id===hp.player_id)||{}).nickname)+' zählt für alle',code:'P0001'}) }
-        if(mine.team!==a.p_team) return res(null,{message:'Du zählst nur Tore für dein Team',code:'42501'});
-        if(m.detail==='full'){
+        let gside=false;
+        if(mine.team!==a.p_team){
+          const mp=DB.match_players.filter(x=>x.match_id===m.id), hp=mp.find(x=>x.player_id===m.host_id);
+          const cand=(!mp.some(x=>x.team===a.p_team&&x.device) && hp && hp.device) ? mp.filter(x=>x.team!==a.p_team&&x.device==='own').sort((x,y)=>(x.position==='off'?0:1)-(y.position==='off'?0:1)||(x.player_id<y.player_id?-1:1))[0] : null;
+          if(a.p_own || !cand || cand.player_id!==meP.id) return res(null,{message:'Du zählst nur Tore für dein Team',code:'42501'});
+          const sg=a.p_scorer&&DB.players.find(p=>p.id===a.p_scorer);
+          if(m.detail==='full' && !(sg&&sg.kind==='guest'&&(mp.find(x=>x.player_id===sg.id)||{}).team===a.p_team)) return res(null,{message:'Für die Gegenseite zählst du nur Tore ihrer Gäste',code:'42501'});
+          gside=true;
+        }
+        if(m.detail==='full' && !gside){
           const tm=id=>(DB.match_players.find(x=>x.match_id===m.id&&x.player_id===id)||{}).team;
           if(a.p_own){ if(!scorer||tm(scorer)===mine.team) return res(null,{message:'Beim Eigentor steht der Schütze im anderen Team',code:'P0001'}) }
           else if(mine.device==='own'){ const gst=scorer&&(DB.players.find(p=>p.id===scorer)||{}).kind==='guest'&&tm(scorer)===mine.team; if(scorer&&scorer!==meP.id&&!gst) return res(null,{message:'Mit dem eigenen Handy zählst du nur deine eigenen Tore',code:'42501'}); scorer=meP.id }
@@ -629,18 +636,20 @@
       persist(); return res(state(m.id));
     },
     team_confirmed: a => res(teamDone(a.p_match, a.p_team)),
-    confirm_match: a => {
+    confirm_match: a => {   // v3.84: anfechten ('reject') oder Anfechtung zurückziehen ('ok')
       const me = DB.players.find(p=>p.user_id===UID());
       const m = DB.matches.find(x=>x.id===a.p_match);
       if(!m) return res(null,{message:'Spiel nicht gefunden',code:'P0001'});
-      if(!['finished','disputed'].includes(m.state))
-        return res(null,{message:'In diesem Zustand gibt es nichts zu bestätigen',code:'P0001'});
+      if(m.edition_id) return res(null,{message:'Im Turnier korrigiert die Turnierleitung',code:'P0001'});
+      if(!['finished','confirmed','disputed'].includes(m.state))
+        return res(null,{message:'Anfechten geht nur bei beendeten Spielen',code:'P0001'});
       if(!DB.match_players.some(p=>p.match_id===m.id&&p.player_id===me.id))
         return res(null,{message:'Du hast bei diesem Spiel nicht mitgespielt',code:'42501'});
-      if(DB.match_confirmations.some(c=>c.match_id===m.id&&c.player_id===me.id&&c.rev===m.rev))
-        return res(null,{message:'Du hast dich zu dieser Fassung schon geäußert',code:'P0001'});
-      DB.match_confirmations.push({match_id:m.id,player_id:me.id,rev:m.rev,
-        decision:a.p_decision,comment:a.p_comment||null,at:new Date().toISOString()});
+      if(a.p_decision==='reject' && (!m.finished_at || Date.parse(m.finished_at) < Date.now()-7200000))
+        return res(null,{message:'Nach 2 Stunden ist das Ergebnis endgültig',code:'P0001'});
+      DB.match_confirmations=DB.match_confirmations.filter(c=>!(c.match_id===m.id&&c.player_id===me.id&&c.rev===m.rev));
+      if(a.p_decision==='reject') DB.match_confirmations.push({match_id:m.id,player_id:me.id,rev:m.rev,
+        decision:'reject',comment:a.p_comment||null,at:new Date().toISOString()});
       settle(m.id); persist();
       return res(DB.matches.find(x=>x.id===m.id));
     },
@@ -651,7 +660,6 @@
       if(m.host_id!==me.id && !DB.match_players.some(x=>x.match_id===m.id&&x.player_id===me.id)) return res(null,{message:'Korrigieren kann nur, wer mitgespielt hat',code:'42501'});
       if(!['finished','confirmed','disputed'].includes(m.state)) return res(null,{message:'In diesem Zustand nicht möglich',code:'P0001'});
       if(!m.finished_at || Date.parse(m.finished_at) < Date.now()-7200000) return res(null,{message:'Die Korrekturzeit von 2 Stunden ist abgelaufen',code:'P0001'});
-      if(m.state==='confirmed' && approvers(m.id, me.id).length) return res(null,{message:'Bestätigt: Korrigieren geht nur mit Zustimmung der Gegenseite – beantrage es',code:'42501'});
       reopenDo(m, me.id); persist(); return res(m);
     },
     // ---------- Turnier (v3.80): vereinfachte Abbildung von 20261213090000_turnier.sql ----------

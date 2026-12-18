@@ -147,20 +147,14 @@ select gtxt('… B zählt', 'super', $$select host()$$, 'Bob');
 
 -- Spielende: B zählt und bestätigt sein Team, A bestätigt; danach korrigiert A
 select finish(m1(), 2);
-select gtxt('Wartet auf Team 1', 'super', $$select public.settle_match(m1())$$, 'finished');
-select gtst('A bestätigt', u('f1'), $$select public.confirm_match(m1(), 'ok')$$, 'ok');
+select gtxt('Sofort gewertet (v3.84)', 'super', $$select public.settle_match(m1())$$, 'confirmed');
 select gtxt('… bestätigt', 'super', $$select state from matches where id = m1()$$, 'confirmed');
 select gtst('H (nicht im Spiel) korrigiert nicht', u('f0'), $$select public.reopen_match(m1())$$, 'err');
-select gmsg('Bestätigt: A korrigiert nicht direkt', u('f1'), $$select public.reopen_match(m1())$$, 'beantrage');
-select gtxt('A beantragt die Korrektur', u('f1'), $$select public.request_end(m1(), 'reopen')$$, 'requested');
-select gtst('A kann nicht selbst zustimmen', u('f1'), $$select public.answer_end(m1(), true)$$, 'err');
-select gtxt('B stimmt zu', u('f2'), $$select public.answer_end(m1(), true)$$, 'done');
+select gtst('A (Mitspieler) korrigiert direkt, ohne Zustimmung', u('f1'), $$select public.reopen_match(m1())$$, 'ok');
 select gtxt('… A zählt dieses Spiel, neue Fassung', 'super', $$select nick(host_id) || ' rev ' || rev from matches where id = m1()$$, 'Ali rev 2');
 select gtxt('… is_host folgt', 'super', $$select string_agg(nick(player_id), '' order by nick(player_id)) from match_players where match_id = m1() and is_host$$, 'Ali');
 select gtst('A beendet wieder', 'super', $$update matches set state = 'finished', finished_at = now() where id = m1()$$, 'ok');
-select gtxt('Jetzt muss B die neue Fassung bestätigen', 'super', $$select public.settle_match(m1())$$, 'finished');
-select gtst('B bestätigt', u('f2'), $$select public.confirm_match(m1(), 'ok')$$, 'ok');
-select gtxt('… bestätigt', 'super', $$select state from matches where id = m1()$$, 'confirmed');
+select gtxt('Neue Fassung sofort gewertet', 'super', $$select public.settle_match(m1())$$, 'confirmed');
 
 -- Löschen: auch wer zählt, nur mit Zustimmung
 select gtxt('A (zählt) will löschen: Antrag', u('f1'), $$select public.host_end(m1(), 'delete')$$, 'requested');

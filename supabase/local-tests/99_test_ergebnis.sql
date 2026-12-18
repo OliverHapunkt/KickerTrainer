@@ -133,9 +133,9 @@ insert into match_players (match_id,player_id,team,is_host) values
 insert into match_sets (match_id,set_no,started_at) values ('33330000-0000-4000-8000-000000000003',1,now());
 select gtst('Nicht-Host darf nicht eintragen', :ba, $$select public.enter_result('33330000-0000-4000-8000-000000000003','[[5,2]]')$$, 'err');
 select gtst('Host trägt Wertungsspiel mit Konto ein', :me, $$select public.enter_result('33330000-0000-4000-8000-000000000003','[[5,2]]','Ligaspiel')$$, 'ok');
-select gtxt('… wartet auf Bestätigung des Gegners', :me, $$select state from public.matches where id='33330000-0000-4000-8000-000000000003'$$, 'finished');
+select gtxt('… sofort gewertet (v3.84)', :me, $$select state from public.matches where id='33330000-0000-4000-8000-000000000003'$$, 'confirmed');
 select gtxt('… bleibt Wertung, ohne Positionen, ohne Tore', :me, $$select category||'|'||detail||'|'||result_only::text from public.matches where id='33330000-0000-4000-8000-000000000003'$$, 'ranked|simple|true');
-select gnum('… noch kein Elo vor der Bestätigung', 'super', $$select count(*) from public.rating_history where match_id='33330000-0000-4000-8000-000000000003'$$, 0);
+select gnum('… Elo für beide sofort', 'super', $$select count(*) from public.rating_history where match_id='33330000-0000-4000-8000-000000000003'$$, 2);
 select gtst('Gegner bestätigt', :ba, $$select public.confirm_match('33330000-0000-4000-8000-000000000003','ok')$$, 'ok');
 select gtxt('… bestätigt', :me, $$select state from public.matches where id='33330000-0000-4000-8000-000000000003'$$, 'confirmed');
 select gnum('… jetzt Elo für beide', 'super', $$select count(*) from public.rating_history where match_id='33330000-0000-4000-8000-000000000003'$$, 2);

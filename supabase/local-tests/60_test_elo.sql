@@ -179,7 +179,7 @@ insert into t6c select 'L', join_code from matches where state='lobby';
 select htst('B tritt bei', :'B', $$select join_match_by_code((select code from t6c where name='L'))$$, 'ok');
 select htst('Start', :'H', $$select start_match((select id from t6 where name='L'))$$, 'ok');
 select htst('B gewinnt', :'H', $$select record_goal((select id from t6 where name='L'), 2::smallint)$$, 'ok');
-select hnum('Unbestätigt: B hat keine Einzel-Wertung', 'super', $$select count(*) from ratings r join players p on p.id=r.player_id where p.nickname='Basti' and r.kind='single'$$, 0);
+select hnum('v3.84: sofort gewertet, B hat gleich eine Einzel-Wertung', 'super', $$select count(*) from ratings r join players p on p.id=r.player_id where p.nickname='Basti' and r.kind='single'$$, 1);
 select htst('B bestätigt', :'B', $$select confirm_match((select id from t6 where name='L'), 'ok')$$, 'ok');
 select hnum('Jetzt hat B eine Einzel-Wertung über 1000', 'super', $$select (e_r('Basti','single') > 1000)::int$$, 1);
 select htst('H nimmt das Tor zurück (Korrektur)', :'H', $$select undo_goal((select id from t6 where name='L'))$$, 'ok');

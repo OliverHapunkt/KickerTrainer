@@ -226,7 +226,7 @@ select gmsg('… und Basti kann nicht mehr „eigenes Handy“', :'B',
 select '== Nach Spielende ==';
 select gtst('Host zählt das Spiel zu Ende', :'H', $$select record_goal((select id from t3 where name='Spiel'), 1::smallint)
   from generate_series(1, 8)$$, 'ok');
-select gnum('Spiel beendet', 'super', $$select count(*) from matches where state='finished'$$, 1);
+select gnum('Spiel beendet', 'super', $$select count(*) from matches where state in ('finished','confirmed')$$, 1);
 select gmsg('Mitspieler korrigiert nach Spielende nicht', :'D',
   $$select undo_goal((select id from t3 where name='Spiel'))$$, 'nur der Host');
 select gmsg('Zählweise nach Spielende nicht mehr änderbar', :'D',

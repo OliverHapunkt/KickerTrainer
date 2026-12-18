@@ -190,7 +190,7 @@ select mk('R4','single', array[['Host','1'],['Basti','2']]);
 select gtxt('Basti beantragt Abbruch', :'B', $$select request_end((select id from t3 where name='R4'),'cancel')$$, 'requested');
 select gtst('Host spielt zu Ende', :'H', $$select record_goal((select id from t3 where name='R4'),1::smallint) from generate_series(1,2)$$, 'ok');
 select gtxt('Antwort auf überholte Anfrage', :'H', $$select answer_end((select id from t3 where name='R4'), true)$$, 'stale');
-select gtxt('Spiel beendet, nicht abgebrochen', 'super', $$select st('R4')$$, 'finished');
+select gtxt('Spiel beendet, nicht abgebrochen', 'super', $$select st('R4')$$, 'confirmed');
 
 \echo
 select '== Bestätigtes Spiel löschen, Elo wird neu gerechnet ==';

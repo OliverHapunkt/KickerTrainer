@@ -342,7 +342,7 @@ function renderGroupDetail(el){
   h += '<div class="card"><h2>Rangliste</h2>';
   if(!lb) h += '<p class="hint" style="margin:0">Wird geladen …</p>';
   else if(!lb.rows) h += '<p class="hint" style="margin:0">Konnte nicht geladen werden.</p>';
-  else if(!lb.rows.length) h += '<p class="lead">Noch keine gewerteten Spiele. Zählt nur, wenn beide Seiten ein Konto haben und bestätigen.</p>';
+  else if(!lb.rows.length) h += '<p class="lead">Noch keine gewerteten Spiele. Zählt nur, wenn auf beiden Seiten ein Konto spielt.</p>';
   else h += lb.rows.map((r,i)=>'<div class="mrow lbrow' + (r.me ? ' me' : '') + '"><b class="lbpos">' + (i + 1) + '</b><div><b>' + esc(r.tname || r.nick)
       + '</b><small>' + (r.tname ? esc(r.nick) + ' · ' : '') + r.games + (r.games === 1 ? ' Spiel' : ' Spiele') + '</small></div><span><b>' + r.rating + '</b></span></div>').join('');
   h += '</div>';

@@ -213,7 +213,7 @@ insert into t7 select 'M', id from matches where state='lobby' and goals_per_set
 select htst('C tritt bei', :'C', $$select join_match_by_code((select code from t7c where name='M'))$$, 'ok');
 select htst('Start', :'H', $$select start_match((select id from t7 where name='M'))$$, 'ok');
 select htst('1:1', :'H', $$select r_goals('M','12')$$, 'ok');
-select htxt('Remis, wartet auf C', 'super', $$select r_st('M')$$, 'finished 1:1/0');
+select htxt('Remis, sofort gewertet', 'super', $$select r_st('M')$$, 'confirmed 1:1/0');
 select htst('C bestätigt', :'C', $$select confirm_match((select id from t7 where name='M'), 'ok')$$, 'ok');
 select htxt('H 1000 (Remis bei gleicher Stärke)', 'super',
   $$select round(rating)::text||' '||draws from ratings r join players p on p.id=r.player_id where p.nickname='Host' and r.kind='single'$$, '1000 1');

@@ -126,7 +126,7 @@ function bbRender(){
     + bbKv('gespielt gesamt', s.gespielt) + bbKv('in 7 / 30 Tagen', s.tage7 + ' / ' + s.tage30)
     + bbBars(s.verlauf)
     + bbKv('Einzel / Doppel', s.einzel + ' / ' + s.doppel) + bbKv('Wertung / locker', s.wertung + ' / ' + s.locker)
-    + bbKv('mit Torerfassung', bbPct(s.mit_toren, s.gespielt)) + bbKv('bestätigt / strittig', s.bestaetigt + ' / ' + s.strittig)
+    + bbKv('mit Torerfassung', bbPct(s.mit_toren, s.gespielt)) + bbKv('gewertet / angefochten', s.bestaetigt + ' / ' + s.strittig)
     + bbKv('abgebrochen', s.abgebrochen + ' (' + bbPct(s.abgebrochen, s.abgebrochen + s.gespielt) + ')') + bbKv('gerade offen', s.offen)
     + bbKv('Ø Spielzeit', s.minuten == null ? '–' : String(s.minuten).replace('.', ',') + ' min') + '</div>'
     + '<div class="card"><h2>Lobbys, Gruppen, Teams</h2>'

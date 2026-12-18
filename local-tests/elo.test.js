@@ -81,7 +81,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   for(let i=0;i<3;i++){ await pg.click('#mArea [data-team="1"] >> nth=0'); await pg.waitForTimeout(350) }
   await pg.waitForSelector('#msumDone, #msumNext',{state:'visible',timeout:5000}); await pg.waitForTimeout(400);
   let sum=(await txt('#msumBody')).replace(/\s+/g,' ');
-  ok(sum.includes('bestätigt · '),'Gast-Spiel ist bestätigt');
+  ok(sum.includes('gewertet · '),'Gast-Spiel ist gewertet');
   ok(!sum.includes('Deine Wertung'),'…aber keine Elo-Änderung');
   ok(sum.includes('Zählt nicht für die Wertung'),'Auswertung erklärt, warum nicht');
   ok((await myElo('single'))===null,'Keine Wertung entstanden');
@@ -101,13 +101,9 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   for(let i=0;i<3;i++){ await pg.click('#mArea .ptile >> nth=0'); await pg.waitForTimeout(350) }
   await pg.waitForSelector('#msumDone, #msumNext',{state:'visible',timeout:5000}); await pg.waitForTimeout(400);
   sum=(await txt('#msumBody')).replace(/\s+/g,' ');
-  ok(sum.includes('wartet auf Bestätigung')&&!sum.includes('Deine Wertung'),'Vor der Bestätigung: noch kein Elo');
+  ok(sum.includes('gewertet · ')&&sum.includes('Deine Wertung'),'Sofort gewertet, Elo gleich da');
   await (await pg.$('#msumDone') ? pg.click('#msumDone') : pg.click('#msumNext').then(()=>pg.waitForTimeout(1000)).then(async()=>{ { await pg.evaluate(()=>{ __fake.othersLeave(); if(typeof L!=='undefined'&&L&&typeof pLobbyLoad==='function') return pLobbyLoad(L.id).then(()=>renderLobby()).catch(()=>{}) }); await pg.waitForTimeout(400); if(await pg.$('#lobClose')) await pg.click('#lobClose') } })); await pg.waitForTimeout(250); if(await pg.$('.dlg .dtitle:has-text("Lobby schließen")')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) } await pg.waitForTimeout(500);
-  await asUser(BB);
-  await pg.waitForSelector('#pTodo .card',{timeout:5000});
-  await pg.click('#pTodo [data-conf]'); await pg.waitForTimeout(900);
-  await pg.click('#lobOk'); await pg.waitForTimeout(400); await dlgOk(); await pg.waitForTimeout(500);
-  ok((await dbState())==='confirmed','Basti hat bestätigt');
+  ok((await dbState())==='confirmed','Ohne Bestätigung gewertet');
   ok((await myElo('single'))===1024,'Olli 1024');
 
   console.log('== Wertungskarte ==');

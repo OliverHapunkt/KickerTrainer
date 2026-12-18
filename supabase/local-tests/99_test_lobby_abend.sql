@@ -200,7 +200,7 @@ select gmsg('Basti schließt nicht, solange andere da sind', :'B', $$select lobb
 update lobby_members set left_at = now() where lobby_id = (select v from tl where k='L') and player_id <> (select id from t3 where name='Basti');
 select gtst('Allein: Basti schließt', :'B', $$select lobby_close((select v from tl where k='L'))$$, 'ok');
 select gtxt('Offenes Spiel abgebrochen', 'super', $$select state from matches where id=(select v from tl where k='M2')$$, 'cancelled');
-select gtxt('Gespieltes bleibt', 'super', $$select state from matches where id=(select v from tl where k='M1')$$, 'finished');
+select gtxt('Gespieltes bleibt', 'super', $$select state from matches where id=(select v from tl where k='M1')$$, 'confirmed');
 select gtst('Code ungültig', :'D', $$select join_lobby((select code from t3c where name='code'))$$, 'err');
 select gmsg('Kein nächstes Spiel mehr', :'B', $$select next_match((select v from tl where k='M1'))$$, 'geschlossen');
 

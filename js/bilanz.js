@@ -416,7 +416,7 @@ function bzGameRow(m){
   const vs = m.opps.map(p=>gName(p.nick, p.kind)).join(' &amp; '), mit = m.partner ? ' mit ' + gName(m.partner.nick, m.partner.kind) : '';
   return '<div class="mrow" data-mid="' + m.id + '"><div><b class="' + (m.draw ? '' : m.win ? 'up' : 'down') + '">'
     + (m.draw ? 'U' : m.win ? 'S' : 'N') + ' ' + (m.sets.length === 1 ? sets : m.sw + ':' + m.sl) + '</b><small>gegen ' + vs + (mit ? ' ·' + mit : '') + (m.sets.length > 1 ? ' · ' + sets : '') + (m.tbl ? ' · ' + esc(tblLabel(m.tbl, m.tn)) : '')
-    + (m.cat === 'casual' ? ' · locker' : '') + (m.state === 'finished' ? ' · ⏳ unbestätigt' : '')
+    + (m.cat === 'casual' ? ' · locker' : '') + ''
     + (m.elo != null && m.state === 'confirmed' ? ' · Elo ' + bzSigned(m.elo) : '') + '</small></div><span>' + new Date(m.at).toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'}) + '</span></div>';
 }
 
@@ -512,7 +512,7 @@ function renderBilanzOpp(el, list){
     return '<div class="mrow" data-mid="' + m.id + '"><div><b class="' + (m.draw ? '' : m.win ? 'up' : 'down') + '">'
       + (m.draw ? 'U' : m.win ? 'S' : 'N') + ' ' + m.sw + ':' + m.sl + '</b><small>'
       + (m.mode === 'single' ? 'Einzel' : 'Doppel') + mit + ' · ' + sets
-      + (m.tbl ? ' · ' + esc(tblLabel(m.tbl, m.tn)) : '') + (m.cat === 'casual' ? ' · locker' : '') + (m.state === 'finished' ? ' · ⏳ unbestätigt' : ' · ✓')
+      + (m.tbl ? ' · ' + esc(tblLabel(m.tbl, m.tn)) : '') + (m.cat === 'casual' ? ' · locker' : '') + ' · ✓'
       + (m.elo != null ? ' · Elo ' + bzSigned(m.elo) : '') + '</small></div>'
       + '<span>' + fmtDate(m.at) + '</span></div>';
   }).join('') + '</div>';
@@ -539,7 +539,7 @@ function bzEloCard(){
   const E = BZ.el;
   if(!E || (!E.single && !E.double)){
     return '<div class="card"><h2>Wertung ' + tipBtn('bzElo') + '</h2><p class="lead">Noch keine. '
-      + 'Gewertet werden bestätigte Spiele mit der Art „Wertung“.</p>'
+      + 'Gewertet werden nicht angefochtene Spiele mit der Art „Wertung“.</p>'
       + '</div>';
   }
   let h = '<div class="card"><h2>Wertung ' + tipBtn('bzElo') + '</h2><div class="bzelo">';

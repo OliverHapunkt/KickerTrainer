@@ -201,7 +201,7 @@ function renderPlay(id){
 }
 
 function pStepHint(){
-  return '<p class="hint">Spiele mit Gästen erfassen, Mitspieler per Code einladen, Ergebnisse bestätigen lassen. '
+  return '<p class="hint">Spiele mit Gästen erfassen, Mitspieler per Code einladen, Ergebnisse anfechten lassen. '
     + 'Mit Gruppen teilst du Gäste und eine eigene Rangliste.</p>';
 }
 
@@ -883,7 +883,7 @@ async function pSummary(){
   // Bestätigungslage: Ein Spiel aus Host und Gästen steht sofort auf 'confirmed'.
   // Sonst fehlt noch das Wort der Gegenseite.
   if(P.state === 'confirmed'){
-    h += '<div class="blockh">Ergebnis</div>' + kv('Stand', P.cat === 'casual' ? 'bestätigt · locker, zählt nicht für Wertungen' : 'bestätigt · zählt für die Wertung');
+    h += '<div class="blockh">Ergebnis</div>' + kv('Stand', P.cat === 'casual' ? 'gewertet · locker, zählt nicht für Wertungen' : 'gewertet · zählt für die Wertung');
     // Elo entsteht auf dem Server in derselben Bewegung wie die Bestätigung
     if(P.cat !== 'casual' && PL.me){
       try{ const {sb} = await pSb();
@@ -896,19 +896,13 @@ async function pSummary(){
       }catch(e){}
     }
   } else if(P.state === 'finished'){
-    const warte = P.players.filter(p=>p.kind === 'account' && !p.deleted_at
-      && p.player_id !== P.host && p.team !== (P.players.find(x=>x.player_id===P.host)||{}).team);
-    h += '<div class="blockh">Wertung</div>'
-      + kv('Stand', 'wartet auf Bestätigung')
-      + '<p class="hint">' + (warte.length
-        ? esc(warte.map(p=>p.nickname).join(' oder ')) + ' muss das Ergebnis noch bestätigen, damit es zählt.'
-        : 'Die Gegenseite muss das Ergebnis noch bestätigen.') + '</p>';
+    h += '<div class="blockh">Ergebnis</div>' + kv('Stand', 'gewertet');
   } else if(P.state === 'offline'){
     h += '<div class="blockh">Wertung</div>' + kv('Stand', 'noch auf diesem Gerät')
-      + '<p class="hint">Wird hochgeladen, sobald Netz da ist. Ein Spiel mit Gästen gilt dann sofort als bestätigt.</p>';
+      + '<p class="hint">Wird hochgeladen, sobald Netz da ist. Danach zählt es sofort.</p>';
   } else if(P.state === 'disputed'){
     h += '<div class="blockh">Wertung</div>' + kv('Stand', 'strittig')
-      + '<p class="hint">Jemand hat widersprochen. Korrigiere das Ergebnis, damit es gewertet werden kann.</p>';
+      + '<p class="hint">Jemand hat das Ergebnis angefochten. Korrigiere das Ergebnis, damit es gewertet werden kann.</p>';
   }
 
   const left = pFixLeft();
@@ -1295,15 +1289,18 @@ function pTeamDone(t){
   if(!able.length) return true;                                  // nur Gäste
   return (L.confs||[]).some(c=>c.decision==='ok' && able.some(a=>a.player_id===c.player_id));
 }
-function pMyConf(){ return (L.confs||[]).find(c=>PL.me && c.player_id === PL.me.id) }
+function pMyConf(){ return (L.confs||[]).find(c=>PL.me && c.player_id === PL.me.id && (c.rev == null || L.rev == null || c.rev === L.rev)) }
 function pMyTeam(){ const p = L.players.find(x=>PL.me && x.player_id === PL.me.id); return p ? p.team : null }
-function pCanConfirm(){
-  if(!L || !PL.me) return false;
-  if(!['finished','disputed'].includes(L.state)) return false;
-  if(pMyConf()) return false;
-  const t = pMyTeam();
-  return !!t && !pTeamDone(t);
+/* v3.84: Kein Bestätigen mehr. Ein beendetes Spiel zählt sofort; Mitspieler können
+   es bis 2 Stunden nach Spielende anfechten (nicht im Turnier). */
+function pCanDispute(){
+  if(!L || !PL.me || L.edition) return false;
+  if(!['finished','confirmed','disputed'].includes(L.state)) return false;
+  if(!pMyTeam() || pFixLeft() <= 0) return false;
+  const c = pMyConf();
+  return !(c && c.decision === 'reject');
 }
+function pHasDisputed(){ const c = pMyConf(); return !!(c && c.decision === 'reject' && L.state === 'disputed') }
 /* Noch wie lange darf der Host korrigieren? Minuten, oder 0. */
 function pFixLeft(){
   const src = (L && L.finished_at) || (P && P.finished_at);
@@ -1311,14 +1308,14 @@ function pFixLeft(){
   return Math.max(0, Math.ceil((Date.parse(src) + 7200000 - Date.now()) / 60000));
 }
 function pStateBadge(st){
-  const t = st === 'confirmed' ? ['ok','✓ bestätigt'] : st === 'disputed' ? ['bad','⚠ strittig']
-    : st === 'finished' ? ['wait','⏳ wartet auf Bestätigung'] : ['', pStateText(st)];
+  const t = st === 'confirmed' ? ['ok','✓ gewertet'] : st === 'disputed' ? ['bad','⚠ angefochten']
+    : st === 'finished' ? ['ok','✓ gewertet'] : ['', pStateText(st)];
   return '<span class="stbadge ' + t[0] + '">' + t[1] + '</span>';
 }
 function pStateText(st){
-  return st === 'confirmed' ? 'bestätigt'
-    : st === 'disputed' ? 'strittig'
-    : st === 'finished' ? 'wartet auf Bestätigung'
+  return st === 'confirmed' ? 'gewertet'
+    : st === 'disputed' ? 'angefochten'
+    : st === 'finished' ? 'beendet'
     : st === 'cancelled' ? 'abgebrochen' : st;
 }
 
@@ -1396,10 +1393,9 @@ function pLobbyPoll(d){
       // Mitspieler, der selbst zählt: beim Start direkt in die eigene Zählansicht
       if(L.state === 'running' && before === 'lobby' && pMyDevice()){ pLobbyStop(); return pMineOpen(L.id) }
       // Die Lobby bleibt bestehen: Hat der Host das nächste Spiel angelegt, geht es für alle dorthin.
-      // Wer noch etwas bestätigen soll, bleibt, bis er das erledigt hat.
-      if(!L.det && !pIsHost() && L.next && !pCanConfirm()){ const n = L.next; pLobbyStop(); L = null; toast('Nächstes Spiel'); return pOpenLobby(n) }
+      if(!L.det && !pIsHost() && L.next){ const n = L.next; pLobbyStop(); L = null; toast('Nächstes Spiel'); return pOpenLobby(n) }
       // Lobby: neues Spiel angelegt (auch wenn ich nicht im alten war, z. B. von der Bank aus)
-      if(!L.det && L.lobby && L.lobby.current && L.lobby.current !== L.id && !pCanConfirm() && !(pIsHost() && L.state === 'running')){
+      if(!L.det && L.lobby && L.lobby.current && L.lobby.current !== L.id && !(pIsHost() && L.state === 'running')){
         const n = L.lobby.current; pLobbyStop(); L = null; return pOpenLobby(n) }
       if(L.state !== before || true) renderLobby();
     }catch(e){ if(e && e.gone) return pGoneExit() /* sonst offline: beim nächsten Durchgang erneut */ }
@@ -1415,27 +1411,24 @@ function pResultHtml(){
   h += '<div class="card"><h2>Ergebnis</h2>'
     + '<div class="bigpct">' + w1 + ' : ' + w2 + '</div>'
     + '<p class="center">' + (ss.length ? ss.map(x=>x.score1+':'+x.score2).join(' · ') : '') + '</p>'
-    + '<div class="blockh">Stand</div>'
-    + kv(pTeamLbl(1), pTeamDone(1) ? 'bestätigt' : 'offen')
-    + kv(pTeamLbl(2), pTeamDone(2) ? 'bestätigt' : 'offen');
+    ;
   const rej = (L.confs||[]).filter(c=>c.decision==='reject');
   if(rej.length){
     const who = rej.map(c=>{const p=L.players.find(x=>x.player_id===c.player_id);return p?p.nickname:'Jemand'});
-    h += '<p class="hint">Widerspruch von ' + esc(who.join(', ')) + '. Das Spiel wird nicht gewertet, '
-      + 'bis es korrigiert ist.</p>';
+    h += '<p class="hint">Angefochten von ' + esc(who.join(', ')) + '. Das Spiel wird nicht gewertet, '
+      + 'bis es korrigiert oder die Anfechtung zurückgezogen ist.</p>';
     const cm = rej.find(c=>c.comment);
     if(cm) h += '<p class="hint">„' + esc(cm.comment) + '“</p>';
   }
   h += '</div>';
 
-  if(pCanConfirm()){
-    h += '<div class="card"><h2>Stimmt das Ergebnis?</h2>'
-      + '<p class="lead">Bestätige es, damit das Spiel gewertet werden kann. Stimmt etwas nicht, '
-      + 'widersprich – dann kann es ein Mitspieler korrigieren.</p>'
-      + '<button class="big primary" id="lobOk">Ergebnis bestätigen</button>'
-      + '<button class="big danger" id="lobNo">Stimmt nicht</button></div>';
-  } else if(pMyConf()){
-    h += '<p class="hint">Du hast ' + (pMyConf().decision === 'ok' ? 'bestätigt' : 'widersprochen') + '.</p>';
+  if(pCanDispute()){
+    h += '<div class="card"><h2>Stimmt das Ergebnis nicht?</h2>'
+      + '<p class="lead">Das Ergebnis zählt schon. Stimmt etwas nicht, fechte es an – bis 2 Stunden nach Spielende.</p>'
+      + '<button class="big danger" id="lobDispute">Ergebnis anfechten</button></div>';
+  } else if(pHasDisputed()){
+    h += '<div class="card"><p class="hint">Du hast das Ergebnis angefochten.</p>'
+      + '<button class="big" id="lobUndispute">Anfechtung zurückziehen</button></div>';
   }
   return h;
 }
@@ -1677,7 +1670,7 @@ function renderLobby(){
     if((pIsHost() || pMyTeam()) && ['finished','confirmed','disputed'].includes(L.state)){
       const left = pFixLeft();
       if(left > 0){
-        h += (L.state === 'confirmed' && pApprovers(L).length ? '<button class="big" id="lobFixReq">Korrektur beantragen</button>' : '<button class="big" id="lobFix">Ergebnis korrigieren</button>')
+        h += '<button class="big" id="lobFix">Ergebnis korrigieren</button>'
           + '<p class="hint">Noch ' + left + ' Minute' + (left===1?'':'n') + ' lang möglich. '
           + 'Danach ist das Ergebnis endgültig.</p>';
       } else {
@@ -1728,8 +1721,8 @@ function renderLobby(){
     if(L.det){ const b = PDET.back || 'play'; L = null; pLobbyStop(); PDET = {id:null, back:'play'}; if(b === 'rank'){ show('rank'); renderBilanz(); return } return go(b) }
     if(!L.lobby && pIsHost() && ['finished','confirmed','disputed'].includes(L.state) && !L.next && !await pAskCloseLobby()) return;
     L = null; pLobbyStop(); go('play') });
-  on('lobOk', ()=>pConfirm('ok'));
-  on('lobNo', ()=>pConfirm('reject'));
+  on('lobUndispute', ()=>pConfirm('ok'));
+  on('lobDispute', ()=>pConfirm('reject'));
   on('lobFix', pReopen);
   on('lobFixReq', ()=>pEndRequest(L.id, 'reopen', L));
   on('lobNext', ()=>pNext(L.id));
@@ -2048,20 +2041,20 @@ async function pLeaveMatch(){
   L = null; pLobbyStop(); go('play');
 }
 
-/* ---------- Bestätigen und korrigieren ---------- */
+/* ---------- Anfechten und korrigieren ---------- */
 
 async function pConfirm(decision){
   if(!L || pBusy) return;
   let comment = null;
   if(decision === 'reject'){
     const v = await askText('Was stimmt nicht?',
-      {placeholder:'z. B. „war 5:4“', max:200, ok:'Widersprechen',
-       hint:'Die anderen sehen deinen Hinweis. Korrigieren kann jeder Mitspieler bis 2 Stunden nach Spielende. Das Feld darf leer bleiben.'});
+      {placeholder:'z. B. „war 5:4“', max:200, ok:'Anfechten',
+       hint:'Die anderen sehen deinen Hinweis. Das Spiel zählt nicht, bis es korrigiert ist. Korrigieren kann jeder Mitspieler bis 2 Stunden nach Spielende. Das Feld darf leer bleiben.'});
     if(v === null) return;
     comment = v.trim() || null;
   } else {
-    if(!await ask('Damit zählt das Ergebnis für die Wertung. Ändern kannst du es danach nicht mehr.',
-      {title:'Ergebnis bestätigen?', ok:'Bestätigen'})) return;
+    if(!await ask('Das Spiel zählt dann wieder für die Wertung.',
+      {title:'Anfechtung zurückziehen?', ok:'Zurückziehen'})) return;
   }
   pBusy = true;
   try{
@@ -2070,7 +2063,7 @@ async function pConfirm(decision){
       {p_match:L.id, p_decision:decision, p_comment:comment});
     if(error) throw error;
     await pLobbyLoad(L.id); renderLobby();
-    toast(decision === 'ok' ? 'Bestätigt' : 'Widerspruch vermerkt'); TODO.at = 0;
+    toast(decision === 'ok' ? 'Anfechtung zurückgezogen' : 'Angefochten'); TODO.at = 0;
   }catch(e){ toast(errText(e, 'Nicht übernommen')) }
   finally{ pBusy = false }
 }
@@ -2081,7 +2074,7 @@ async function pReopen(){
   const id = L ? L.id : (P ? P.id : null);
   if(!id || pBusy) return;
   if(!await ask('Das Spiel läuft dann wieder und du kannst Tore zählen oder zurücknehmen. '
-    + 'Alle bereits abgegebenen Bestätigungen verfallen und müssen neu eingeholt werden.',
+    + 'Eine Anfechtung der alten Fassung verfällt.',
     {title:'Ergebnis korrigieren?', ok:'Korrigieren'})) return;
   pBusy = true;
   try{
@@ -2104,12 +2097,7 @@ async function pTodoFetch(){
   const {sb} = await pSb();
   const ids = await pMyMatchIds(sb);
   if(!ids.length) return {offen:[], anf:[]};
-  const {data} = await sb.from('matches')
-    .select('id,host_id,mode,state,rev,finished_at,match_confirmations(player_id,rev,decision)')
-    .in('id', ids).in('state',['finished','disputed'])
-    .order('finished_at',{ascending:false}).limit(10);
-  const offen = (data||[]).filter(m=>m.host_id !== PL.me.id
-    && !(m.match_confirmations||[]).some(c=>c.rev===m.rev && c.player_id===PL.me.id));
+  const offen = [];   // v3.84: nichts mehr zu bestätigen
   // Anfragen der Gegenseite (Abbrechen/Löschen). Ob ich wirklich zustimmen darf, sagt der Lobby-Bildschirm.
   const rq = await sb.from('matches').select('id,mode,state,end_req,end_req_by,end_req_at')
     .in('id', ids).not('end_req', 'is', null).limit(10);
@@ -2151,8 +2139,7 @@ function todoBarShow(){
   const scr = curScreen();
   if(!TODO.n || ['match','mine','train','lobby','summary'].includes(scr)){ bar.classList.add('hidden'); return }
   const k = TODO.kinds || {offen:TODO.n, anf:0};
-  bar.innerHTML = '<b>' + (k.offen ? k.offen + (k.offen === 1 ? ' Spiel wartet' : ' Spiele warten') + ' auf deine Bestätigung' : '')
-    + (k.offen && k.anf ? ' · ' : '') + (k.anf ? k.anf + (k.anf === 1 ? ' Anfrage' : ' Anfragen') + ' offen' : '') + '</b><span>Jetzt ansehen ›</span>';
+  bar.innerHTML = '<b>' + (k.anf ? k.anf + (k.anf === 1 ? ' Anfrage' : ' Anfragen') + ' offen' : '') + '</b><span>Jetzt ansehen ›</span>';
   bar.classList.remove('hidden');
 }
 document.addEventListener('click', e=>{
@@ -2170,7 +2157,6 @@ async function pLoadTodo(){
     TODO.ids = offen.map(m=>m.id).concat(anf.map(m=>m.id)); TODO.n = TODO.ids.length; TODO.kinds = {offen:offen.length, anf:anf.length}; TODO.at = Date.now(); todoBarShow();
     if(!offen.length && !anf.length){ el.innerHTML=''; return }
     el.innerHTML = '<div class="card todo"><h2>Warten auf dich</h2>'
-      + (offen.length ? '<p class="lead">Diese Spiele zählen erst, wenn du das Ergebnis bestätigst.</p>' : '')
       + anf.map(m=>'<div class="mrow" data-conf="' + m.id + '"><div><b>' + (m.mode==='single'?'Einzel':'Doppel') + '</b><small>'
           + (REQ_T[m.end_req] || REQ_T.cancel).h + ' beantragt – zustimmen oder ablehnen</small></div>'
           + '<span>' + fmtDate(Date.parse(m.end_req_at), true) + '</span></div>').join('')
@@ -2495,6 +2481,18 @@ function renderMine(){
     const gs = L.players.filter(p=>p.team === t && p.kind === 'guest');
     if(gs.length) b += '<div class="migst"><span>Gast</span>' + gs.map(g=>'<button class="migoal migstb" data-sc="' + g.player_id + '"' + dis + '>' + esc(g.nickname) + ' +</button>').join('') + '</div>';
   }
+  // v3.84: Hat die Gegenseite kein Handy (nur Gäste), zählt genau einer von uns deren Tore mit (wie guest_counter auf dem Server)
+  if(full && dev === 'own'){
+    const ot = t === 1 ? 2 : 1, opp = L.players.filter(p=>p.team === ot);
+    const hostP = L.players.find(p=>p.player_id === L.host);
+    const og = opp.filter(p=>p.kind === 'guest');
+    if(og.length && !opp.some(p=>p.device) && hostP && hostP.device){
+      const cand = L.players.filter(p=>p.team === t && p.device === 'own')
+        .sort((x,y)=>(x.position==='off'?0:1)-(y.position==='off'?0:1) || (x.player_id < y.player_id ? -1 : 1));
+      if(cand[0] && cand[0].player_id === me.player_id)
+        b += '<div class="migst"><span>Gast der Gegner</span>' + og.map(g=>'<button class="migoal migstb" data-sc="' + g.player_id + '" data-team="' + ot + '"' + dis + '>' + esc(g.nickname) + ' +</button>').join('') + '</div>';
+    }
+  }
   $('#miBtns').innerHTML = b;
   const swapT = dev === 'team' ? 'Sturm ⇆ Abwehr' : me.position === 'off' ? 'Ich gehe hinten' : 'Ich gehe vorne';
   $('#miFoot').innerHTML = '<button id="miUndo"' + dis + '>' + icon('undo') + '<small>Rückgängig</small></button>'
@@ -2531,7 +2529,7 @@ $('#miBtns').addEventListener('pointerdown', e=>{
   const b = e.target.closest('.migoal'); if(!b || b.disabled || !L) return;
   e.preventDefault();
   const sc = b.dataset.sc || null;
-  miSend(sb=>sb.rpc('record_goal', {p_match:L.id, p_team:miTeam(), p_scorer:sc, p_position:null, p_own:false}), true);
+  miSend(sb=>sb.rpc('record_goal', {p_match:L.id, p_team:b.dataset.team ? +b.dataset.team : miTeam(), p_scorer:sc, p_position:null, p_own:false}), true);
 });
 $('#miFoot').addEventListener('click', async e=>{
   const b = e.target.closest('button'); if(!b || b.disabled || !L) return;
@@ -2560,7 +2558,7 @@ $('#miInfo').onclick = ()=>info('Selbst zählen',
   + '<p class="dmsg">Du trägst nur Tore für dein Team ein, nie für den Gegner. Ein <b>Eigentor</b> des Gegners trägst du ein, weil der Punkt an euch geht.</p>'
   + '<p class="dmsg"><b>Rückgängig</b> nimmt das letzte Tor des Spiels zurück, wenn du es eingetragen hast oder Schütze warst. Sonst kann es, wer für alle zählt.</p>'
   + '<p class="dmsg">Ohne Netz ist der Knopf gesperrt, damit nichts doppelt zählt. Wer für alle zählt, kann immer zählen.</p>'
-  + '<p class="dmsg">Am Ende bestätigt die Gegenseite das Ergebnis wie gewohnt.</p>');
+  + '<p class="dmsg">Das Ergebnis zählt sofort. Stimmt es nicht, kann die Gegenseite es bis 2 Stunden danach anfechten.</p>');
 window.addEventListener('online', ()=>{ if(L && !$('#mine').classList.contains('hidden')){ miNet = true; renderMine() } });
 window.addEventListener('offline', ()=>{ if(L && !$('#mine').classList.contains('hidden')) renderMine() });
 

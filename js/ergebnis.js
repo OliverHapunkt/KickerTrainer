@@ -4,7 +4,7 @@
    Zwei Wege, ein Formular:
    - ergSolo(): ohne Lobby, Ich + eigene Gäste. Mit Gästen ist das Spiel immer „locker“ (Server erzwingt es).
    - ergLive(): für das laufende, noch leere Lobby-Spiel (Host). Spieler und Regeln stehen fest; mit Konten kann es
-     Wertung sein, dann bestätigt die Gegenseite wie sonst auch.
+     Wertung sein, dann zählt es sofort, die Gegenseite kann anfechten.
    Der Server (record_result / enter_result) spielt die Stände Tor für Tor durch record_goal: Regeln, Elo, Bestätigung gelten wie bisher. */
 const ERG_MAX = 30;
 const ergFmt = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');

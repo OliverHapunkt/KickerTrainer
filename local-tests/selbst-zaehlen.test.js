@@ -186,16 +186,16 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   const tl=await pg.$$eval('#mArea .ptile',t=>t.map(x=>x.textContent));
   ok(tl.findIndex(t=>t.includes('Dani'))<tl.findIndex(t=>t.includes('Basti')),'Bastis Positionstausch beim Host angekommen (Dani jetzt oben im Sturm)');
 
-  console.log('== Spielende: Basti kommt zur Bestätigung ==');
+  console.log('== Spielende: sofort gewertet, Basti kann anfechten ==');
   await asOther(B,'record_goal',{p_match:m,p_team:2,p_scorer:null,p_position:null,p_own:false});
   await asOther(D,'record_goal',{p_match:m,p_team:2,p_scorer:null,p_position:null,p_own:false});
   await pg.waitForTimeout(3600);
   ok(await vis('msummary'),'Host bekommt die Auswertung, als die anderen das letzte Tor zählen');
-  ok(await DB(()=>__fake.DB.matches.slice(-1)[0].state==='finished'),'Spiel wartet auf Bestätigung (Gegenseite hat Konten)');
+  ok(await DB(()=>__fake.DB.matches.slice(-1)[0].state==='confirmed'),'Spiel zählt sofort (v3.84)');
   ok((await asOther(B,'undo_goal',{p_match:m})).includes('nur der Host'),'Nach Spielende korrigiert nur der Host');
   await asUser(B); await pg.waitForTimeout(300);
   await pg.evaluate(id=>pOpenLobby(id), m); await pg.waitForTimeout(900);
-  ok(await vis('lobby')&&(await txt('#lobBody')).includes('Stimmt das Ergebnis?'),'Basti sieht die Bestätigung, keine Zählansicht mehr');
+  ok(await vis('lobby')&&(await txt('#lobBody')).includes('Ergebnis anfechten'),'Basti kann anfechten, keine Zählansicht mehr');
 
   ok(errs.length===0,'Keine Fehler in der Konsole'+(errs.length?': '+errs.join(' / '):''));
   await br.close(); srv.close();

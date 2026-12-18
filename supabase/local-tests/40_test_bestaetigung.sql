@@ -102,7 +102,7 @@ select hnum('Ohne dass jemand bestätigt hätte', 'super',
   $$select count(*) from match_confirmations$$, 0);
 
 \echo
-select '== Mit Mitspieler: wartet auf die Gegenseite ==';
+select '== Mit Mitspieler: v3.84 sofort gewertet, kein Bestätigen ==';
 select htst('Doppel-Lobby', :'H', $$select create_lobby('double','simple',1::smallint,1::smallint,null)$$, 'ok');
 insert into t4 select 'G2', id from matches where mode='double';
 insert into t4c select 'G2', join_code from matches where mode='double';
@@ -117,12 +117,8 @@ select htst('Start', :'H', $$select start_match((select id from t4 where name='G
 select htst('Ein Tor beendet das Spiel', :'H',
   $$select record_goal((select id from t4 where name='G2'), 1::smallint)$$, 'ok');
 
-select htxt('Zustand bleibt beendet', 'super',
-  $$select state from matches where id=(select id from t4 where name='G2')$$, 'finished');
-select htxt('Team des Hosts gilt als bestätigt', 'super',
-  $$select team_confirmed((select id from t4 where name='G2'),1::smallint)::text$$, 'true');
-select htxt('Das andere Team noch nicht', 'super',
-  $$select team_confirmed((select id from t4 where name='G2'),2::smallint)::text$$, 'false');
+select htxt('Sofort gewertet, auch mit Gegnern mit Konto', 'super',
+  $$select state from matches where id=(select id from t4 where name='G2')$$, 'confirmed');
 
 select hmsg('Unbeteiligte können nicht bestätigen', :'D',
   $$select confirm_match((select id from t4 where name='G2'),'ok')$$, 'nicht mitgespielt');
@@ -133,15 +129,13 @@ select hmsg('anon erst recht nicht', null,
 select htxt('B ist in Team 2', 'super',
   $$select team::text from match_players where match_id=(select id from t4 where name='G2')
       and player_id=(select id from t4 where name='Basti')$$, '2');
-select htst('B bestätigt für Team 2', :'B',
+select htst('„ok“ ohne Anfechtung ändert nichts', :'B',
   $$select confirm_match((select id from t4 where name='G2'),'ok')$$, 'ok');
-select htxt('Damit ist das Spiel bestätigt', 'super',
+select htxt('… bleibt gewertet', 'super',
   $$select state from matches where id=(select id from t4 where name='G2')$$, 'confirmed');
-select htxt('C muss nicht mehr bestätigen (sein Team ist das des Hosts)', 'super',
-  $$select team_confirmed((select id from t4 where name='G2'),1::smallint)::text$$, 'true');
 
 \echo
-select '== Widerspruch ==';
+select '== Anfechten ==';
 select htst('Zweite Lobby', :'H', $$select create_lobby('single','simple',1::smallint,1::smallint,null)$$, 'ok');
 insert into t4 select 'G3', id from matches where mode='single' and state='lobby';
 insert into t4c select 'G3', join_code from matches where mode='single' and state='lobby';
@@ -155,8 +149,10 @@ select htxt('Spiel ist strittig', 'super',
   $$select state from matches where id=(select id from t4 where name='G3')$$, 'disputed');
 select htxt('Der Kommentar ist gespeichert', 'super',
   $$select comment from match_confirmations where decision='reject'$$, 'Das war 0:1');
-select hmsg('Zweimal äußern geht nicht', :'B',
-  $$select confirm_match((select id from t4 where name='G3'),'ok')$$, 'schon geäußert');
+select htst('Zurückziehen', :'B', $$select confirm_match((select id from t4 where name='G3'),'ok')$$, 'ok');
+select htxt('… wieder gewertet', 'super', $$select state from matches where id=(select id from t4 where name='G3')$$, 'confirmed');
+select htst('Erneut anfechten', :'B', $$select confirm_match((select id from t4 where name='G3'),'reject','Das war 0:1')$$, 'ok');
+select htxt('… wieder strittig', 'super', $$select state from matches where id=(select id from t4 where name='G3')$$, 'disputed');
 
 \echo
 select '== Korrektur innerhalb von 2 Stunden ==';
@@ -187,11 +183,7 @@ select htst('Host korrigiert: anderes Team gewinnt', :'H',
   $$select undo_goal((select id from t4 where name='G3'))$$, 'ok');
 select htst('Tor für das andere Team', :'H',
   $$select record_goal((select id from t4 where name='G3'), 2::smallint)$$, 'ok');
-select htxt('Wieder beendet und wartet auf Bestätigung', 'super',
-  $$select state from matches where id=(select id from t4 where name='G3')$$, 'finished');
-select htst('B bestätigt die neue Fassung', :'B',
-  $$select confirm_match((select id from t4 where name='G3'),'ok')$$, 'ok');
-select htxt('Jetzt bestätigt', 'super',
+select htxt('Neue Fassung ist sofort gewertet (Anfechtung gilt der alten)', 'super',
   $$select state from matches where id=(select id from t4 where name='G3')$$, 'confirmed');
 
 \echo
@@ -201,6 +193,8 @@ select htst('Spielende drei Stunden zurückdatieren', 'super',
      where id=(select id from t4 where name='G3')$$, 'ok');
 select hmsg('Danach ist das Ergebnis endgültig', :'H',
   $$select reopen_match((select id from t4 where name='G3'))$$, 'Korrekturzeit');
+select hmsg('Anfechten auch nicht', :'B',
+  $$select confirm_match((select id from t4 where name='G3'),'reject')$$, 'endgültig');
 select hmsg('Auch Zurücknehmen geht dann nicht mehr', :'H',
   $$select undo_goal((select id from t4 where name='G3'))$$, 'Korrekturzeit');
 
@@ -227,6 +221,6 @@ select htxt('und das Spiel läuft wieder', 'super',
 \echo
 select '== Sichtbarkeit der Bestätigungen ==';
 select hnum('B sieht die Bestätigungen seiner Spiele', :'B',
-  $$select count(*) from match_confirmations$$, 3);
+  $$select count(*) from match_confirmations$$, 1);
 select hnum('D sieht keine', :'D', $$select count(*) from match_confirmations$$, 0);
 select htst('anon sieht gar nichts', null, $$select count(*) from match_confirmations$$, 'err');

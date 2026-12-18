@@ -1,7 +1,7 @@
-/* Browsertest: Bestätigung und Korrektur (Schritt 4).
-   Spielt den vollen Weg durch: Host zählt → Mitspieler widerspricht → Host
-   korrigiert → Mitspieler bestätigt → bestätigt. Zum Schluss der abgelaufene
-   Korrekturzeitraum und ein Spiel aus Host und Gästen, das sofort zählt.
+/* Browsertest: Anfechten und Korrektur (v3.84, vorher Bestätigung).
+   Spielt den vollen Weg durch: Host zählt → Spiel zählt sofort → Mitspieler ficht an →
+   Host korrigiert → Mitspieler zieht zurück. Zum Schluss der abgelaufene
+   Korrekturzeitraum und ein Spiel aus Host und Gästen.
    Wie im Lobby-Test wechseln wir zwischen zwei Konten in derselben Umgebung. */
 const {chromium}=require('playwright');
 const http=require('http'),fs=require('fs'),path=require('path');
@@ -73,46 +73,43 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.waitForTimeout(700);
   ok(await vis('msummary'),'Auswertung erscheint');
   const sum=await txt('#msumBody');
-  ok(sum.includes('wartet auf Bestätigung'),'Host sieht: wartet auf Bestätigung');
-  ok(sum.includes('Basti'),'Die Auswertung sagt, auf wen gewartet wird');
-  ok(!sum.includes('bestätigt · '),'Noch nicht wertbar');
+  ok(sum.includes('gewertet · '),'Host sieht: gewertet, ohne Bestätigung');
+  ok(!sum.includes('wartet auf Bestätigung'),'Es wartet auf niemanden');
   ok(await pg.isVisible('#msumFix'),'Host kann aus der Auswertung heraus korrigieren');
-  ok(await dbState()==='finished','Zustand ist beendet, nicht bestätigt');
+  ok(await dbState()==='confirmed','Zustand ist sofort bestätigt');
   ok(await dbRev()===1,'rev ist 1');
   await (await pg.$('#msumDone') ? pg.click('#msumDone') : pg.click('#msumNext').then(()=>pg.waitForTimeout(1000)).then(async()=>{ { await pg.evaluate(()=>{ __fake.othersLeave(); if(typeof L!=='undefined'&&L&&typeof pLobbyLoad==='function') return pLobbyLoad(L.id).then(()=>renderLobby()).catch(()=>{}) }); await pg.waitForTimeout(400); if(await pg.$('#lobClose')) await pg.click('#lobClose') } })); await pg.waitForTimeout(250); if(await pg.$('.dlg .dtitle:has-text("Lobby schließen")')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) } await pg.waitForTimeout(600);
   ok(!(await pg.$('#pTodo .card')),'Der Host hat selbst nichts zu bestätigen');
 
-  console.log('== Mitspieler widerspricht ==');
+  console.log('== Mitspieler ficht an ==');
   await asUser(MIT);
-  await pg.waitForSelector('#pTodo .card',{timeout:5000});
-  const todo=await txt('#pTodo');
-  ok(todo.includes('Warten auf dich'),'Mitspieler sieht die Aufforderung');
-  ok(todo.includes('Einzel'),'Das Spiel steht in der Karte');
-  await pg.click('#pTodo [data-conf]'); await pg.waitForTimeout(900);
+  await pg.waitForTimeout(600);
+  ok(!(await pg.$('#pTodo .card')),'Nichts mehr zu bestätigen');
+  ok(await pg.isHidden('#todoBar'),'Kein Hinweisstreifen');
+  await pg.click('#pRecent [data-mid]'); await pg.waitForTimeout(900);
   ok(await vis('lobby'),'Spiel geöffnet');
   let lb=await txt('#lobBody');
   ok(lb.includes('1 : 0'),'Ergebnis in Sätzen');
   ok(lb.includes('3:0'),'Satzstand');
-  const st=await pg.evaluate(()=>(c=>c?[...c.querySelectorAll('.kv, .row')]:[])(document.querySelector('#lobBody .card')).map(x=>x.textContent.trim()));
-  console.log('Stand-Zeilen:',JSON.stringify(st));
-  ok(st.length>=2&&/bestätigt$/.test(st[0]),'Team des Hosts gilt als bestätigt');
-  ok(st.length>=2&&/offen$/.test(st[1]),'Eigenes Team ist noch offen');
-  ok(await pg.isVisible('#lobOk')&&await pg.isVisible('#lobNo'),'Beide Knöpfe da');
+  ok(!lb.includes('Stimmt das Ergebnis?'),'Keine Bestätigungsfrage mehr');
+  ok(await pg.isVisible('#lobDispute'),'Anfechten ist möglich');
+  ok(!(await pg.$('#lobOk'))&&!(await pg.$('#lobNo')),'Keine Bestätigungsknöpfe');
   ok(!!(await pg.$('#lobFix')),'Ohne Host: auch der Mitspieler kann korrigieren (v3.66)');
 
-  await pg.click('#lobNo'); await pg.waitForTimeout(300);
+  await pg.click('#lobDispute'); await pg.waitForTimeout(300);
   await pg.fill('.dlg .dinput','War 1:3 für mich'); await dlgOk();
   ok(await dbState()==='disputed','Spiel ist strittig');
   lb=await txt('#lobBody');
-  ok(lb.includes('Widerspruch von Basti'),'Der Widerspruch wird benannt');
+  ok(lb.includes('Angefochten von Basti'),'Die Anfechtung wird benannt');
   ok(lb.includes('War 1:3 für mich'),'Der Hinweis steht da');
-  ok(lb.includes('Du hast widersprochen'),'Eigene Entscheidung wird gezeigt');
-  ok(!(await pg.$('#lobOk')),'Kein zweites Mal abstimmen');
+  ok(lb.includes('Du hast das Ergebnis angefochten'),'Eigene Entscheidung wird gezeigt');
+  ok(!(await pg.$('#lobDispute')),'Kein zweites Mal anfechten');
+  ok(await pg.isVisible('#lobUndispute'),'Zurückziehen möglich');
 
   console.log('== Host korrigiert ==');
   await asUser(HOST);
   const rec=await txt('#pRecent');
-  ok(rec.includes('strittig'),'Die Spielliste nennt den Zustand');
+  ok(rec.includes('angefochten'),'Die Spielliste nennt den Zustand');
   await pg.click('#pRecent [data-mid]'); await pg.waitForTimeout(900);
   ok((await txt('#lobBody')).includes('War 1:3 für mich'),'Host liest den Hinweis');
   ok(await pg.isVisible('#lobFix'),'Host kann korrigieren');
@@ -131,24 +128,25 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   for(let i=0;i<3;i++){ await pg.click('#mArea .ptile >> nth=1'); await pg.waitForTimeout(300) }
   await pg.waitForTimeout(700);
   ok(await vis('msummary'),'Auswertung der neuen Fassung');
-  ok((await txt('#msumBody')).includes('wartet auf Bestätigung'),'Wieder offen – die alte Bestätigung verfällt');
-  ok(await dbState()==='finished','Zustand beendet');
+  ok((await txt('#msumBody')).includes('gewertet · '),'Die neue Fassung zählt sofort');
+  ok(await dbState()==='confirmed','Zustand gewertet');
   await (await pg.$('#msumDone') ? pg.click('#msumDone') : pg.click('#msumNext').then(()=>pg.waitForTimeout(1000)).then(async()=>{ { await pg.evaluate(()=>{ __fake.othersLeave(); if(typeof L!=='undefined'&&L&&typeof pLobbyLoad==='function') return pLobbyLoad(L.id).then(()=>renderLobby()).catch(()=>{}) }); await pg.waitForTimeout(400); if(await pg.$('#lobClose')) await pg.click('#lobClose') } })); await pg.waitForTimeout(250); if(await pg.$('.dlg .dtitle:has-text("Lobby schließen")')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) } await pg.waitForTimeout(600);
 
-  console.log('== Mitspieler bestätigt die neue Fassung ==');
+  console.log('== Mitspieler: neue Fassung, Anfechtung zurückziehen ==');
   await asUser(MIT);
-  await pg.waitForSelector('#pTodo .card',{timeout:5000});
-  ok(true,'Das Spiel wartet erneut auf ihn');
-  await pg.click('#pTodo [data-conf]'); await pg.waitForTimeout(900);
+  await pg.waitForTimeout(600);
+  ok(!(await pg.$('#pTodo .card')),'Nichts wartet auf ihn');
+  await pg.click('#pRecent [data-mid]'); await pg.waitForTimeout(900);
   ok((await txt('#lobBody')).includes('0 : 1'),'Korrigiertes Ergebnis');
-  ok(await pg.isVisible('#lobOk'),'Er darf wieder abstimmen');
-  await pg.click('#lobOk'); await pg.waitForTimeout(300);
+  ok(await pg.isVisible('#lobDispute'),'Neue Fassung: er darf wieder anfechten');
+  await pg.click('#lobDispute'); await pg.waitForTimeout(300);
   await dlgOk();
-  ok(await dbState()==='confirmed','Spiel ist bestätigt');
-  ok((await txt('#lobBody')).includes('Du hast bestätigt'),'Eigene Zustimmung wird gezeigt');
+  ok(await dbState()==='disputed','Wieder angefochten');
+  await pg.click('#lobUndispute'); await pg.waitForTimeout(300);
+  await dlgOk();
+  ok(await dbState()==='confirmed','Anfechtung zurückgezogen: wieder gewertet');
   await pg.click('#lobBack'); await pg.waitForTimeout(250); if(await pg.$('.dlg .dtitle:has-text("Lobby schließen")')){ await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(300) } await pg.waitForTimeout(700);
-  ok(!(await pg.$('#pTodo .card')),'Die Aufforderung ist weg');
-  ok((await txt('#pRecent')).includes('bestätigt'),'Die Liste zeigt „bestätigt“');
+  ok((await txt('#pRecent')).includes('gewertet'),'Die Liste zeigt „gewertet“');
 
   console.log('== Korrekturzeit abgelaufen ==');
   await pg.evaluate(()=>{ __fake.DB.matches[0].finished_at =
@@ -156,6 +154,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await asUser(HOST);
   await pg.click('#pRecent [data-mid]'); await pg.waitForTimeout(900);
   ok(!(await pg.$('#lobFix')),'Nach zwei Stunden kein Korrigieren mehr');
+  ok(!(await pg.$('#lobDispute')),'… und kein Anfechten');
   ok((await txt('#lobBody')).includes('endgültig'),'Das wird auch gesagt');
 
   console.log('== Host und Gäste: zählt sofort ==');
@@ -175,7 +174,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   for(let i=0;i<3;i++){ await pg.click('#mArea .ptile >> nth=0'); await pg.waitForTimeout(300) }
   await pg.waitForTimeout(700);
   const sum2=await txt('#msumBody');
-  ok(sum2.includes('bestätigt · '),'Spiel aus Host und Gästen zählt sofort');
+  ok(sum2.includes('gewertet · '),'Spiel aus Host und Gästen zählt sofort');
   ok(!sum2.includes('wartet auf Bestätigung'),'Es wartet auf niemanden');
   ok(await pg.isVisible('#msumFix'),'Korrigieren bleibt möglich');
   ok(await pg.evaluate(()=>__fake.DB.match_confirmations.filter(c=>c.rev===1).length>=0),'Ohne Zutun von jemandem');
