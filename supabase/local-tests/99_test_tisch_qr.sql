@@ -98,6 +98,7 @@ select gnum('… Scanner ist Host', 'super', $$select count(*) from public.lobbi
 select gtxt('… Tischmodell übernommen', 'super', $$select tbl from public.matches where lobby_id = tlob() and state = 'lobby'$$, 'leonhart');
 select gnum('… keine Gruppe (Scanner nicht Mitglied)', 'super', $$select count(*) from public.lobbies where id = tlob() and group_id is null$$, 1);
 select gtxt('Zweiter Scan: tritt bei', :b, $$select (public.table_enter(tcode()))->>'created'$$, 'false');
+select gnum('… v3.86: sitzt auf der Bank, nicht in einem Team', 'super', $$select count(*) from public.match_players where match_id = (select id from public.matches where lobby_id = tlob() and state = 'lobby') and player_id = (select id from public.players where user_id = 'bbbb2222-0000-4000-8000-00000000000b')$$, 0);
 select gnum('… gleiche Lobby, Host unverändert', 'super', $$select count(*) from public.lobbies where table_id = tid() and state = 'open' and host_id = 'c0000000-0000-4000-8000-0000000000cc'$$, 1);
 select gtxt('… Code klein geschrieben geht auch', :a, $$select (public.table_enter(lower(tcode())))->>'created'$$, 'false');
 select gtxt('Gruppe sieht „Lobby offen“', :b, $$select (public.tables_list('99990000-0000-4000-8000-000000000001'))->0->'status'->>'state'$$, 'lobby');

@@ -983,7 +983,7 @@
       if(lob){
         lobLeaveOthers(me.id, lob.id); lobJoin(lob.id, me.id);
         if(!DB.lobby_members.some(x=>x.lobby_id===lob.id&&x.player_id===lob.host_id&&!x.left_at&&!x.banned)) lobTransfer(lob, me.id);
-        const cur = lobCurrent(lob.id); const seated = cur ? lobPut(cur, me.id, null) : false;
+        const cur = lobCurrent(lob.id); const seated = false;   // v3.86: Bank, nicht automatisch ins Team
         persist(); return res({lobby:lob.id, match:cur?cur.id:null, seated, created:false, table:{id:t.id, name:t.name}});
       }
       if(t.house){ a = Object.assign({}, a, {p_mode:t.house.mode, p_detail:t.house.detail, p_goals_per_set:t.house.gps, p_sets_to_win:t.house.stw, p_category:t.house.cat, p_rules:t.house.rules}) }

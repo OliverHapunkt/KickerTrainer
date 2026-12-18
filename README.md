@@ -935,3 +935,7 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 
 ## v3.85.1 (18.12.2026) – Reaktion auf Signal: Höchstwartezeit einstellbar
 - Neuer Regler „Signal kommt nach höchstens“ (2–12 s, Standard 4 s). Das Signal kommt zufällig zwischen 1,5 s und diesem Wert, nie später als 12 s.
+
+## v3.86.0 (18.12.2026) – Tisch scannen: erst auf die Bank
+- Wer am Tisch in eine bestehende Lobby scannt, sitzt zuerst auf der Bank und wählt Team und Position selbst. Vorher landete er zufällig in einem Team. Wer eine neue Lobby eröffnet, ist wie bisher Host und sitzt.
+- Migration `20261218230000_tisch_bank.sql` (nur `table_enter`). Beitritt per Code bleibt unverändert.
