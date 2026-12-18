@@ -171,6 +171,8 @@ function renderHome(){
     $('#lLvl').firstChild.textContent=m==='dyn'?'Startstufe ':'Stufe ';
     $('#lLvl').classList.toggle('hidden',m==='ind');$('#sLvl').classList.toggle('hidden',m==='ind');
     if(m!=='ind')slider($('#sLvl'),{min:1,max:10,step:1,value:c.lvl,fmt:n=>n+(n<=3?' · leicht':n>=8?' · schwer':''),onInput:v=>c.lvl=v});
+    $('#lWait').classList.toggle('hidden',!sig);$('#sWait').classList.toggle('hidden',!sig);
+    if(sig)slider($('#sWait'),{min:2,max:12,step:1,value:c.sgmax||4,fmt:n=>n+' s',onInput:v=>c.sgmax=v});
     $('#hLvl').textContent=rxHint(c,D.shots);
     $('#hRx').textContent=sig?'Braucht die Schusserkennung: Sie misst die Zeit vom Piep bis zum Schuss. Einrichten: unten bei „Für alle Übungen“ › Schusserkennung.'
       :'Empfohlen: mit Schusserkennung spielen. Ohne sie misst die App weder Timing noch Reaktionszeit, du meldest nur Treffer oder Daneben. Einrichten: unten bei „Für alle Übungen“ › Schusserkennung.';

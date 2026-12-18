@@ -932,3 +932,6 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 ## v3.85.0 (18.12.2026) – Nur Team zählen, Weiter-Knopf oben
 - Team-Handy im Doppel: Umschalter „Nur Team zählen, ohne Schützen“ (gemerkt). Dann gibt es einen TOR-Knopf fürs Team statt eines je Spieler.
 - Nach dem Spiel steht „Zum nächsten Spiel“ bzw. „Zurück zur Lobby“ oben und bleibt beim Scrollen sichtbar.
+
+## v3.85.1 (18.12.2026) – Reaktion auf Signal: Höchstwartezeit einstellbar
+- Neuer Regler „Signal kommt nach höchstens“ (2–12 s, Standard 4 s). Das Signal kommt zufällig zwischen 1,5 s und diesem Wert, nie später als 12 s.

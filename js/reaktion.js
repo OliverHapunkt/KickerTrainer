@@ -104,7 +104,7 @@ function rxJudge(x,t){
 /* ---------- Signal ----------
    Reaktionsfenster: Stufe 1 = 1,5 s, Stufe 10 = 0,4 s */
 const sgWindow=L=>Math.round(1500-1100*(clampL(L)-1)/9);
-function sgNew(W,now,rnd){rnd=rnd||Math.random;return{t0:now,W,beepAt:now+RX.INTRO+rms(rnd,RX.SIG_WAIT[0],RX.SIG_WAIT[1]),fired:false,tb:0}}
+function sgNew(W,now,rnd,mx){rnd=rnd||Math.random;const hi=Math.max(RX.SIG_WAIT[0]+500,Math.min(12000,(mx||0)*1000||RX.SIG_WAIT[1]));return{t0:now,W,beepAt:now+RX.INTRO+rms(rnd,RX.SIG_WAIT[0],hi),fired:false,tb:0}}
 function sgStep(x,now){if(!x.fired&&now>=x.beepAt){x.fired=true;x.tb=x.beepAt;return'beep'}return null}
 function sgJudge(x,t){
   if(!x.fired||t<x.tb)return{tm:'early'};
@@ -152,7 +152,7 @@ const rxKind=()=>R&&R.D?R.D.react:null; // 'gap' | 'sig'
 function rxArm(){
   R.rx=null;R.sg=null;R.sgShown=false;
   const now=performance.now();
-  if(rxKind()==='sig')R.sg=sgNew(R.cfg.rxd==='ind'&&R.indW?R.indW:sgWindow(R.lvl),now);
+  if(rxKind()==='sig')R.sg=sgNew(R.cfg.rxd==='ind'&&R.indW?R.indW:sgWindow(R.lvl),now,null,R.cfg.sgmax);
   else R.rxStartAt=now+(R.target>0?RX.INTRO:RX.INTRO_Q);
   rxPaint();
 }

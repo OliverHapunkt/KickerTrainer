@@ -77,6 +77,7 @@ console.log('== Beurteilung Lücken ==');
 console.log('== Signal ==');
 ok(sgWindow(1)===1500&&sgWindow(10)===400&&sgWindow(5)>sgWindow(6),'Fenster: Stufe 1 = 1,5 s, Stufe 10 = 0,4 s');
 {
+  { const t=sgNew(600,0,()=>0.999,12); ok(t.beepAt<=RX.INTRO+12000+10&&t.beepAt>RX.INTRO+10000,'Höchstwartezeit 12 s greift'); const u=sgNew(600,0,()=>0.999,30); ok(u.beepAt<=RX.INTRO+12010,'Nie über 12 s') }
   const s=sgNew(600,0,rnd);ok(s.beepAt>=RX.INTRO+RX.SIG_WAIT[0]&&s.beepAt<=RX.INTRO+RX.SIG_WAIT[1]+10,'Piep zufällig '+(s.beepAt/1000).toFixed(1)+' s nach der Ansage');
   ok(sgJudge(s,1000).tm==='early','Schuss vor dem Piep: zu früh');
   ok(sgStep(s,s.beepAt-1)===null&&sgStep(s,s.beepAt+5)==='beep'&&sgStep(s,s.beepAt+20)===null,'Piep kommt genau einmal');

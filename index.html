@@ -11,7 +11,7 @@
 <title>KickerApp</title>
 <script>
 // Version und Datum: nur hier ändern. Hängt an CSS/JS als ?v=…, damit iOS nach einem Update keine alten Dateien mischt.
-window.KT_VER={v:'3.85.0',d:'2026-12-18'};
+window.KT_VER={v:'3.85.1',d:'2026-12-18'};
 // Kamera-Labor: für Nutzer ausgeblendet. Nur für Oliver: einmal mit ?lab=1 öffnen (bleibt auf diesem Gerät), ?lab=0 schaltet es wieder ab.
 // Kein Schutz, nur ein Versteck – der Code liegt öffentlich in js/lab.js.
 window.KT_LAB=window.KT_LAB===true||(function(){try{var q=new URLSearchParams(location.search).get('lab');if(q==='1')localStorage.setItem('kt_lab','1');if(q==='0')localStorage.removeItem('kt_lab');return localStorage.getItem('kt_lab')==='1'}catch(e){return false}})();
@@ -45,6 +45,7 @@ document.write('<link rel="stylesheet" href="css/app.css?v='+KT_VER.v+'">');
         <div class="chips sc" id="cRxm"></div><div class="chips sc" id="cRxa" style="margin-top:8px"></div>
         <label style="margin-top:12px">Schwierigkeit</label><div class="chips sc" id="cDyn"></div>
         <label id="lLvl" style="margin-top:10px">Stufe </label><div id="sLvl"></div><p class="hint" id="hLvl"></p>
+        <label id="lWait" style="margin-top:10px" class="hidden">Signal kommt nach höchstens </label><div id="sWait" class="hidden"></div>
         <p class="hint warn hidden" id="hRx"></p></div><div class="sub"><label>Reihenfolge</label><div class="chips sc" id="cOrder"></div><p class="hint" id="hOrder"></p>
         <div id="wSer" class="hidden"><div class="sub"><label>Serienlänge</label><div class="chips sc" id="cSer"></div></div><p class="hint" id="hSer"></p></div>
         <div id="wWeak" class="hidden"><div class="sub"><label>Berücksichtigte Sessions</label><div class="chips sc" id="cWeakN"></div></div><p class="hint" id="hWeak"></p></div></div><div class="sub" id="wTiming"><label>Timing <button type="button" class="tipb" data-tip-k="timing" aria-label="Erklärung">ⓘ</button></label><div class="chips sc" id="cTiming"></div><p class="hint" id="hTiming"></p></div><div class="sub" id="wReady"><label>Aufbauzeit / „Bereit“ <button type="button" class="tipb" data-tip-k="setup" aria-label="Erklärung">ⓘ</button></label><div class="chips sc" id="cReady"></div><div class="hidden" id="sReady"></div><p class="hint" id="hReady"></p></div></div></div>
