@@ -1,0 +1,34 @@
+/* Browsertest v3.85: Team-Handy, „Nur Team zählen“ */
+const {chromium}=require('playwright');
+const http=require('http'),fs=require('fs'),path=require('path');
+const ROOT=path.resolve(__dirname,'..'), HERE=__dirname;
+const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css'};
+const srv=http.createServer((rq,rs)=>{let p=rq.url.split('?')[0];if(p==='/')p='/index.html';
+  const base=p==='/fake-supabase.js'?HERE:ROOT;
+  try{const b=fs.readFileSync(path.join(base,p));rs.writeHead(200,{'Content-Type':MIME[path.extname(p)]||'application/octet-stream'});rs.end(b)}catch(e){rs.writeHead(404);rs.end()}});
+const H='11111111-0000-4000-8000-000000000001', B='22222222-0000-4000-8000-000000000002';
+let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails++};
+(async()=>{
+  await new Promise(r=>srv.listen(8204,'127.0.0.1',r));
+  const br=await chromium.launch(); const ctx=await br.newContext({viewport:{width:375,height:667}});
+  await ctx.addInitScript({path:HERE+'/fake-supabase.js'});
+  const pg=await ctx.newPage(); const errs=[];
+  pg.on('pageerror',e=>errs.push(e.message));
+  await pg.addInitScript(([u])=>{try{localStorage.setItem('sb-ihbyurdtfjwhpladpmwz-auth-token',JSON.stringify({user:{id:u}}));localStorage.setItem('__fakeuid',u);localStorage.setItem('kt2_settings',JSON.stringify({onb:true,pwa:true,mode:'play'}))}catch(e){}},[B]);
+  await pg.goto('http://127.0.0.1:8204/',{waitUntil:'networkidle'}); await pg.waitForTimeout(800);
+  await pg.evaluate(([h,b])=>{const D=__fake.DB,id='m-tn',now=new Date().toISOString();
+    D.players.push({id:h,user_id:h,nickname:'Olli',kind:'account'},{id:b,user_id:b,nickname:'Basti',kind:'account'},{id:'g1',nickname:'G1',kind:'guest',owner_id:h},{id:'g2',nickname:'G2',kind:'guest',owner_id:h});
+    D.matches.push({id,host_id:h,mode:'double',detail:'full',goals_per_set:9,sets_to_win:1,state:'running',rev:1,started_at:now,category:'casual',created_at:now,count_all:false});
+    D.match_players.push({match_id:id,player_id:h,team:1,position:'def',is_host:true,device:'own'},{match_id:id,player_id:b,team:2,position:'off',is_host:false,device:'team'},{match_id:id,player_id:'g2',team:2,position:'def',is_host:false,device:null},{match_id:id,player_id:'g1',team:1,position:'off',is_host:false,device:null});
+    D.match_sets.push({match_id:id,set_no:1,score1:0,score2:0,winner_team:null});__fake.persist()},[H,B]);
+  await pg.reload({waitUntil:'networkidle'}); await pg.waitForTimeout(1000);
+  await pg.evaluate(()=>pMineOpen('m-tn')); await pg.waitForTimeout(1000);
+  ok((await pg.$$('#miBtns .migoal')).length===2,'Erst ein Knopf je Spieler');
+  await pg.click('#miTeamOnly'); await pg.waitForTimeout(300);
+  ok((await pg.$$('#miBtns .migoal')).length===1,'Nach Umschalten ein Team-Knopf');
+  await pg.click('#miBtns .migoal'); await pg.waitForTimeout(800);
+  const g=await pg.evaluate(()=>__fake.DB.goals.filter(x=>x.match_id==='m-tn').map(x=>x.team+':'+x.scorer_id));
+  ok(g.length===1&&g[0]==='2:null','Tor fürs Team, ohne Schützen: '+g);
+  ok(errs.length===0,'Keine JS-Fehler '+errs.join('|'));
+  await br.close(); srv.close(); console.log(fails?fails+' FEHLER':'ALLES GRÜN'); process.exit(fails?1:0);
+})().catch(e=>{console.error(e);process.exit(1)});

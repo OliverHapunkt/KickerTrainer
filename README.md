@@ -928,3 +928,7 @@ Lokal geprüft (04.12.): Sichern → Verschlüsseln → Entschlüsseln → Zurü
 - Korrigieren (`reopen_match`) geht für jeden Mitspieler direkt, ohne Zustimmung, bis 2 Stunden nach Spielende.
 - Selbst zählen im Doppel mit Gästen: Hat die Gegenseite nur Gäste, zählt genau ein Spieler (`guest_counter`: Sturm zuerst) deren Tore mit – Knopf „Gast der Gegner“. Der Server prüft das in `record_goal`.
 - Migration `20261218200000_anfechten_gaeste.sql` (wertet alle wartenden Spiele sofort). Tests: `99_test_anfechten_gaeste.sql`, bestehende Suiten angepasst.
+
+## v3.85.0 (18.12.2026) – Nur Team zählen, Weiter-Knopf oben
+- Team-Handy im Doppel: Umschalter „Nur Team zählen, ohne Schützen“ (gemerkt). Dann gibt es einen TOR-Knopf fürs Team statt eines je Spieler.
+- Nach dem Spiel steht „Zum nächsten Spiel“ bzw. „Zurück zur Lobby“ oben und bleibt beim Scrollen sichtbar.

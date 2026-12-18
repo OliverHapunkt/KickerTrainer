@@ -1276,3 +1276,4 @@ body:has(#tour.tv:not(.hidden)) #tabbar{display:none}
 .prc .prcteams i{font-style:normal;opacity:.6;font-weight:400}
 .prc .mrow.mine{background:color-mix(in srgb,var(--acc) 10%,transparent);border-radius:10px;padding-left:8px;padding-right:8px}
 .prc .mrow.noopen{cursor:default}
+.topgo{position:sticky;top:0;z-index:5;padding:6px 0;background:var(--bg,#0f1115)}

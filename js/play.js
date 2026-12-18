@@ -1541,6 +1541,7 @@ function pFactsCard(){
 
 function renderLobby(){
   if(!L) return;
+  let topGo = '';
   const host = pIsHost(), ed = pLobCan(), need = L.mode === 'single' ? 1 : 2;
   const det = !!L.det && ['finished','confirmed','disputed','cancelled'].includes(L.state);
   const pos = L.detail === 'full' && L.mode === 'double';
@@ -1662,10 +1663,9 @@ function renderLobby(){
   } else {
     if(lob && !det) h += pEveningCard();
     if(!det && ['finished','confirmed','disputed'].includes(L.state) && (pMyTeam() || L.lobby) && !(L.lobby && !L.lobby.open)){
-      if(L.next) h += '<button class="big primary" id="lobGoNext">Zum nächsten Spiel</button>'
-        + '<p class="hint">Die Lobby geht weiter: Das nächste Spiel steht schon bereit.</p>';
-      else if(pLobHost()) h += '<button class="big primary" id="lobNext">Zurück zur Lobby</button>'
-        + '<p class="hint">Gleiche Spieler, Teams, Regeln und Tisch. In der neuen Lobby tauschst du Plätze.</p>';
+      // v3.85: Der Weg weiter steht ganz oben, nicht erst nach dem Scrollen
+      if(L.next) topGo = '<button class="big primary" id="lobGoNext">Zum nächsten Spiel</button>';
+      else if(pLobHost()) topGo = '<button class="big primary" id="lobNext">Zurück zur Lobby</button>';
     }
     if((pIsHost() || pMyTeam()) && ['finished','confirmed','disputed'].includes(L.state)){
       const left = pFixLeft();
@@ -1707,6 +1707,7 @@ function renderLobby(){
     if(!(L.state === 'running' && pMyTeam()) && (!lhost || others || lob.table))
       h += '<button class="big" id="lobGone">' + (lob.table ? 'Tisch verlassen' : 'Ich bin weg') + '</button>';
   } else if(lob && !det) h += '<p class="hint center">Diese Lobby ist geschlossen.</p>';
+  if(topGo) h = '<div class="topgo">' + topGo + '</div>' + h;
   $('#lobBody').innerHTML = h;
 
   const on = (id, fn)=>{ const e = $('#'+id); if(e) e.onclick = fn };
@@ -2472,10 +2473,13 @@ function renderMine(){
   const sub = p => esc(p.nickname) + (pos && p.position ? ' · ' + pSlotOf(p) : '');
   let b;
   if(!full) b = '<button class="migoal" data-sc=""' + dis + '><b>TOR</b><small>' + esc(me.nickname) + '</small></button>';
+  else if(dev === 'team' && dbl && miTeamOnly())
+    b = '<button class="migoal" data-sc=""' + dis + '><b>TOR</b><small>Team</small></button>';
   else if(dev === 'team' && dbl)
     b = L.players.filter(p=>p.team === t).sort((x,y)=>(x.position==='off'?0:1)-(y.position==='off'?0:1))
       .map(p=>'<button class="migoal" data-sc="' + p.player_id + '"' + dis + '><b>TOR</b><small>' + sub(p) + '</small></button>').join('');
   else b = '<button class="migoal" data-sc="' + me.player_id + '"' + dis + '><b>TOR</b><small>' + esc(me.nickname) + (pos && me.position ? ' · ' + pSlotOf(me) : '') + '</small></button>';
+  if(dev === 'team' && dbl) b += '<button type="button" class="link" id="miTeamOnly">' + (miTeamOnly() ? 'Tore einzelnen Spielern zuordnen' : 'Nur Team zählen, ohne Schützen') + '</button>';
   // Gäste des eigenen Teams (haben kein Handy): klein und unaufdringlich
   if(full && dev === 'own'){
     const gs = L.players.filter(p=>p.team === t && p.kind === 'guest');
@@ -2524,6 +2528,12 @@ async function miSend(fn, okBeep){
     if(L && L.state !== 'running'){ miStop(); wake(false); return pOpenLobby(L.id) }
     renderMine() }, Math.max(0, 900 - (Date.now() - t0)));
 }
+function miTeamOnly(){ try{ return localStorage.getItem('kt_teamonly') === '1' }catch(e){ return false } }
+$('#miBtns').addEventListener('click', e=>{
+  if(!e.target.closest('#miTeamOnly')) return;
+  try{ localStorage.setItem('kt_teamonly', miTeamOnly() ? '0' : '1') }catch(x){}
+  renderMine();
+});
 function miTeam(){ const me = L.players.find(p=>p.player_id === PL.me.id); return me ? me.team : null }
 $('#miBtns').addEventListener('pointerdown', e=>{
   const b = e.target.closest('.migoal'); if(!b || b.disabled || !L) return;
