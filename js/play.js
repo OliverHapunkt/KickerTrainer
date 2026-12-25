@@ -249,7 +249,7 @@ async function pAcHave(){
    ~1,2 s) durchsichtig; bei jedem weiteren Aufbau stehen die zuletzt gezeigten Karten sofort wieder da. */
 const PSL = {ids:['pTodo','pRunning','pRecent'], cache:{}, stage:null, uid:null, shown:false, inLobby:false, next:null, tok:0};
 function pSlot(id){ return (PSL.stage && PSL.stage.querySelector('#' + id)) || $('#' + id) }
-function pSlotsHideLobbyBtns(){ ['#pLobby', '#pJoinBtn'].forEach(q=>{ const b = $(q); if(b) b.classList.toggle('hidden', !!PSL.inLobby) }) }
+function pSlotsHideLobbyBtns(){ ['#pLobby', '#pJoinBtn', '#pQuick', '#pHow', '#pOr'].forEach(q=>{ const b = $(q); if(b) b.classList.toggle('hidden', !!PSL.inLobby) }) }
 function pSlotsRestore(){
   for(const id of PSL.ids){ const live = $('#' + id), nodes = PSL.cache[id]; if(live && nodes && nodes.length) live.replaceChildren(...nodes) }
   pSlotsHideLobbyBtns();
@@ -288,13 +288,17 @@ function renderPlayHome(){
   if(!pLoggedIn()){
     // Konto direkt hier anlegen bzw. anmelden – ohne Umweg über Mehr › Profil (v3.53)
     const scanned = typeof qrPending === 'function' && (qrPending('table') || qrPending());
-    el.innerHTML = '<div class="card"><h2>Mitspielen</h2>'
-      + '<p class="lead">' + (scanned ? 'Fast geschafft: Zum Mitspielen brauchst du ein Konto. ' : 'Gespielte Spiele landen bei allen Mitspielern in der Bilanz. Dafür brauchst du ein Konto. ')
+    // v3.87: Wer nicht per QR kommt, kann sofort zählen. Das Konto ist ein Angebot, keine Hürde.
+    el.innerHTML = (scanned ? '' : '<div class="card qcard">' + qkButton() + '</div><div id="pOff"></div>')
+      + '<div class="card"><h2>Mitspielen</h2>'
+      + '<p class="lead">' + (scanned ? 'Fast geschafft: Zum Mitspielen brauchst du ein Konto. ' : 'Mit Konto bekommst du eine Bilanz und spielst mit mehreren Handys zusammen. ')
       + 'Du brauchst nur einen Nickname, keine E-Mail.</p>'
-      + '<button class="big primary" id="pAcNew">Ich bin neu</button>'
+      + '<button class="big' + (scanned ? ' primary' : '') + '" id="pAcNew">Ich bin neu</button>'
       + '<button class="big" id="pAcHave" style="margin-top:8px">Ich habe schon ein Konto</button>'
       + '<button class="link plink2" id="pToAcct">Mit E-Mail anmelden ›</button>'
-      + '<p class="hint" style="margin-top:12px">Das Üben funktioniert auch ohne Konto.</p></div>' + pStepHint();
+      + '</div>';
+    if($('#pQuick')) $('#pQuick').onclick = qkOpen;
+    offRenderCard();
     $('#pToAcct').onclick = ()=>{ AC_BACK = 'play'; go('settings'); setView('profil') };
     $('#pAcNew').onclick = ()=>pAcNew();
     $('#pAcHave').onclick = ()=>pAcHave();
@@ -331,12 +335,16 @@ function renderPlayHome(){
     // v3.77: zwei gleichwertige Kacheln, keine Erklärtexte, kein „Ergebnis nachtragen“
     el.innerHTML = '<div class="card qcard"><div class="qhead"><h2>Spielen</h2>'
       + '<button class="link" id="pNick2">' + esc(PL.me.nickname) + '</button></div>'
+      + qkButton()
+      + '<p class="qkor" id="pOr">oder jeder mit eigenem Handy</p>'
       + '<div class="pgo">'
-      + '<button class="pgobtn" id="pLobby"><span class="pgoic" aria-hidden="true">＋</span><b>Neues Spiel starten</b><small>Lobby öffnen, andere holen</small></button>'
+      + '<button class="pgobtn" id="pLobby"><span class="pgoic" aria-hidden="true">＋</span><b>Lobby öffnen</b><small>' + esc(pStartSub()) + '</small></button>'
       + '<button class="pgobtn" id="pJoinBtn"><span class="pgoic" aria-hidden="true">' + QR_ICON + '</span><b>Einem Spiel beitreten</b><small>QR-Code scannen</small></button>'
-      + '</div></div><div id="pOff"></div><div id="pTodo"></div><div id="pTour"></div><div id="pRunning"></div><div id="pRecent"></div>';
+      + '</div><button type="button" class="link plink2" id="pHow">' + (S.lastTable ? 'Ohne Tisch spielen ›' : 'An einem Tisch spielen ›') + '</button></div><div id="pOff"></div><div id="pTodo"></div><div id="pTour"></div><div id="pRunning"></div><div id="pRecent"></div>';
     $('#pNick2').onclick = async ()=>{ if(await pSetNickname()) renderPlayHome() };
     $('#pLobby').onclick = pStartLobby;
+    $('#pQuick').onclick = qkOpen;
+    $('#pHow').onclick = ()=>S.lastTable ? pOpenLobbyNew() : pStartTable();
     $('#pJoinBtn').onclick = ()=>pJoin();
     pSlotsRestore();
     if(typeof tourPlayCard === 'function') tourPlayCard($('#pTour'));
@@ -643,7 +651,7 @@ function renderMatch(){
   $('#mRules').onclick = pEditRulesMatch;
   const q = pQueued();
   const rq = pReq(P);
-  $('#mSync').textContent = P.off ? 'Offline-Spiel · wird hochgeladen, sobald Netz da ist'
+  $('#mSync').textContent = P.quick ? '' : P.off ? 'Offline-Spiel · wird hochgeladen, sobald Netz da ist'
     : rq ? (rq.mine ? 'Abbruch beantragt – wartet auf Zustimmung der Gegenseite' : rq.who + ' möchte das Spiel abbrechen')
     : q === 0 ? ''
     : q === 1 ? '1 Tor noch nicht gespeichert – wird nachgeholt'
@@ -652,7 +660,7 @@ function renderMatch(){
   if(q && !P.qSince) P.qSince = Date.now(); if(!q) P.qSince = 0;
   const qLong = q && Date.now() - P.qSince >= 2000;
   if(q && !qLong){ clearTimeout(P.qT); P.qT = setTimeout(()=>{ if(P && pQueued() && !$('#match').classList.contains('hidden')) renderMatch() }, 2100) }
-  $('#mSync').classList.toggle('hidden', !qLong && !P.off && !rq);
+  $('#mSync').classList.toggle('hidden', (!qLong && !P.off && !rq) || !!P.quick);
 
   const lg = pLastGoal();
   const tile = p => '<button class="ptile' + (lg && lg.scorer && lg.scorer === p.player_id ? ' lastg' : '') + '" data-pid="' + p.player_id + '" data-team="' + p.team + '">'
@@ -858,13 +866,15 @@ async function pSummary(){
   const s = P.st, sets = s.sets || [];
   const w1 = s.sets1, w2 = s.sets2;
   let h = '<div class="sumhead"><div><div class="blockh">Ergebnis</div>'
-    + '<div class="bigpct">' + w1 + ' : ' + w2 + '</div>'
+    + '<div class="bigpct">' + (P.quick && sets[0] ? sets[0].score1 + ' : ' + sets[0].score2 : w1 + ' : ' + w2) + '</div>'
     + (sets.some(x=>x.winner_team===0) ? '<p class="center"><b>Unentschieden</b></p>' : '')
-    + '<p class="center">' + sets.map(x=>x.score1+':'+x.score2).join(' · ') + '</p></div></div>';
+    + (P.quick ? '' : '<p class="center">' + sets.map(x=>x.score1+':'+x.score2).join(' · ') + '</p>') + '</div></div>';
   h += kv('Teams', pTeam(1).map(p=>esc(p.nickname)).join(' & ') + '  gegen  ' + pTeam(2).map(p=>esc(p.nickname)).join(' & '));
-  h += kv('Art', P.cat === 'casual' ? 'locker' : 'Wertung');
-  if(P.tbl) h += kv('Tischmodell', esc(tblLabel(P.tbl, P.tn)));
-  h += kv('Regeln', esc(rlText(P.rules, P.gps, P.stw)));
+  if(!P.quick){
+    h += kv('Art', P.cat === 'casual' ? 'locker' : 'Wertung');
+    if(P.tbl) h += kv('Tischmodell', esc(tblLabel(P.tbl, P.tn)));
+    h += kv('Regeln', esc(rlText(P.rules, P.gps, P.stw)));
+  }
   if(goals.length){
     h += '<div class="blockh">Torschützen</div>';
     for(const p of P.players){
@@ -897,6 +907,10 @@ async function pSummary(){
     }
   } else if(P.state === 'finished'){
     h += '<div class="blockh">Ergebnis</div>' + kv('Stand', 'gewertet');
+  } else if(P.state === 'offline' && P.quick && !qkMe()){
+    // Der richtige Moment fürs Konto: nach dem Spiel, nicht davor (v3.87)
+    h += '<div class="card qkkeep"><h2>Willst du deine Bilanz behalten?</h2><p class="lead">Mit Konto geht kein Spiel verloren: Siege, Tore und Gegner im Überblick. Nur ein Nickname, keine E-Mail.</p>'
+      + '<button class="big" id="qkAcc">Konto anlegen</button></div>';
   } else if(P.state === 'offline'){
     h += '<div class="blockh">Wertung</div>' + kv('Stand', 'noch auf diesem Gerät')
       + '<p class="hint">Wird hochgeladen, sobald Netz da ist. Danach zählt es sofort.</p>';
@@ -915,12 +929,16 @@ async function pSummary(){
     + '<button class="big primary" id="msumNext">Zurück zur Lobby</button>';
   else if(canNext) foot = '<button class="big primary" id="msumNext">Nächstes Spiel</button>'
     + foot.replace('class="big primary" id="msumDone"','class="big" id="msumDone"');
+  if(P.quick) foot = '<button class="big primary" id="qkAgain">Nochmal, gleiche Spieler</button>'
+    + '<div class="two eq"><button class="big" id="msumFix">' + (P.off ? 'Tor zurück' : 'Korrigieren') + '</button><button class="big" id="msumDone">Fertig</button></div>';
   $('#msumBody').innerHTML = '<div class="sumscroll">' + h + '</div>'
     + '<div class="sumfoot">' + foot + '</div>';
   $('#msummary').classList.remove('hidden');
   const dn = $('#msumDone');
   if(dn) dn.onclick = ()=>{ $('#msummary').classList.add('hidden'); pClose(); pwaAfterGame() };
-  if(canNext) $('#msumNext').onclick = ()=>{ pNext(P.id); pwaAfterGame() };
+  { const a = $('#qkAgain'), k = $('#qkAcc'); if(k) k.onclick = qkAccount;
+    if(a) a.onclick = ()=>{ $('#msummary').classList.add('hidden'); qkStart() } }
+  if(canNext && $('#msumNext')) $('#msumNext').onclick = ()=>{ pNext(P.id); pwaAfterGame() };
   const fx = $('#msumFix');
   if(fx) fx.onclick = P.off ? ()=>{ $('#msummary').classList.add('hidden'); offUndo() } : pReopen;
 }
@@ -1028,30 +1046,10 @@ window.addEventListener('offline', ()=>{ if(curScreen() === 'play' && !L) render
    ist, wird alle 3 s nachgesehen, wer dazugekommen ist; läuft das Spiel, reicht
    alle 15 s – sonst würde eine halbe Stunde Spiel hunderte Abfragen kosten. */
 
-/* ---------- Spielstart: Freies Spiel oder Tischlobby (v3.70) ----------
-   „Spiel starten“ fragt zuerst, wie gespielt wird. Die Tischlobby ist vorn und erklärt, was man sonst verpasst (Tischstatistik).
-   Tischlobby → Tisch wählen (Meine Tische, Suche, Nähe, neu anlegen) → table_enter_id / table_enter. Freies Spiel = Lobby wie bisher. */
-function pStartAsk(){
-  const opt = (i, ico, title, sub, help, rec) => '<div class="stwrap"><button class="stopt' + (rec ? ' rec' : '') + '" data-st="' + (i ? 'free' : 'table') + '" data-i="' + i + '">'
-    + '<span class="stico">' + ico + '</span><span class="sttx"><b>' + title + (rec ? '<em>Empfohlen</em>' : '') + '</b><small>' + sub + '</small></span></button>'
-    + '<button type="button" class="stinfo" aria-label="Mehr zu ' + title + '" aria-expanded="false">i</button>'
-    + '<div class="sthelp hidden">' + help + '</div></div>';
-  return dlg('<h3 class="dtitle">Wie willst du spielen?</h3>'
-    + opt(0, '🏓', 'Tischlobby', 'Mit Tischstatistik: Rangliste, Elo-Verlauf, Rekorde.',
-        'Alle Spiele an einem Tisch zählen zusammen: <b>Rangliste am Tisch</b>, Elo-Verlauf, Torschützen, <b>Rekorde</b> und wann gespielt wird. '
-        + 'Die Lobby läuft den ganzen Tag, andere setzen sich einfach dazu – ohne Code. Den Tisch wählst du gleich aus.', true)
-    + opt(1, '⚡', 'Freies Spiel', 'Schnell losspielen, ohne Tisch.',
-        'Deine eigene Elo und Statistik zählen wie immer. Das Spiel taucht aber in keiner Tischstatistik auf: keine Tisch-Rangliste, keine Rekorde. '
-        + 'Mitspieler kommen per Code oder QR. Die Lobby endet, wenn alle gegangen sind.', false),
-    [{t:'Tischlobby', v:'table'}, {t:'Freies Spiel', v:'free'}, {t:'Abbrechen', v:null, cancel:true}],
-    x => {
-      x.querySelector('.dsheet').classList.add('stsheet');   // die zwei Knöpfe unten sind nur Platzhalter für die Karten
-      x.querySelectorAll('.stinfo').forEach(b => b.onclick = () => {
-        const h = b.parentNode.querySelector('.sthelp'), open = h.classList.toggle('hidden') === false;
-        b.setAttribute('aria-expanded', open ? 'true' : 'false');
-      });
-    });
-}
+/* ---------- Spielstart (v3.87: ohne Frage) ----------
+   „Lobby öffnen“ startet sofort, so wie zuletzt: ohne Tisch oder am zuletzt gewählten Tisch (steht auf der Kachel).
+   Der kleine Link darunter wechselt die Art. S.lastTable = {id,name} | null. */
+function pStartSub(){ return S.lastTable ? pTableLabel(S.lastTable.name) : 'andere kommen per QR-Code dazu' }
 /* Tisch wählen: QR-Code scannen oder aus der Liste (Meine Tische, Suche, „In der Nähe“). Ergebnis {id} | {code} | 'new' | null */
 function pPickTable(){
   const S = {q:'', geo:null, mine:undefined, res:null, err:null, tok:0, timer:null};
@@ -1129,9 +1127,11 @@ function pPickTable(){
 }
 async function pStartLobby(){
   if(pBusy) return;
-  const how = await pStartAsk();
-  if(!how) return;
-  if(how === 'free') return pOpenLobbyNew();
+  if(S.lastTable) return pTableEnter(null, S.lastTable.id, true);
+  return pOpenLobbyNew();
+}
+async function pStartTable(){
+  if(pBusy) return;
   const t = await pPickTable();
   if(!t) return;
   if(t === 'new'){
@@ -1140,11 +1140,11 @@ async function pStartLobby(){
       const {sb} = await pSb();
       const {data, error} = await sb.rpc('table_create', {p_name:f.name, p_group:null, p_model:f.model || null, p_model_name:f.modelName || null});
       if(error) throw error;
-      return pTableEnter(data.code);
+      return pTableEnter(data.code, null, true);
     }catch(e){ toast(errText(e, 'Tisch nicht angelegt')); return }
   }
-  if(t.code) return pTableEnter(t.code);
-  return pTableEnter(null, t.id);
+  if(t.code) return pTableEnter(t.code, null, true);
+  return pTableEnter(null, t.id, true);
 }
 
 async function pOpenLobbyNew(){
@@ -1159,6 +1159,7 @@ async function pOpenLobbyNew(){
       p_goals_per_set:PL.cfg.gps, p_sets_to_win:PL.cfg.stw, p_group_id:pGroupId(), p_category:PL.cfg.cat,
       p_rules:rlFromCfg(PL.cfg)});
     if(error) throw error;
+    S.lastTable = null; saveS();
     await pSetTable(data.id);
     await pOpenLobby(data.id);
   }catch(e){ toast(errText(e, 'Lobby konnte nicht geöffnet werden')) }
@@ -1204,7 +1205,7 @@ async function pJoin(pre){
 }
 
 /* Tisch-QR (v3.50): offene Lobby am Tisch → dabei, sonst neue Lobby mit mir als Host. Der Server entscheidet atomar. */
-async function pTableEnter(code, tableId){
+async function pTableEnter(code, tableId, keep){
   if(!PL.me){ toast('Lege zuerst einen Nickname fest'); return }
   if(pBusy) return; pBusy = true;
   try{
@@ -1215,11 +1216,16 @@ async function pTableEnter(code, tableId){
     const {data, error} = tableId ? await sb.rpc('table_enter_id', Object.assign({p_table:tableId}, base))
                                   : await sb.rpc('table_enter', Object.assign({p_code:code}, base));
     if(error) throw error;
+    // Nur bewusst gewählte Tische merken, nicht jeden gescannten (sonst startet man zu Hause am Tisch der Kneipe)
+    if(keep && data.table && data.table.id){ S.lastTable = {id:data.table.id, name:data.table.name}; saveS() }
     const tn = data.table && data.table.name ? '„' + data.table.name + '“' : 'diesem Tisch';
     toast(data.created ? 'Lobby an ' + tn + ' eröffnet'
       : data.seated === false ? 'An ' + tn + ' dabei – du sitzt auf der Bank' : 'An ' + tn + ' dabei');
     await pOpenLobby(data.match);
-  }catch(e){ toast(errText(e, 'Am Tisch einsteigen nicht möglich')) }
+  }catch(e){
+    toast(errText(e, 'Am Tisch einsteigen nicht möglich'));
+    // Gemerkter Tisch gelöscht oder gesperrt: vergessen, sonst ginge der Start nie wieder
+    if(keep && tableId && S.lastTable && S.lastTable.id === tableId && !offIsNet(e)){ S.lastTable = null; saveS(); renderPlayHome() } }
   finally{ pBusy = false }
 }
 
@@ -1597,8 +1603,7 @@ function renderLobby(){
   else if(L.state === 'running' && L.detail === 'full' && (L.goals || []).length) h += pGoalsCard();
 
   // Lobby-Abend (v3.60): Tisch-Grafik statt Liste; Start, Bank und Mehr gehören dazu
-  if(lob){ h += lpPitch(duel);
-    if(L.state === 'lobby' && lob.open && lob.code && lpHere(lob) < 4) h += '<button type="button" class="lpinvite" id="lobInvite">＋ Mitspieler dazuholen<small>' + 'Code · QR' + '</small></button>' }
+  if(lob) h += lpPitch(duel);
   else {
   // Aufstellung, je Team. Die Art steht dabei, damit jeder vor dem Start weiß, ob es zählt.
   h += '<div class="card"><h2>Aufstellung</h2>';
@@ -1693,7 +1698,6 @@ function renderLobby(){
     const meAcc = PL.me && lob.members.some(m=>m.player_id === PL.me.id && m.present && m.kind === 'account');
     let mh = '';
     if(ed && L.state === 'lobby'){
-      mh += '<button class="big lpset" id="lobSet">⚙ Spiel-Einstellungen<small>' + esc(pRotText(lob)) + (L.tbl ? ' · ' + esc(tblLabel(L.tbl, L.tn)) : '') + '</small></button>';
       if(lpHere(lob) > need * 2 || lob.games.length) mh += '<button class="big" id="lobSuggest">↻ Aufstellung vorschlagen</button>';
     }
     if(meAcc && lob.host !== PL.me.id) mh += '<button class="big lpset" id="lobClaim">📱 Ich zähle<small>Jetzt zählt ' + esc(pLobCounter(lob)) + '. Danach zählt dieses Handy beide Teams.</small></button>';
@@ -1705,13 +1709,14 @@ function renderLobby(){
     if(mh) h += '<details class="lpmore"><summary>Mehr</summary>' + mh + '</details>';
     // Verlassen steht offen da, nicht unter „Mehr“. Am Tisch kann auch der Einzige gehen: die Lobby läuft bis 6:00 weiter (v3.72)
     if(!(L.state === 'running' && pMyTeam()) && (!lhost || others || lob.table))
-      h += '<button class="big" id="lobGone">' + (lob.table ? 'Tisch verlassen' : 'Ich bin weg') + '</button>';
+      h += '<button class="big" id="lobGone">' + 'Verlassen</button>';
   } else if(lob && !det) h += '<p class="hint center">Diese Lobby ist geschlossen.</p>';
   if(topGo) h = '<div class="topgo">' + topGo + '</div>' + h;
   $('#lobBody').innerHTML = h;
 
   const on = (id, fn)=>{ const e = $('#'+id); if(e) e.onclick = fn };
   on('lobStart', pStartMatch);
+  on('lobFill', lpFill);
   on('lobCancel', pCancelLobby);
   on('lobLeave', pLeaveMatch);
   on('lobNewCode', pLobNewCode);
@@ -1748,12 +1753,9 @@ function renderLobby(){
   on('lobReqBack', ()=>pEndAnswer(L.id, false));
   document.querySelectorAll('#lobDev [data-dev]').forEach(b=>b.onclick = ()=>pSetDevice(b.dataset.dev || null));
   on('lobCode', ()=>lpCodeDlg());
-  on('lobInvite', ()=>lpCodeDlg());
   on('lpInvQr', ()=>lpCodeDlg());
   on('lpHintOff', ()=>{ S.lobQrHint = true; saveS(); renderLobby() });
   lpInviteQr();
-  on('lpCat', pLobToggleCat);
-  on('lpRules', pEditRulesLobby);
   on('lobNoteOk', e=>{ try{ localStorage.setItem('kt_note_' + L.lobby.id, e.currentTarget.dataset.at) }catch(x){} renderLobby() });
   qWire();
 }
@@ -2014,9 +2016,9 @@ async function pLobGone(){
   const lh = L.lobby && PL.me && L.lobby.host === PL.me.id;
   const tbl = !!(L.lobby && L.lobby.table);
   if(!await ask((lh ? 'Das Zählen geht an den, der am längsten in der Lobby ist. ' + (tbl ? '' : 'Ist niemand mehr da, schließt die Lobby. ') : '')
-      + (tbl ? 'Du bist dann nicht mehr in der Lobby am Tisch und wirst nicht mehr eingesetzt. Über „Spiel starten › Tischlobby“ kommst du jederzeit wieder rein.'
+      + (tbl ? 'Du bist dann nicht mehr in der Lobby am Tisch und wirst nicht mehr eingesetzt. Über „An einem Tisch spielen“ kommst du jederzeit wieder rein.'
              : 'Du bist dann nicht mehr in der Lobby und wirst nicht mehr eingesetzt. Mit dem Code kommst du jederzeit wieder rein.'),
-    {title:tbl ? 'Tisch verlassen?' : 'Ich bin weg?', ok:tbl ? 'Verlassen' : 'Ich bin weg'})) return;
+    {title:'Lobby verlassen?', ok:'Verlassen'})) return;
   try{ const {sb} = await pSb(); const r = await sb.rpc('lobby_remove', {p_lobby:L.lobby.id}); if(r.error) throw r.error }
   catch(e){ return toast(errText(e, 'Nicht möglich')) }
   ACT_LOB = null; toast('Bis zum nächsten Mal'); L = null; pLobbyStop(); go('play');
@@ -2035,7 +2037,7 @@ async function pLeaveMatch(){
   if(!L) return;
   const lob = !!L.lobby;
   if(!await ask(lob ? 'Du setzt dieses Spiel aus und bleibst in der Lobby.' : 'Du bist dann nicht mehr Teil dieses Spiels.',
-    {title: lob ? 'Auf die Bank?' : 'Spiel verlassen?', ok: lob ? 'Auf die Bank' : 'Verlassen'})) return;
+    {title: lob ? 'Pause machen?' : 'Spiel verlassen?', ok: lob ? 'Pause machen' : 'Verlassen'})) return;
   try{ const {sb} = await pSb(); const {error} = await sb.rpc('leave_match', {p_match:L.id}); if(error) throw error }
   catch(e){ toast(errText(e, 'Nicht möglich')); return }
   if(lob){ await pLobbyLoad(L.id).catch(()=>{}); renderLobby(); toast('Du sitzt auf der Bank'); return }
@@ -2180,6 +2182,8 @@ var OFF = load(LS_OFF, []); if(!Array.isArray(OFF)) OFF = [];
 function saveOFF(){ save(LS_OFF, OFF) }
 function offUid(){ return CL && CL.user ? CL.user.id : null }
 function offMine(){ const u = offUid(); return u ? OFF.filter(m=>m.uid === u) : [] }
+// Schnell gezählte Spiele erst nach dem letzten Tor hochladen
+function offReady(){ return offMine().filter(m=>!m.quick || offState(m).match_done) }
 function offGet(id){ return OFF.find(m=>m.id === id) || null }
 function offNewId(){
   if(window.crypto && crypto.randomUUID) return crypto.randomUUID();
@@ -2213,7 +2217,7 @@ function offStart(id, players){
 }
 function offOpen(m){
   ensureAudio();
-  P = {id:m.id, off:true, mode:m.mode, detail:m.detail, gps:m.gps, stw:m.stw, host:PL.me ? PL.me.id : null,
+  P = {id:m.id, off:true, quick:!!m.quick, mode:m.mode, detail:m.detail, gps:m.gps, stw:m.stw, host:PL.me ? PL.me.id : null,
        cat:m.cat, tbl:m.tbl || null, tn:m.tn || '', rules:m.rules, flip:false, players:m.players, st:offState(m), own:false};
   wake(true); renderMatch(); show('match');
   if(P.st.match_done) pSummary();
@@ -2234,11 +2238,12 @@ function offDrop(id){ OFF = OFF.filter(m=>m.id !== id); saveOFF() }
    mit Begründung auf dem Gerät und hält die anderen nicht auf. */
 let offBusy = false;
 async function offUpload(){
-  if(offBusy || !navigator.onLine || !offMine().length) return;
+  if(offBusy || !navigator.onLine || !offUid() || !PL.me || !offReady().length) return;
   offBusy = true; let n = 0;
   try{
     const {sb} = await pSb();
-    for(const m of offMine()){
+    for(const m of offReady()){
+      if(m.quick) await qkResolve(m);
       const snap = m.goals.slice();
       const {data, error} = await sb.rpc('import_match', {p_id:m.id, p_mode:m.mode, p_detail:m.detail,
         p_goals_per_set:m.gps, p_sets_to_win:m.stw, p_category:m.cat, p_rules:m.rules,
@@ -2267,7 +2272,7 @@ async function offUpload(){
   }catch(e){ /* kein Netz oder abgemeldet: beim nächsten Mal */ }
   finally{ offBusy = false }
   if(n){
-    toast(n === 1 ? 'Offline-Spiel hochgeladen' : n + ' Offline-Spiele hochgeladen');
+    toast(n === 1 ? 'Spiel gespeichert' : n + ' Spiele gespeichert');
     if(!P) renderPlayHome();
   } else offRenderCard();
 }
@@ -2275,19 +2280,24 @@ async function offUpload(){
 function offRenderCard(){
   const el = $('#pOff'); if(!el) return;
   const list = offMine();
-  if(!list.length){ el.innerHTML = ''; return }
-  el.innerHTML = '<div class="card"><h2>Auf diesem Gerät</h2><p class="lead">'
+  if(!list.length){ el.innerHTML = qkCard(); offWire(el); return }
+  el.innerHTML = qkCard() + '<div class="card"><h2>Auf diesem Gerät</h2><p class="lead">'
     + (list.length === 1 ? 'Ein Offline-Spiel wartet' : list.length + ' Offline-Spiele warten')
     + ' aufs Hochladen. Das passiert von selbst, sobald Netz da ist.</p>'
-    + list.map(m=>{
-      const st = offState(m), name = t => m.players.filter(p=>p.team===t).map(p=>esc(p.nickname)).join(' & ');
-      return '<div class="mrow" data-oid="' + m.id + '"><div><b>' + (m.stw > 1 ? st.sets1 + ' : ' + st.sets2 : (st.sets[0] || st).score1 + ' : ' + (st.sets[0] || st).score2) + '</b>'
-        + '<small>' + name(1) + ' gegen ' + name(2) + ' · ' + (st.match_done ? 'fertig' : 'läuft') + '</small>'
-        + (m.err ? '<small class="bad">Abgelehnt: ' + esc(m.err) + '</small>' : '') + '</div>'
-        + '<span>' + fmtDate(m.started, true) + '</span></div>'
-        + (m.err ? '<button class="big" data-odrop="' + m.id + '">Verwerfen</button>' : '');
-    }).join('')
+    + list.map(offRow).join('')
     + (navigator.onLine ? '<button class="big" id="pOffUp">Jetzt hochladen</button>' : '') + '</div>';
+  offWire(el);
+}
+function offRow(m){
+  const st = offState(m), name = t => m.players.filter(p=>p.team===t).map(p=>esc(p.nickname)).join(' & ');
+  return '<div class="mrow" data-oid="' + m.id + '"><div><b>' + (m.stw > 1 ? st.sets1 + ' : ' + st.sets2 : (st.sets[0] || st).score1 + ' : ' + (st.sets[0] || st).score2) + '</b>'
+    + '<small>' + name(1) + ' gegen ' + name(2) + ' · ' + (st.match_done ? 'fertig' : 'läuft') + '</small>'
+    + (m.err ? '<small class="bad">Abgelehnt: ' + esc(m.err) + '</small>' : '') + '</div>'
+    + '<span>' + fmtDate(m.started, true) + '</span></div>'
+    + (m.err ? '<button class="big" data-odrop="' + m.id + '">Verwerfen</button>' : '');
+}
+function offWire(el){
+  qkWire(el);
   el.querySelectorAll('[data-oid]').forEach(r=>r.onclick = ()=>{ const m = offGet(r.dataset.oid); if(m) offOpen(m) });
   el.querySelectorAll('[data-odrop]').forEach(b=>b.onclick = async ()=>{
     if(!await ask('Das Spiel wird vom Gerät gelöscht und nicht gewertet.', {title:'Offline-Spiel verwerfen?', ok:'Verwerfen', danger:true})) return;
@@ -2729,7 +2739,7 @@ async function pLobSettings(){
   const lob = L && L.lobby; if(!lob) return;
   const grp = (PL.groups || []).length || lob.group;
   const v = await dlg('<h3 class="dtitle">Einstellungen</h3><div class="rotopts">'
-    + '<button type="button" class="rotopt" data-s="rules"><b>Modus, Regeln, Tischmodell</b><small>' + esc((L.mode === 'single' ? 'Einzel' : 'Doppel') + ' · ' + pRuleShort(L.gps, L.stw, L.rules) + ' · ' + (L.cat === 'casual' ? 'locker' : 'Wertung')) + '</small></button>'
+    + '<button type="button" class="rotopt" data-s="rules"><b>Modus, Regeln, Tischmodell</b><small>' + esc((L.mode === 'single' ? 'Einzel' : 'Doppel') + ' · ' + pRuleShort(L.gps, L.stw, L.rules) + ' · ' + (L.cat === 'casual' ? 'Locker' : 'Wertung') + (L.tbl ? ' · ' + tblLabel(L.tbl, L.tn) : '')) + '</small></button>'
     + '<button type="button" class="rotopt" data-s="rot"><b>Nächstes Spiel</b><small>' + esc(pRotText(lob)) + '</small></button>'
     + (grp ? '<button type="button" class="rotopt" data-s="grp"><b>Gruppe</b><small>' + esc(lob.group_name || 'keine') + '</small></button>' : '')
     + '</div>', [{t:'Schließen', v:null, cancel:true}],
@@ -2753,27 +2763,12 @@ function lpHead(lob){
     + (lob.code ? '<button type="button" class="lpcode" id="lobCode" aria-label="Code und QR-Code zeigen">' + QR_ICON + '<b>' + esc(lob.code) + '</b></button>' : '') + '</div>'
     + '<div class="ctxbar">' + lpPills(lob, g) + tipBtn('ctx') + '</div></div>';
 }
-// Art-Pille schaltet Locker/Wertung um, Regel-Pille öffnet die Regeln – für jeden in der Lobby (v3.66)
+// Eine Zeile für alle Einstellungen, für jeden in der Lobby (v3.87). Vorher: zwei Pillen plus Knopf unter „Mehr“.
 function lpPills(lob, g){
   const can = pLobHost() && L.state === 'lobby' && lob.open;
-  const cat = L.cat === 'casual';
-  const pill = (id, cls, txt, hint)=> can
-    ? '<button type="button" class="cx tp ' + cls + '" id="' + id + '" aria-label="' + hint + '">' + txt + '<i>›</i></button>'
-    : '<span class="cx ' + cls + '">' + txt + '</span>';
-  return pill('lpCat', cat ? 'ca' : 'rk', cat ? 'Locker' : 'Gewertet', cat ? 'Auf Wertung umschalten' : 'Auf locker umschalten')
-    + pill('lpRules', '', (L.mode === 'single' ? 'Einzel' : 'Doppel') + ' · ' + esc(pRuleShort(L.gps, L.stw, L.rules)), 'Regeln ändern')
+  const t = (L.mode === 'single' ? 'Einzel' : 'Doppel') + ' · bis ' + L.gps + (L.stw > 1 ? ' · ' + L.stw + ' Gewinnsätze' : '') + ' · ' + (L.cat === 'casual' ? 'Locker' : 'Wertung');
+  return (can ? '<button type="button" class="cx tp" id="lobSet" aria-label="Spiel-Einstellungen ändern">' + esc(t) + '<i>›</i></button>' : '<span class="cx">' + esc(t) + '</span>')
     + (g ? '<span class="cx">👥 ' + esc(g) + '</span>' : '');
-}
-async function pLobToggleCat(){
-  if(!L) return; const to = L.cat === 'casual' ? 'ranked' : 'casual', r = L.rules || {};
-  try{
-    const {sb} = await pSb();
-    const {error} = await sb.rpc('update_match_rules', {p_match:L.id, p_mode:L.mode, p_category:to, p_detail:L.detail,
-      p_gps:L.gps, p_stw:L.stw, p_win_by:r.win_by, p_scope:r.scope, p_cap:r.cap == null ? null : r.cap, p_draw_at:r.draw_at == null ? null : r.draw_at,
-      p_clear_cap:r.cap == null, p_clear_draw:r.draw_at == null});
-    if(error) throw error;
-    await pLobbyLoad(L.id); renderLobby(); toast(to === 'ranked' ? 'Zählt jetzt für die Wertung' : 'Locker – zählt nicht für Wertungen');
-  }catch(e){ toast(errText(e, 'Nicht geändert')) }
 }
 /* Einladen (v3.74): Allein in der Lobby steht der Code groß in der Mitte, damit klar ist, wie andere dazukommen.
    Sobald jemand da ist, verschwindet er; dann zeigt ein kleiner Hinweis auf die Code-Pille oben rechts (abschaltbar). */
@@ -2782,10 +2777,10 @@ function lpInviteHtml(lob, duel){
   if(!lob.open || !lob.code || duel) return '';
   if(lpHere(lob) <= 1){
     const svg = lpQrSvg.code === lob.code ? lpQrSvg.svg : '';
-    return '<div class="card lpinv"><h2>Zeig das deinen Mitspielern</h2>'
-      + '<button type="button" class="qrbig lpinvqr" id="lpInvQr" aria-label="QR-Code groß zeigen" data-code="' + esc(lob.code) + '">' + svg + '</button>'
-      + '<div class="qrcode-num">' + esc(lob.code) + '</div>'
-      + '<p class="hint center">Scannen mit der Handy-Kamera oder in der App unter „Spiel beitreten“ den Code eintippen.</p></div>';
+    // v3.87: flache Karte (QR links, Code rechts), damit beide Teams und der Hauptknopf ohne Scrollen zu sehen sind
+    return '<div class="card lpinv"><button type="button" class="qrbig lpinvqr" id="lpInvQr" aria-label="QR-Code groß zeigen" data-code="' + esc(lob.code) + '">' + svg + '</button>'
+      + '<div><h2>Zeig das deinen Mitspielern</h2><div class="qrcode-num">' + esc(lob.code) + '</div>'
+      + '<p class="hint">Scannen oder Code eintippen. QR antippen macht ihn groß.</p></div></div>';
   }
   if(S.lobQrHint) return '';
   return '<p class="lpqrhint"><span>Der Code zum Dazuholen steht jetzt oben rechts ↗</span>'
@@ -2852,8 +2847,8 @@ function lpPitch(duel){
   let h = '<div class="card lppitch">' + lpTeam(1, edit) + '<div class="lpvs">gegen</div>' + lpTeam(2, edit);
   const mine = pMyTeam();
   if(L.state === 'lobby' && !duel){
-    h += '<p class="hint center lptip">' + (mine && pos ? 'Tippe auf dich, um Sturm und Abwehr zu tauschen.'
-      : mine ? 'Tippe auf andere, um ihr Profil zu sehen.'
+    if(!mine || pos) h += '<p class="hint center lptip">' + (mine && pos ? 'Tippe auf dich, um Sturm und Abwehr zu tauschen.'
+      : mine ? ''
       : 'Tippe auf einen freien Platz, um mitzuspielen.') + '</p>';
   }
   const bench = lob.members.filter(m=>m.present && !L.players.some(p=>p.player_id === m.player_id));
@@ -2868,12 +2863,14 @@ function lpPitch(duel){
     const full = [1,2].every(t=>L.players.filter(p=>p.team === t).length === need);
     const posOk = !pos || [1,2].every(t=>{ const ps = L.players.filter(p=>p.team === t);
       return ps.filter(p=>p.position === 'off').length === 1 && ps.filter(p=>p.position === 'def').length === 1 });
-    const n = L.players.length;
-    if(host) h += full && posOk ? '<button class="big primary lpgo" id="lobStart">Los!</button>'
-      : '<button class="big lpgo" id="lobStart" disabled>' + (full ? 'Sturm und Abwehr klären' : 'Warte auf Spieler · ' + n + ' von ' + need * 2) + '</button>';
-    else h += '<p class="hint center">' + (full && posOk ? 'Alle da – gleich geht es los.' : 'Warte auf Spieler · ' + n + ' von ' + need * 2) + '</p>';
-    // Selbst auf die Bank: für alle sichtbar, nicht im Menü versteckt (Oliver 10.12.)
-    if(mine) h += '<button class="link lpbenchbtn" id="lobLeave">Auf die Bank setzen</button>';
+    const n = L.players.length, stat = n + ' von ' + need * 2 + ' Plätzen besetzt';
+    if(host && full) h += posOk ? '<button class="big primary lpgo" id="lobStart">Los!</button>'
+      : '<button class="big lpgo" id="lobStart" disabled>Sturm und Abwehr klären</button>';
+    // Plätze frei: der Hauptknopf besetzt den nächsten freien Platz, ohne dass der andere ein Handy braucht (v3.87)
+    else if(host) h += '<p class="center lpstat">' + stat + '</p><button class="big primary lpgo" id="lobFill">Mitspieler ohne Handy eintragen</button>';
+    else h += '<p class="hint center">' + (full && posOk ? 'Alle da – gleich geht es los.' : stat) + '</p>';
+    // Selbst aussetzen: für alle sichtbar, nicht im Menü versteckt (Oliver 10.12.)
+    if(mine) h += '<button class="link lpbenchbtn" id="lobLeave">Pause machen</button>';
   }
   return h + '</div>';
 }
@@ -2901,7 +2898,7 @@ async function lpPersonSheet(pid){
   if(edit && p){
     if(pos) b.push({t:'Sturm ↔ Abwehr tauschen', v:'swap'});
     if(free(p.team === 1 ? 2 : 1)) b.push({t:'Ins Team ' + (p.team === 1 ? 2 : 1), v:'move'});
-    b.push({t: pid === me ? 'Ich setze aus' : 'Auf die Bank', v:'bench'});
+    b.push({t: pid === me ? 'Pause machen' : 'Auf die Bank', v:'bench'});
   }
   if(edit && !p) for(const t of [1,2]) if(free(t)) b.push({t:'In Team ' + t + ' setzen', v:'t' + t});
   if(pid !== me && pLobCan()) b.push({t:'Aus der Lobby nehmen', v:'out'});
@@ -2929,6 +2926,19 @@ async function lpPersonSheet(pid){
       r = await sb.rpc('lobby_remove', {p_lobby:lob.id, p_player:pid, p_ban:ban});
     }
     if(r && r.error) throw r.error;
+    await pLobbyLoad(L.id); renderLobby();
+  }catch(e){ toast(errText(e, 'Nicht möglich')) }
+}
+/* Nächster freier Platz: Gegenseite zuerst, im Doppel mit der Position, die noch fehlt */
+async function lpFill(){
+  const need = L.mode === 'single' ? 1 : 2, pos = L.detail === 'full' && L.mode === 'double', mt = pMyTeam() || 2;
+  const t = [mt === 1 ? 2 : 1, mt].find(x=>L.players.filter(p=>p.team === x).length < need); if(!t) return;
+  const g = await pLobbyPickGuest(); if(!g) return;
+  try{
+    const {sb} = await pSb();
+    const r = await sb.from('match_players').insert({match_id:L.id, player_id:g.id, team:t,
+      position:pos ? (L.players.some(p=>p.team === t && p.position === 'off') ? 'def' : 'off') : null});
+    if(r.error) throw r.error;
     await pLobbyLoad(L.id); renderLobby();
   }catch(e){ toast(errText(e, 'Nicht möglich')) }
 }

@@ -26,14 +26,14 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await btn('Verstanden'); await pg.waitForTimeout(700);
   ok((await title())==='Willkommen bei der KickerApp','Danach die Auswahl: Spiele zählen oder Trainieren');
   await pg.click('.dlg [data-fc="train"]'); await pg.waitForTimeout(700);
-  ok((await title())==='Zielen und eintragen','Danach die Einführung (Training)');
+  ok((await title())==='Erst spielen, dann eintippen','Danach die Einführung (Training)');
   await btn('Überspringen'); await pg.waitForTimeout(300);
   await pg.reload({waitUntil:'networkidle'}); await pg.waitForTimeout(1000);
   ok(!(await title()),'Im selben Start kein zweites Mal');
   await fresh();
   ok((await title())==='App auf den Home-Bildschirm','Ohne Haken: beim nächsten Start wieder da');
   await pg.check('.dlg .nomorecb'); await btn('Verstanden'); await pg.waitForTimeout(700);
-  ok((await title())==='Zielen und eintragen','Einführung kommt ohne Haken auch wieder');
+  ok((await title())==='Erst spielen, dann eintippen','Einführung kommt ohne Haken auch wieder');
   await pg.check('.dlg .nomorecb'); await btn('Überspringen'); await pg.waitForTimeout(300);
   await fresh();
   ok(!(await title()),'Mit Haken: beide weg');

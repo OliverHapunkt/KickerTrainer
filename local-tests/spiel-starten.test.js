@@ -69,10 +69,10 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   const t0=await pg.textContent('#playBody');
   ok(await pg.$('#pLobby')&&await pg.$('#pJoinBtn'),'Zwei Knöpfe: Spiel starten, Spiel beitreten');
   ok(!(await pg.$('#pcMode'))&&!(await pg.$('#pLineup'))&&!(await pg.$('#pcInvite')),'Kein Formular mehr (Modus, Aufstellung, Einladen)');
-  ok(/Neues Spiel starten/.test(t0)&&/Einem Spiel beitreten/.test(t0),'Beschriftungen (v3.77)');
+  ok(/Spiel zählen/.test(t0)&&/Lobby öffnen/.test(t0)&&/Einem Spiel beitreten/.test(t0),'Beschriftungen (v3.77)');
   ok(!/zuletzt:/.test(t0)&&!/Ergebnis nachtragen/.test(t0),'Kein Erklärtext, kein Nachtragen (v3.77)');
   await pg.screenshot({path:'/tmp/start_page.png'});
-  await pg.click('#pLobby'); await pg.click('[data-st="free"]'); await pg.waitForTimeout(1000);
+  await pg.click('#pLobby'); await pg.waitForTimeout(1000);
   ok(await vis('lobby'),'Spiel starten → Lobby');
   const m1=await DB(()=>{const m=__fake.DB.matches.slice(-1)[0];return {mode:m.mode,gps:m.goals_per_set,stw:m.sets_to_win,cat:m.category,wb:m.win_by,cap:m.goal_cap}});
   ok(m1.mode==='single'&&m1.gps===5&&m1.stw===1&&m1.cat==='casual'&&m1.wb===2&&m1.cap===8,'Lobby mit Standard: '+JSON.stringify(m1));
@@ -96,7 +96,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   // Lobby schließen, Startseite zeigt die neuen Einstellungen
   await pg.evaluate(()=>{ const id=L.lobby.id; pLobbyStop&&pLobbyStop(); L=null; return sbInit().then(sb=>sb.rpc('lobby_close',{p_lobby:id})) });
   await pg.evaluate(()=>go('play')); await pg.waitForTimeout(900);
-  await pg.click('#pLobby'); await pg.click('[data-st="free"]'); await pg.waitForTimeout(1000);
+  await pg.click('#pLobby'); await pg.waitForTimeout(1000);
   ok(await DB(()=>{const m=__fake.DB.matches.slice(-1)[0];return m.mode==='double'&&m.category==='ranked'}),'Nächstes „Spiel starten“: Doppel, Wertung');
   await pg.evaluate(()=>{ const id=L.lobby.id; pLobbyStop&&pLobbyStop(); L=null; return sbInit().then(sb=>sb.rpc('lobby_close',{p_lobby:id})) });
   // Ohne Netz: altes Formular nur mit Gästen

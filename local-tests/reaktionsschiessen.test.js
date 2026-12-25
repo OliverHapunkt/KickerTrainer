@@ -48,7 +48,7 @@ const nextAim=(pg,n)=>pg.waitForFunction(k=>R.phase==='aim'&&R.entries.length===
   await pg.fill('#sLvl input','8');await pg.waitForTimeout(150);
   ok(/Ablenkfarben/.test(await pg.textContent('#hLvl')),'Stufe 8: Hinweis nennt Ablenkfarben');
   await pg.click('#cRxa .chip:has-text("Ohne Ansage")');
-  ok(await pg.isHidden('#wTS')&&/ohne Ansage/.test(await pg.textContent('#cfgSum')),'Ohne Ansage: keine Zielwahl, Zusammenfassung „ohne Ansage“');
+  ok(await pg.isHidden('#wTS')&&/ohne Ansage/.test(await pg.textContent('#sts3')),'Ohne Ansage: keine Zielwahl, Zusammenfassung „ohne Ansage“');
   await pg.click('#cRxm .chip:has-text("Signal")');
   ok((await pg.evaluate(()=>S.cfg.d))==='r3s'&&await pg.isHidden('#cRxa')&&await pg.evaluate(()=>!$('#wTS').classList.contains('hidden')),'Signal: Disziplin r3s, keine Ansage-Wahl, Zielwahl wieder da');
   ok(/Reaktionsfenster 0,6 s/.test(await pg.textContent('#hLvl')),'Signal Stufe 8: Fenster 0,6 s');
@@ -56,7 +56,7 @@ const nextAim=(pg,n)=>pg.waitForFunction(k=>R.phase==='aim'&&R.entries.length===
   await pg.click('#cDyn .chip:has-text("Individuell")');
   ok(await pg.isHidden('#sLvl')&&/zu wenig eigene Reaktionszeiten/.test(await pg.textContent('#hLvl')),'Individuell: kein Regler, Hinweis „noch zu wenig Daten“');
   await pg.click('#cDyn .chip:has-text("Dynamisch")');
-  ok(/Startstufe/.test(await pg.textContent('#lLvl'))&&/dynamisch ab Stufe 8/.test(await pg.textContent('#cfgSum')),'Dynamisch: „Startstufe“');
+  ok(/Startstufe/.test(await pg.textContent('#lLvl'))&&/dynamisch ab Stufe 8/.test(await pg.textContent('#sts3')),'Dynamisch: „Startstufe“');
   await pg.close();
 
   console.log('== Hilfe beim Start ==');

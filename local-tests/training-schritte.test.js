@@ -19,7 +19,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(await st()==='','Profi: anfangs alles zu');
   const sb=await pg.locator('#btnStart').boundingBox();ok(sb.y+sb.height<780,'Start ohne Scrollen sichtbar');
   ok(/Ziele 1 2 3 4 5/.test(await pg.textContent('#sts2')),'Kurztext „Ziele“ zeigt die Auswahl');
-  ok(await pg.isHidden('#cfgSum')&&await pg.isHidden('#btnCfg'),'Profi: keine Gesamtzeile, kein „Anpassen“');
+  ok(!(await pg.$('#cfgSum'))&&!(await pg.$('#btnCfg')),'Profi: keine Gesamtzeile, kein „Anpassen“');
   await pg.click('.stp[data-st="2"] .sth');ok(await st()==='2'&&await pg.isVisible('#cTS'),'Schritt öffnet sich');
   await pg.click('.stp[data-st="4"] .sth');ok(await st()==='4','nur ein Schritt offen');
   ok(await pg.isVisible('#btnPreset'),'„Als eigene Übung speichern“ bei offenem Schritt');
@@ -72,11 +72,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   // v3.56: Simple – Schalter statt „Für alle Übungen“, Erkennungsart, Segment-Grafik, Infotexte
   await pg.click('#sumHome');await pg.waitForTimeout(300);
   await pg.evaluate(()=>{S.lvl='simple';S.mic=false;renderHome()});
-  ok(await pg.isVisible('#simpleDet')&&await pg.isHidden('#allWrap')&&await pg.isHidden('#btnCalS'),'Simple: nur Schalter Schusserkennung, kein Ansage/Sprache-Block, kein Kalibrieren solange aus');
-  await pg.evaluate(()=>{window.detStart=async()=>true;S.seen={mic:1,calAsk:1};$('#oMicS').click()});await pg.waitForTimeout(250);
-  ok(await pg.evaluate(()=>S.mic)&&await pg.isVisible('#btnCalS')&&await pg.isHidden('#calHint'),'Simple: Schalter an → „Kalibrieren & testen“, keine doppelte Hinweiszeile');
-  await pg.click('#btnCalS');await pg.waitForTimeout(200);ok(await pg.isVisible('#test'),'Simple: Kalibrieren öffnet die Testseite');
-  await pg.click('#btnTestBack');await pg.waitForTimeout(200);
+  ok(!(await pg.$('#simpleDet'))&&await pg.isHidden('#proCard'),'Einfache Ansicht: keine Schusserkennung, keine Einstellungen');
   await pg.evaluate(()=>{S.lvl='pro';S.det='motion';cfgStep='det';renderHome()});
   ok(JSON.stringify(await pg.evaluate(()=>[...document.querySelectorAll('#cDet .chip')].map(c=>c.textContent)))===JSON.stringify(['Nur Ton','Ton + Erschütterung']),'Erkennungsart: nur „Nur Ton“ und „Ton + Erschütterung“');
   ok(await pg.evaluate(()=>!document.querySelector('#cWindow')),'Reaktionsfenster-Regler entfernt');

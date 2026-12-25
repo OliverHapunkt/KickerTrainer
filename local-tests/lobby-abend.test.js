@@ -84,7 +84,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await asUser(C); await setNick('Cleo'); await join(c1);
   ok(!!(await pg.$('#lobBody .lpchip.me')),'Cleo sitzt auf der Bank');
   ok((await toasts()).includes('Bank'),'Hinweis Bank');
-  ok((await lob()).includes('Ich bin weg'),'Cleo kann gehen');
+  ok((await lob()).includes('Verlassen'),'Cleo kann gehen');
   await asUser(E); await setNick('Troll'); await join(c1);
 
   console.log('== Rausnehmen (ohne Sperre), neuer Code ==');
@@ -123,7 +123,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok((await lob()).includes('Abend · 1 Spiel'),'Cleo sieht die Abend-Tabelle');
   await asUser(B); await pg.click('#pResume'); await pg.waitForTimeout(900);
   ok(!!(await pg.$('#lobBody .lpchip.me')),'Basti sitzt auf der Bank');
-  await pg.click('#lobGone'); await pg.waitForTimeout(300); await dlgBtn('Ich bin weg'); await pg.waitForTimeout(700);
+  await pg.click('#lobGone'); await pg.waitForTimeout(300); await dlgBtn('Verlassen'); await pg.waitForTimeout(700);
   ok(await vis('play'),'Basti ist gegangen');
   ok(!(await pg.$('#pResume')),'Basti hat keine offene Lobby mehr');
 

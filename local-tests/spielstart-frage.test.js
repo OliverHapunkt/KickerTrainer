@@ -36,30 +36,14 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   const lobs=()=>pg.evaluate(()=>__fake.DB.lobbies.map(l=>({t:l.table_id||null,s:l.state})));
   await fresh();
 
-  // Frage erscheint
-  await pg.click('#pLobby'); await pg.waitForTimeout(400);
-  let t=(await pg.textContent('.dsheet')).replace(/\s+/g,' ');
-  ok(/Wie willst du spielen/.test(t)&&/Tischlobby/.test(t)&&/Freies Spiel/.test(t),'Frage mit den zwei Wegen');
-  ok(/Empfohlen/.test(t)&&/Tischstatistik/.test(t),'Tischlobby ist empfohlen und nennt die Tischstatistik');
-  ok(!(await pg.isVisible('.sthelp')),'Erklärtext zunächst zu');
-  await pg.click('.stwrap:nth-of-type(1) .stinfo'); await pg.waitForTimeout(150);
-  t=(await pg.textContent('.dsheet')).replace(/\s+/g,' ');
-  ok(await pg.isVisible('.sthelp')&&/Rangliste am Tisch/.test(t)&&/Rekorde/.test(t),'(i) zeigt, was man am Tisch bekommt');
-  await pg.click('.stwrap:nth-of-type(2) .stinfo'); await pg.waitForTimeout(150);
-  ok(/keine Tisch-Rangliste/.test((await pg.textContent('.dsheet')).replace(/\s+/g,' ')),'(i) bei Freies Spiel: was fehlt');
-  ok(!(await pg.isVisible('.dbtns [data-i="0"]'))&&!(await pg.isVisible('.dbtns [data-i="1"]'))&&await pg.isVisible('.dbtns [data-i="2"]'),'Unten nur „Abbrechen“');
-  await pg.screenshot({path:'/tmp/spielstart-frage.png'});
-  await pg.click('.dbtns [data-i="2"]'); await pg.waitForTimeout(300);
-  ok(!(await pg.$('.dlg'))&&(await lobs()).length===0,'Abbrechen: keine Lobby');
-
-  // Freies Spiel
-  await pg.click('#pLobby'); await pg.click('[data-st="free"]'); await pg.waitForTimeout(900);
+  // v3.87: keine Frage mehr
+  await pg.click('#pLobby'); await pg.waitForTimeout(900); let t;
   let lb=await lobs();
-  ok(lb.length===1&&lb[0].t===null,'Freies Spiel: Lobby ohne Tisch');
+  ok(!(await pg.$('.dlg'))&&lb.length===1&&lb[0].t===null,'„Lobby öffnen“ startet sofort, ohne Tisch');
 
   // Tischlobby: Meine Tische
   await fresh();
-  await pg.click('#pLobby'); await pg.click('[data-st="table"]'); await pg.waitForTimeout(700);
+  await pg.click('#pHow'); await pg.waitForTimeout(700);
   t=(await pg.textContent('.dsheet')).replace(/\s+/g,' ');
   ok(/An welchem Tisch/.test(t)&&/Meine Tische/.test(t)&&/Keller/.test(t)&&/Daheim/.test(t)&&!/Kneipe Tisch 1/.test(t),'Tischwahl: Meine Tische (eigener privater Tisch dabei, fremder nicht)');
   ok(/Neuen Tisch anlegen/.test(t),'„Neuen Tisch anlegen“ steht da');
@@ -68,16 +52,23 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(lb.length===1&&lb[0].t==='t1'&&(await pg.evaluate(()=>__fake.enterId))==='t1','Tisch „Keller“ gewählt: Lobby am Tisch, Einstieg per Tisch-ID');
   ok(!(await pg.$('.dlg')),'Dialog ist zu');
   // Verlassen: offen sichtbar (nicht unter „Mehr“), auch als Einziger am Tisch
-  ok(await pg.isVisible('#lobGone')&&/Tisch verlassen/.test(await pg.textContent('#lobGone')),'Allein am Tisch: „Tisch verlassen“ steht offen da');
+  ok(await pg.isVisible('#lobGone')&&/Verlassen/.test(await pg.textContent('#lobGone')),'Allein am Tisch: „Verlassen“ steht offen da');
   await pg.click('#lobGone'); await pg.waitForTimeout(300);
-  ok(/Tisch verlassen\?/.test(await pg.textContent('.dsheet'))&&/Tischlobby/.test(await pg.textContent('.dsheet')),'Rückfrage nennt den Weg zurück');
+  ok(/Lobby verlassen\?/.test(await pg.textContent('.dsheet'))&&/An einem Tisch spielen/.test(await pg.textContent('.dsheet')),'Rückfrage nennt den Weg zurück');
   await pg.click('.dbtns .primary'); await pg.waitForTimeout(900);
   ok(await pg.isVisible('#pLobby'),'Nach dem Verlassen: zurück auf „Spiel starten“');
   ok(await pg.evaluate(()=>__fake.DB.lobby_members.every(m=>m.left_at)),'Austritt eingetragen');
 
+  // Der gewählte Tisch ist gemerkt: nächster Start ohne Umweg dorthin; Wechsel über den Link; gelöschter Tisch blockiert nicht
+  ok(/Keller/.test(await pg.textContent('#pLobby'))&&/Ohne Tisch/.test(await pg.textContent('#pHow')),'Kachel nennt den gemerkten Tisch, Link bietet „Ohne Tisch“');
+  await pg.click('#pLobby'); await pg.waitForTimeout(900);
+  ok((await lobs()).slice(-1)[0].t==='t1','Nächster Start: gleich wieder am Tisch');
+  await fresh(); await pg.evaluate(()=>{S.lastTable={id:'weg',name:'Weg'};renderPlayHome()}); await pg.click('#pLobby'); await pg.waitForTimeout(900);
+  ok((await lobs()).length===0&&await pg.evaluate(()=>S.lastTable===null)&&/An einem Tisch/.test(await pg.textContent('#pHow')),'Gelöschter Tisch: Hinweis, wird vergessen');
+
   // Suche findet gelisteten fremden Tisch, nicht den ungelisteten
   await fresh();
-  await pg.click('#pLobby'); await pg.click('[data-st="table"]'); await pg.waitForTimeout(500);
+  await pg.click('#pHow'); await pg.waitForTimeout(500);
   await pg.fill('#ptQ','keller'); await pg.waitForTimeout(800);
   t=await pg.textContent('#ptList');
   ok(/Keller/.test(t)&&!/Heimkeller B/.test(t),'Suche „keller“: gelisteter Tisch ja, nicht gelisteter Tisch nein');
@@ -90,7 +81,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
 
   // In der Nähe
   await fresh();
-  await pg.click('#pLobby'); await pg.click('[data-st="table"]'); await pg.waitForTimeout(500);
+  await pg.click('#pHow'); await pg.waitForTimeout(500);
   await pg.click('#ptNear'); await pg.waitForTimeout(900);
   t=(await pg.textContent('#ptList')).replace(/\s+/g,' ');
   ok(/In der Nähe/.test(t)&&/Keller/.test(t)&&/km/.test(t)&&!/Heimkeller B/.test(t),'In der Nähe: sortiert mit Entfernung, ohne ungelistete Tische: '+t.slice(0,90));
@@ -110,21 +101,21 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   // QR-Code scannen statt Liste
   await fresh();
   await pg.evaluate(()=>{window.qrScan=async()=>'T:TQ000004'});
-  await pg.click('#pLobby'); await pg.click('[data-st="table"]'); await pg.waitForTimeout(500);
+  await pg.click('#pHow'); await pg.waitForTimeout(500);
   ok(await pg.isVisible('#ptScan')&&/QR-Code am Tisch scannen/.test(await pg.textContent('#ptScan')),'Tischwahl hat „QR-Code am Tisch scannen“');
   await pg.click('#ptScan'); await pg.waitForTimeout(900);
   lb=await lobs();
   ok(lb.length===1&&lb[0].t==='t4'&&(await pg.evaluate(()=>__fake.enterId))!=='t4','Tisch-QR gescannt: Lobby am Tisch (per Code, nicht per ID)');
   await fresh();
   await pg.evaluate(()=>{window.qrScan=async()=>'123456'});
-  await pg.click('#pLobby'); await pg.click('[data-st="table"]'); await pg.waitForTimeout(500);
+  await pg.click('#pHow'); await pg.waitForTimeout(500);
   await pg.click('#ptScan'); await pg.waitForTimeout(500);
   ok((await lobs()).length===0&&/kein Tisch-QR-Code/.test(await pg.$$eval('.toast',a=>a.map(x=>x.textContent).join('|'))),'Anderer QR-Code: Hinweis, keine Lobby');
   await pg.click('.dbtns [data-i="0"]'); await pg.waitForTimeout(200);
 
   // Abbrechen in der Tischwahl
   await fresh();
-  await pg.click('#pLobby'); await pg.click('[data-st="table"]'); await pg.waitForTimeout(500);
+  await pg.click('#pHow'); await pg.waitForTimeout(500);
   await pg.click('.dbtns [data-i="0"]'); await pg.waitForTimeout(300);
   ok((await lobs()).length===0&&!(await pg.$('.dlg')),'Abbrechen in der Tischwahl: keine Lobby');
 

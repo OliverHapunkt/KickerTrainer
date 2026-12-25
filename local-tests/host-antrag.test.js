@@ -122,7 +122,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#msumNext'); await pg.waitForTimeout(900);
   await pg.click('#lobGone'); await pg.waitForTimeout(300);
   ok((await txt('.dlg')).includes('Das Zählen geht'),'Hinweis: Zählen geht weiter');
-  await dlgBtn('Ich bin weg'); await pg.waitForTimeout(800);
+  await dlgBtn('Verlassen'); await pg.waitForTimeout(800);
   ok((await lobHost())!=='Olli'&&(await lobHost())!=='niemand','Zählen geht an den, der am längsten da ist: '+await lobHost());
   for(const u of [B,C,D,E,H]) await asOther(u,'lobby_remove',{p_lobby:await DB(()=>__fake.DB.lobbies[0].id)}).catch(()=>{});
   ok(await DB(()=>__fake.DB.lobbies[0].state)==='closed','Letzter weg: Lobby zu');

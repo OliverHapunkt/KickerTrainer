@@ -95,7 +95,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await net(true); await pg.waitForTimeout(900);
   ok(await DB(()=>__fake.DB.matches.length===3),'Alle drei Spiele auf dem Server');
   ok(await DB(()=>__fake.imports===3),'Genau drei Uploads');
-  ok((await toasts()).includes('3 Offline-Spiele hochgeladen'),'Meldung: 3 hochgeladen');
+  ok((await toasts()).includes('3 Spiele gespeichert'),'Meldung: 3 hochgeladen');
   ok(await DB(()=>{const m=__fake.DB.matches;
     return m.filter(x=>x.state==='confirmed').length===2 && m.filter(x=>x.state==='running').length===1}),
     'Zwei fertige Spiele mit Gast sofort bestätigt, eins läuft');

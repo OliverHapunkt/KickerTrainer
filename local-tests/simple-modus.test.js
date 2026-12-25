@@ -30,34 +30,7 @@ const vis=(pg,sel)=>pg.$eval(sel,e=>!e.classList.contains('hidden')&&e.offsetPar
   ok(st.gam.on&&st.gam.xp&&st.gam.ch===false,'Gamification an, Challenges aus');
   ok(st.mic===false&&st.voice===true,'Schusserkennung aus, Ansage an');
   ok(st.tech==='Snake','Standardtechnik ist Snake');
-  ok(await vis(pg,'#cLvl'),'Modus-Schalter sichtbar');
-  ok(!(await vis(pg,'#simpleWrap')),'Auswahl ist zugeklappt');
-  ok(!(await vis(pg,'#btnAddPlan')),'Kein „+ Station“ im Simple-Modus');
-  ok(!(await vis(pg,'#presetCard'))&&!(await vis(pg,'#planCard')),'Keine „Meine Übungen“ / kein Ablauf im Simple-Modus');
-  let sum=(await txt(pg,'#cfgSum'))[0];
-  ok(/^Schuss 3er/.test(sum)&&!/Snake|Frei/.test(sum)&&/20 Versuche/.test(sum),'Zusammenfassung: '+sum.replace(/\s+/g,' '));
-  // Aufklappen über die ganze Kopfzeile
-  await pg.click('.qhead h2');
-  ok(await vis(pg,'#simpleWrap'),'Antippen der Überschrift klappt die Auswahl auf');
-  ok(!(await vis(pg,'#cfgWrap')),'Die Profi-Auswahl bleibt zu');
-  ok((await txt(pg,'#btnCfg'))[0].includes('Fertig'),'Knopf zeigt „Fertig“');
-  ok(JSON.stringify(await txt(pg,'#sDisc .chip'))===JSON.stringify(['Schuss 3er','Pass 5er']),'Nur Schuss 3er und Pass 5er');
-  ok(JSON.stringify(await txt(pg,'#sAmt .ticks span'))===JSON.stringify(['10×','20×','50×']),'Anzahl: Regler mit nur 10 / 20 / 50');
-  ok((await txt(pg,'#sAmt output'))[0]==='20×','Regler zeigt den Wert daneben (20×)');
-  ok((await pg.$$('#sTech')).length===0,'Keine Technik-Auswahl im Simple-Modus');
-  await pg.fill('#sAmt input','2');
-  let cfg=await pg.evaluate(()=>simpleCfg());
-  ok(cfg.d==='s3'&&cfg.tech==='Frei'&&cfg.count===50,'Wahl übernommen (50×), Technik Frei');
-  ok(cfg.order==='mix'&&cfg.timing==='free'&&cfg.ready==='auto'&&cfg.auto===3&&cfg.scoring==='simple'&&!cfg.pr&&cfg.amt==='count',
-    'Fest: gemischt, freies Tempo, Auto 3 s, Wertung einfach, kein Druckmodus');
-  ok(cfg.tS.join()==='1,2,3,4,5'&&cfg.tP.join()==='wall,lane','Fest: alle Ziele');
-  await pg.click('#sDisc .chip:has-text("Pass 5er")');
-  cfg=await pg.evaluate(()=>simpleCfg());
-  ok(cfg.d==='p53'&&cfg.tech==='Frei','Pass 5er: Technik Frei');
-  // Start im Simple-Modus nutzt die feste Übung
-  await pg.click('#btnStart');await pg.waitForTimeout(400);
-  const run=await pg.evaluate(()=>R&&R.cfg?{d:R.cfg.d,t:R.cfg.tech,n:R.cfg.count,sc:R.cfg.scoring,ready:R.cfg.ready,auto:R.cfg.auto}:null);
-  ok(run&&run.d==='p53'&&run.n===50&&run.sc==='simple'&&run.ready==='auto'&&run.auto===3,'Training startet mit der Simple-Übung '+JSON.stringify(run));
+  ok(await vis(pg,'#easyHome')&&!(await vis(pg,'#proCard')),'Fertige Übungen statt Einstellungen (Ablauf: block.test.js)');
   await pg.close();
 
   console.log('== Wechsel auf Profi ==');
@@ -67,8 +40,7 @@ const vis=(pg,sel)=>pg.$eval(sel,e=>!e.classList.contains('hidden')&&e.offsetPar
   ok(st.lp&&st.std&&st.auto&&st.ch,'… mit Tipps, Standardtest, Auto-Treffer und Challenges wie bisher');
   ok(st.d==='s2'&&st.t==='Gerade','… und ihrer gespeicherten Übung');
   ok(await vis(pg,'#btnAddPlan'),'Profi hat „+ Station“');
-  await pg.click('.qhead h2');
-  ok(await vis(pg,'#cfgWrap')&&!(await vis(pg,'#simpleWrap')),'Profi klappt die volle Auswahl auf');
+  ok(await vis(pg,'#cfgWrap')&&!(await vis(pg,'#easyHome')),'Profi klappt die volle Auswahl auf');
   console.log('== Regler im Profi-Modus ==');
   await pg.click('.stp[data-st="5"] .sth'); // ab v3.55: Umfang ist ein eigener Schritt
   const amt=await pg.$eval('#cAmt input',e=>[e.min,e.max,e.step].join());
@@ -96,9 +68,9 @@ const vis=(pg,sel)=>pg.$eval(sel,e=>!e.classList.contains('hidden')&&e.offsetPar
   // Ziehen darf den Regler nicht neu zeichnen (sonst reißt es ihn unter dem Finger weg)
   const same=await pg.evaluate(()=>{const i=document.querySelector('#cAmt input');i.value=5;i.dispatchEvent(new Event('input',{bubbles:true}));return i===document.querySelector('#cAmt input')});
   ok(same,'Während des Ziehens wird der Regler nicht ersetzt');
-  await pg.click('#cLvl .chip:has-text("Simple")');
+  await pg.click('#lvlEasy');
   ok((await pg.evaluate(()=>S.lvl))==='simple','Umschalten auf Simple');
-  await pg.click('#cLvl .chip:has-text("Profi")');
+  await pg.click('#lvlPro');
   ok((await pg.evaluate(()=>S.cfg.d+S.cfg.tech))==='s2Gerade','Zurück auf Profi: alte Konfiguration unverändert');
   await pg.close();
 

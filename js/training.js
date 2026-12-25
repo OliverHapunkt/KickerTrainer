@@ -40,6 +40,7 @@ function drawTarget(){
 function isDone(){return R.cfg.amt==='count'?R.reps>=R.cfg.count:Date.now()-R.t0>=R.cfg.minutes*60000}
 
 async function startSession(cfg,plan,opt){
+  if(cfg.blk)return blkRun(cfg); // 10-Bälle-Training (js/block.js)
   const rk=DISC[cfg.d].react;
   if(rk==='sig'&&!S.mic){ // Signal misst die Reaktionszeit, ohne Schusserkennung sinnlos
     if(await ask('„Reaktion · Signal“ misst deine Reaktionszeit und braucht dafür die Schusserkennung. Jetzt einrichten?',{title:'Schusserkennung nötig',ok:'Einrichten'})){openTest()}

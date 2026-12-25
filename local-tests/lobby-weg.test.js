@@ -52,7 +52,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(await pg.$('.dlg select.tblsel')!==null,'Tisch-Auswahl unten im Einstellungs-Dialog');
   await pg.selectOption('.dlg select.tblsel','bonzini'); await pg.click('.dlg .dbtns [data-i="0"]'); await pg.waitForTimeout(800);
   ok(await pg.evaluate(()=>__fake.DB.matches.slice(-1)[0].tbl)==='bonzini','Tisch gewechselt (Bonzini)');
-  ok((await pg.textContent('#lobBody')).includes('Bonzini'),'Aufstellung zeigt den neuen Tisch');
+  ok((await (async()=>{await pg.click('#lobSet');const t=await pg.textContent('.dlg');await pg.click('.dlg .dbtns [data-i]:last-child');return t})()).includes('Bonzini'),'Einstellungen zeigen das neue Tischmodell');
 
   console.log('== Spiel, Speicher-Hinweis, danach zurück zur Lobby ==');
   await pg.click('#lobBody .lpt2 .lpseat.free >> nth=0'); await pg.waitForTimeout(300); await pg.click('.dlg .dbtns button:has-text("Gast einsetzen")'); await pg.waitForTimeout(300);

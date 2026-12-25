@@ -191,7 +191,7 @@ table.hm{width:100%;border-collapse:separate;border-spacing:4px;font-size:14px}
 .qhead{display:flex;align-items:center;justify-content:space-between;gap:10px}.qhead h2{margin:0}
 .link{background:none;border:0;color:var(--acc);font-size:16px;font-weight:600;padding:8px 0 8px 12px;min-height:44px}
 .qcard>#cLvl{margin-bottom:10px}.qcard>#cLvl .chip{min-height:38px;font-size:14px}
-.qcard #simpleWrap{margin-top:12px}.qhead.tap{cursor:pointer}.link.pill{border:1px solid var(--acc);border-radius:22px;padding:6px 14px;min-height:40px}.link.pill .chev{font-size:13px;margin-left:4px}
+.link.pill{border:1px solid var(--acc);border-radius:22px;padding:6px 14px;min-height:40px}.link.pill .chev{font-size:13px;margin-left:4px}
 .qsum{font-size:19px;font-weight:600;line-height:1.4;margin:6px 0 2px}
 .qsum small{display:block;font-size:14px;font-weight:400;color:var(--mute);margin-top:2px}
 #cfgWrap{margin-top:8px}
@@ -1277,3 +1277,50 @@ body:has(#tour.tv:not(.hidden)) #tabbar{display:none}
 .prc .mrow.mine{background:color-mix(in srgb,var(--acc) 10%,transparent);border-radius:10px;padding-left:8px;padding-right:8px}
 .prc .mrow.noopen{cursor:default}
 .topgo{position:sticky;top:0;z-index:5;padding:6px 0;background:var(--bg,#0f1115)}
+
+/* ---------- v3.87: 10-Bälle-Training ---------- */
+.lvlback{display:block;padding:0 0 10px;text-align:left}
+.lvlpro{display:block;margin:6px auto 0;padding:8px 0}
+.bkmain h2{font-size:22px;margin:0 0 4px;letter-spacing:0;text-transform:none;color:var(--text)}
+.bkgoal{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:6px 6px 0;border:3px solid var(--mute);border-bottom:0;border-radius:10px 10px 0 0;margin-top:14px;width:100%}
+.bkgoal>*{display:grid;place-items:center;min-height:64px;border:0;border-radius:6px 6px 0 0;background:var(--panel2);color:var(--mute);font:inherit;font-size:22px;font-weight:700;padding:0}
+.bkgoal>.on{background:var(--sc);color:#0b0d10}
+.bklast{text-align:center;margin:10px 0 0}
+.bkrow{display:flex;align-items:center;gap:14px;width:100%;text-align:left;color:var(--text);font:inherit;min-height:76px}
+.bkrow>span:nth-child(2){flex:1;min-width:0}.bkrow b{display:block;font-size:18px}.bkrow small{display:block;color:var(--mute);font-size:14.5px;margin-top:2px}
+.bkrow>i{font-style:normal;color:var(--mute);font-size:22px}
+.bkic{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--panel2);color:var(--acc)}.bkic .ic{width:24px;height:24px}
+#block{position:fixed;inset:0;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 16px);overflow:auto}
+#block.hidden{display:none}
+.bkhead{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.bkhead .bkend:last-child{text-align:right}
+.bkend{background:none;border:0;color:var(--mute);font:inherit;font-size:16px;min-height:44px;text-align:left;padding:0}
+.bklastres{text-align:center;color:var(--mute);margin:4px 0 0;font-size:16px}
+.bkbody{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;width:100%;max-width:620px;margin:0 auto}
+.bkbody h1{margin:0 0 6px;font-size:clamp(28px,8vw,44px)}.bkbody .lead{font-size:20px;margin:0}
+.bkbody .bktgt{font-size:clamp(56px,18vw,120px);line-height:1.05}
+.bkbody .bkgoal>*{min-height:clamp(84px,16vh,170px);font-size:30px}.bkbody .hint{margin-top:18px;font-size:16px}
+.bkpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:620px;margin:0 auto}
+.bkpad button{min-height:66px;border-radius:16px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit;font-size:28px;font-weight:700}
+.bkpad button:active{background:var(--acc);color:#111}
+.bkdone{min-height:84px}
+#block>.big{max-width:620px;margin-left:auto;margin-right:auto;flex:none}
+/* ---------- v3.87: Schnell zählen ---------- */
+.qkbtn{min-height:84px;margin-top:4px;font-size:22px}.qkbtn small{display:block;font-size:14.5px;font-weight:500;margin-top:2px}
+.qkor{text-align:center;color:var(--mute);font-size:14.5px;margin:16px 0 8px}
+.pgobtn{min-height:118px}
+.qkt{border-radius:14px;padding:4px 10px 10px;margin-top:10px}
+.qkt.a{background:rgba(31,184,166,.12)}.qkt.b{background:rgba(240,132,92,.12);margin-top:0}
+.qkt .dinput{margin-top:8px}
+.qkme{display:flex;align-items:baseline;gap:8px;min-height:54px;align-items:center;padding:0 14px;margin-top:8px;font-size:19px}.qkme small{color:var(--mute);font-size:14px}
+.qkvs{text-align:center;color:var(--mute);margin:6px 0;font-size:14px}
+.qkl{display:block;color:var(--mute);font-size:14.5px;margin:16px 0 4px}
+.qkkeep{margin:14px 0 0;border-color:var(--acc)}
+/* ---------- v3.87: Lobby ohne Scrollen ---------- */
+.lpinv{display:flex;align-items:center;gap:14px;padding:12px}
+.lpinv h2{text-align:left;margin:0 0 2px}.lpinv .hint{margin:4px 0 0}.lpinv>div{flex:1;min-width:0}
+.lpinvqr.qrbig{flex:none;width:116px;max-width:116px;margin:0;padding:4px}
+.lpinv .qrcode-num{text-align:left;margin:0;font-size:28px}
+.lpseat{padding:4px}.lpav{width:46px;height:46px}.lppos:empty{display:none}
+.lpteam{padding:6px 10px 6px}.lpth{margin-bottom:2px}.lpvs{margin:4px 0}
+.lpstat{margin:12px 0 0;color:var(--mute);font-size:15px}.lpstat+.lpgo{margin-top:8px}

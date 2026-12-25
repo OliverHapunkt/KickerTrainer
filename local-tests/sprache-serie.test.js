@@ -93,7 +93,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(chipsT.join('|')==='Auto|3×|5×|7×|10×','Chips: '+chipsT.join(' '));
   await pg.evaluate(()=>{[...document.querySelectorAll('#cSer .chip')].find(x=>x.textContent==='7×').click()}); await pg.waitForTimeout(300);
   ok(await pg.evaluate(()=>curCfg().ser)===7,'7× gewählt und gespeichert');
-  ok((await pg.textContent('#cfgSum')).includes('Serie ×7'),'Zusammenfassung nennt „Serie ×7“');
+  ok((await pg.textContent('#sts3')).includes('Serie ×7'),'Zusammenfassung nennt „Serie ×7“');
   await pg.evaluate(()=>{ const c=curCfg(); c.order='mix'; renderHome() }); await pg.waitForTimeout(200);
   ok(await pg.evaluate(()=>document.querySelector('#wSer').classList.contains('hidden')),'Bei „Gemischt“ ausgeblendet');
 

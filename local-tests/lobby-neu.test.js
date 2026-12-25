@@ -69,7 +69,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.click('#pcInvite button:has-text("Per Code einladen")').catch(()=>{}); await pg.waitForTimeout(200);
   await pg.click('#pLobby'); await pg.waitForTimeout(900);
   ok(/Freies Spiel/.test(await lob())&&(await txt('#lobTitle'))==='Spiellobby','Kopfzeile: „Spiellobby“ / „Freies Spiel“');
-  ok(!(await pg.$('#lobBody .codecard'))&&!!(await pg.$('#lobInvite')),'Wenige da: keine große Code-Karte, nur schlanke Einladungszeile');
+  ok(!(await pg.$('#lobBody .codecard'))&&!(await pg.$('#lobInvite'))&&await pg.isVisible('#lobFill'),'Keine zweite Einladung unter dem Tisch, Hauptknopf „Mitspieler ohne Handy eintragen“');
   ok(!!(await pg.$('#lobCode')),'Code-Pille oben');
   const c=await code();
   const seats=()=>pg.$$eval('#lobBody .lpteam',ts=>ts.map(t=>[...t.querySelectorAll('.lpseat')].map(s=>(s.querySelector('.lpnm').textContent.replace(/\s*Host$/,''))+'/'+s.querySelector('.lppos').textContent).join(' ')));
@@ -117,17 +117,13 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok((await pg.textContent('.dlg')).includes(c)&&!!(await pg.$('.dlg .qrbig svg')),'Code-Pille: gleich QR-Code, darunter der Code zum Eintippen');
   ok(/scannen/.test(await pg.textContent('.dlg .dmsg')),'… und die Erklärung darunter');
   await pg.click('.dlg .dbtns button:has-text("Schließen")'); await pg.waitForTimeout(200);
-  // v3.60.2: Pillen antippbar
-  const cat0=await DB(()=>__fake.DB.matches.filter(x=>x.state==='lobby').pop().category||__fake.DB.matches.filter(x=>x.state==='lobby').pop().cat);
-  await pg.click('#lpCat'); await pg.waitForTimeout(700);
-  const cat1=await DB(()=>__fake.DB.matches.filter(x=>x.state==='lobby').pop().category||__fake.DB.matches.filter(x=>x.state==='lobby').pop().cat);
-  ok(cat0!==cat1,'Art-Pille schaltet Locker/Wertung um ('+cat0+' → '+cat1+')');
-  ok(/Gewertet|Locker/.test(await pg.textContent('#lpCat')),'Art-Pille zeigt die neue Art');
-  await pg.click('#lpRules'); await pg.waitForTimeout(400);
-  ok(/Regeln ändern/.test(await pg.textContent('.dlg')),'Regel-Pille öffnet die Regeln');
+  // v3.87: eine Zeile für alle Einstellungen
+  ok(/Doppel · bis \d+.*(Wertung|Locker)/.test(await pg.textContent('#lobSet'))&&(await pg.$$('#lobSet')).length===1,'Eine Einstellungszeile: '+(await pg.textContent('#lobSet')));
+  await pg.click('#lobSet'); await pg.waitForTimeout(300); await pg.click('.dlg [data-s="rules"]'); await pg.waitForTimeout(400);
+  ok(/Regeln ändern/.test(await pg.textContent('.dlg')),'… führt zu Modus, Regeln, Art');
   await pg.click('.dlg .dbtns button:has-text("Abbrechen")'); await pg.waitForTimeout(200);
   // Gast gekennzeichnet; Bank-Knopf sichtbar ohne Menü
-  ok(!!(await pg.$('#lobLeave'))&&await pg.isVisible('#lobLeave'),'„Auf die Bank setzen“ direkt am Tisch');
+  ok(!!(await pg.$('#lobLeave'))&&await pg.isVisible('#lobLeave'),'„Pause machen“ direkt am Tisch');
   // Abbruch eines laufenden Spiels: Lobby bleibt (Fehler 09.12.)
   await pg.click('#lobStart'); await pg.waitForTimeout(1200);
   const runId=await mid();

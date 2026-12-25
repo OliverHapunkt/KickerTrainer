@@ -152,10 +152,10 @@ const T = [
   <p>Die Einführung kannst du jederzeit unter <b>Mehr › Hilfe › Einführung</b> erneut ansehen.</p>`}
 ]},
 {id:'spielen', ic:'⚽', c:'#1fb8a6', t:'Spielen & Zählen', s:'Lobby, Aufstellung, Tore zählen, Ergebnis bestätigen', lead:'Ein Spielabend läuft in einer <b>Lobby</b>: Einer öffnet sie, die anderen steigen per Code oder QR ein. Die Lobby bleibt den ganzen Abend offen, Spiel für Spiel.', items:[
- {id:'starten', t:'Spiel starten oder beitreten', s:'Zwei Knöpfe – mehr braucht es nicht', img:[[IMG+'spielen.webp','Spielen-Seite mit Spiel starten und Spiel beitreten']], b:`
-  <ol class="steps"><li><b>Spiel starten</b> fragt zuerst: <b>Tischlobby</b> (an einem Tisch, mit Tischstatistik) oder <b>Freies Spiel</b> (ohne Tisch). Das „i“ erklärt jeweils den Unterschied. Bei der Tischlobby wählst du den Tisch aus deinen Tischen, per Suche, „In der Nähe“ oder legst einen neuen an. Einen Host gibt es nicht: In der Lobby dürfen alle dasselbe.</li><li>Die anderen tippen auf <b>Spiel beitreten</b> und geben den sechsstelligen Code ein oder scannen den QR-Code.</li><li>Steht ihr an einem Tisch mit KickerApp-Aufkleber, reicht es, diesen zu scannen – siehe <a href="#t=tische&i=scannen">Am Tisch scannen</a>.</li></ol>
-  <p>Die App merkt sich deine zuletzt benutzten Einstellungen (Einzel/Doppel, Regeln, Wertung). Ändern kannst du alles in der Lobby.</p>
-  <p><b>Ohne Netz</b> geht nur ein Spiel mit Gästen. Es wird hochgeladen, sobald wieder Verbindung besteht.</p>`},
+ {id:'starten', t:'Spiel zählen, Lobby öffnen, beitreten', s:'Ein Handy oder jeder seins', img:[[IMG+'spielen.webp','Spielen-Seite mit Spiel zählen, Lobby öffnen und Spiel beitreten']], b:`
+  <ol class="steps"><li><b>Spiel zählen</b>: Namen eintippen und los. Ein Handy zählt, die anderen brauchen keine App. Das geht auch ohne Konto.</li><li><b>Lobby öffnen</b>: für Runden, in denen jeder sein eigenes Handy nutzt. Sie startet so wie beim letzten Mal. Der Link darunter wechselt zwischen „An einem Tisch spielen“ (mit Tischstatistik) und „Ohne Tisch spielen“. Einen Host gibt es nicht: In der Lobby dürfen alle dasselbe.</li><li><b>Einem Spiel beitreten</b>: QR-Code scannen oder den sechsstelligen Code eingeben.</li></ol>
+  <p><b>Ohne Konto</b> bleiben gezählte Spiele auf deinem Gerät. Legst du nach dem Spiel ein Konto an, kommen sie in deine Bilanz.</p>
+  <p>Die App merkt sich in der Lobby deine zuletzt benutzten Einstellungen (Einzel/Doppel, Regeln, Wertung). Antippen der Zeile oben ändert sie.</p>`},
  {id:'lobby', t:'Die Lobby', s:'Der Tisch: Teams, Bank, selbst einsteigen', img:[[IMG+'lobby.webp','Lobby mit Kopfzeile und Tisch: zwei Teams, Abwehr links, Sturm rechts']],
  b:`
   <p>Oben steht, was für eine Lobby es ist: eine <b>Tischlobby</b> (per QR-Code oder über die Tischwahl beim Spielstart, zählt fürs Tischbuch) oder eine <b>freie Lobby</b>. Daneben der Code als kleine Pille – antippen zeigt Code und QR-Code groß. Solange weniger als vier da sind, steht der Code ohnehin groß da. Darunter: gewertet oder locker, Regeln und Gruppe (<a href="#t=spielen&i=wertung">mehr dazu</a>).</p>
@@ -166,7 +166,7 @@ const T = [
   <li>Gäste (ohne eigenes Handy) stehen überall mit einem kleinen <span class="k">Gast</span> hinter dem Namen.</li>
   <li><b>Auf andere tippen</b> = ihre Profil-Karte (Elo, letzte Spiele, Ranglistenplatz). Die Lobby bleibt offen.</li></ul>
   <h3>Alle gleich – kein Host</h3><ul class="chk"><li>Jeder mit Konto in der Lobby darf umsetzen, ins andere Team schieben, auf die Bank setzen, Gäste einsetzen, andere aus der Lobby nehmen und starten.</li>
-  <li>Unter <span class="k">Mehr</span>: Spiel-Einstellungen (Modus, Regeln, Tischmodell, nächstes Spiel), Aufstellung vorschlagen, <b>Ich zähle</b>, Ich bin weg. <b>Lobby schließen</b> gibt es nur für den Letzten – niemand beendet den Abend für alle.</li>
+  <li>Unter <span class="k">Mehr</span>: Aufstellung vorschlagen und <b>Ich zähle</b>. Modus, Regeln, Tischmodell und das nächste Spiel änderst du über die Zeile oben. <b>Lobby schließen</b> gibt es nur für den Letzten – niemand beendet den Abend für alle.</li>
   <li>Ändert jemand Regeln oder Ablauf, sehen alle anderen oben einen Hinweis, z. B. „Basti hat geändert: 3 Gewinnsätze“. Kein Popup, kein Abstimmen – am Tisch redet man miteinander.</li>
   <li><b>Los!</b>, wenn alle sitzen.</li></ul>
   <h3>Wer zählt?</h3><p>Ein Handy zählt für beide Teams, am Anfang das von dem, der die Lobby eröffnet hat. Neben dem Namen steht dann <span class="k">zählt</span>. Mit <b>Mehr › Ich zähle</b> übernimmt jeder sofort, ohne Antrag und ohne Übergeben. Mitten im Spiel kommt vorher eine Rückfrage, danach kann 2 Minuten lang niemand übernehmen. Wer zählt, muss nicht mitspielen. Sitzt er nicht am Tisch, bestätigen beide Teams das Ergebnis.</p>
@@ -324,9 +324,9 @@ const T = [
   <p>Nachgetragene Spiele haben keinen Torverlauf und keine Zeiten.</p>`}
 ]},
 {id:'training', ic:'🎯', c:'#ffb020', t:'Training', s:'Übungen, Segmente, Schusserkennung, Statistik', lead:'Allein am Tisch: Die App sagt ein Ziel an, du spielst, tippst das Ergebnis – und siehst, wo du triffst und wo nicht.', items:[
- {id:'simpel', t:'Simple oder Profi', s:'Zwei Stufen für die Einstellungen', img:[[IMG+'train_simple.webp','Training im Simple-Modus'],[IMG+'train_pro.webp','Training im Profi-Modus mit Schritten']], b:`
-  <p>Oben auf der Trainingsseite wählst du:</p>
-  <ul class="chk"><li><b>Simple</b>: Übung wählen, Start – fertig. Dazu ein Schalter für die Schusserkennung und der <b>Lernpfad</b>.</li><li><b>Profi</b>: Alles einstellbar, geordnet in fünf Schritten. Nur ein Schritt ist offen, die Zusammenfassung steht in der Kopfzeile.</li></ul>`},
+ {id:'simpel', t:'Fertige Übungen oder Profi', s:'Erst spielen, dann eintippen', img:[[IMG+'train_simple.webp','Trainingsseite mit drei fertigen Übungen'],[IMG+'train_pro.webp','Training im Profi-Modus mit Schritten']], b:`
+  <ul class="chk"><li><b>Fertige Übungen</b>: 10 Bälle auf ein Ziel, alle 5 Ziele oder Pässe. Du spielst den ganzen Block und tippst danach ein, wie viele drin waren.</li><li><b>Profi</b>: Alles einstellbar, geordnet in fünf Schritten, mit Eintrag nach jedem Schuss. Nur ein Schritt ist offen, die Zusammenfassung steht in der Kopfzeile.</li></ul>
+  <p>Aus den fertigen Übungen entsteht die Quote je Ziel. Eine „beste Serie“ gibt es dort nicht, weil die App die Reihenfolge der Treffer nicht kennt.</p>`},
  {id:'schritte', t:'Übung einstellen (Profi)', s:'Übung, Ziele, Ablauf, Wertung, Umfang', img:[[IMG+'train_ablauf.webp','Schritt „Ablauf“ geöffnet']], b:`
   <ol class="steps"><li><b>Übung</b>: Disziplin (Schuss, Pass …) und Technik, z. B. Snake.</li><li><b>Ziele</b>: welche Segmente bzw. Passwege vorkommen.</li><li><b>Ablauf</b>: Reihenfolge <b>Gemischt</b> (zufällig), <b>Serie</b> (dasselbe Ziel mehrmals) oder <b>Schwächen</b> (öfter, was zuletzt schlecht lief). Timing <b>Freies Tempo</b> oder <b>Auf Signal</b>, dazu die Aufbauzeit.</li><li><b>Wertung</b>: <b>Einfach</b> (Treffer/Daneben) oder <b>Genau</b> (wohin der Ball ging).</li><li><b>Umfang</b>: Anzahl Versuche oder Zeit.</li></ol>
   <p>Darunter, <b>für alle Übungen</b>: Schusserkennung und Ansage/Spracheingabe.</p>

@@ -83,7 +83,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(!/[?&]t=/.test(await pg.evaluate(()=>location.search)),'Adresse aufgeräumt');
   ok(/Tisch Keller|Am Tisch/.test(await pg.textContent('body')),'Lobby nennt den Tisch');
   // v3.57: Kopfzeile der Lobby – Wertung, Tisch antippen → Tischbuch
-  ok(await pg.isVisible('.ctxbar .cx.rk, .ctxbar .cx.ca'),'Lobby-Kopfzeile zeigt Gewertet/Locker');
+  ok(/Wertung|Locker/.test(await pg.textContent('.ctxbar .cx')),'Lobby-Kopfzeile zeigt Gewertet/Locker');
   ok(/Tisch Keller/.test(await pg.textContent('#lobBook')),'… und den Tisch als Knopf');
   await pg.click('#lobBook'); await pg.waitForTimeout(500);
   ok(/Keller/.test(await pg.textContent('.tsview .tshead')) && !!(await pg.$('.tsview .tstabs')),'Tisch antippen öffnet die Tischseite');

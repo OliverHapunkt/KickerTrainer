@@ -9,6 +9,15 @@ Die aktuelle Version steht auf dem Home-Screen ganz unten (z. B. `v3.21.0 · 202
 
 ---
 
+## Neu in v3.87 (25.12.2026): weniger Tippen, schneller Start
+
+Anlass: Nutzungsdaten. Von 13 Trainingseinheiten anderer Nutzer wurde eine beendet (meist nach etwa 3 Schüssen Schluss), nur 4 von 24 Spielen liefen ohne Oliver.
+
+- **10-Bälle-Training** (`js/block.js`): Block spielen, danach einmal eintippen, wie viele drin waren. Je Ball ein Eintrag mit `blk`; Serien, Session-Verlauf und Ermüdungskurve lassen diese Einträge aus, weil die Reihenfolge unbekannt ist
+- **Trainingsseite:** drei fertige Übungen (`S.lvl='simple'`), alles andere hinter „Profi“
+- **Spiel zählen** (`js/schnell.js`): Namen eintippen, ein Handy zählt, auch ohne Konto. Läuft über die Offline-Technik (`OFF`, `quick:true`), wird mit Konto nach dem letzten Tor hochgeladen. Spiele ohne Konto werden nur auf Knopfdruck übernommen
+- **Lobby:** startet ohne Frage wie zuletzt (`S.lastTable`), flache QR-Karte, eine Einstellungszeile, ein Hauptknopf je Zustand
+
 ## Features
 
 ### Bedienung

@@ -67,7 +67,7 @@ function codeFn(body,auth){
     ok(/Womit willst du anfangen/.test(t),'danach die Auswahl Spielen/Trainieren');
     await pg.click('.dlg [data-fc="play"]');await pg.waitForTimeout(700);
     t=await dlgText(pg);
-    ok(/Spiel starten/.test(t)&&await pg.evaluate(()=>curMode()==='play'),'„Spiele zählen“: Spielen-Hälfte und deren Einführung');
+    ok(/Spiel zählen/.test(t)&&await pg.evaluate(()=>curMode()==='play'),'„Spiele zählen“: Spielen-Hälfte und deren Einführung');
     ok(await pg.evaluate(()=>S.pwa===true),'Hinweis als gesehen gemerkt');
     await pg.reload({waitUntil:'networkidle'});await pg.waitForTimeout(700);
     t=await dlgText(pg);

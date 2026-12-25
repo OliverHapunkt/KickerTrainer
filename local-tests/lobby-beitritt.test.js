@@ -59,7 +59,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   const code=(await txt('#lobCode b')).trim();
   ok(/^\d{6}$/.test(code),'Sechsstelliger Code wird angezeigt: '+code);
   ok((await pg.$$('#lobBody .lpseat.free')).length>=1,'Freie Plätze sind ausgewiesen');
-  ok(await pg.isDisabled('#lobStart'),'Start gesperrt, solange Plätze frei sind');
+  ok(!(await pg.$('#lobStart'))&&await pg.isVisible('#lobFill'),'Kein Start, solange Plätze frei sind');
   ok(await pg.isVisible('#lobClose'),'Host kann die Lobby schließen');
 
   console.log('== Mitspieler tritt bei ==');
@@ -81,7 +81,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   ok(!!(await pg.$('#lobBody .lpseat.me')),'Mitspieler sieht sich am Tisch');
   ok(!jb.includes('Code zum Beitreten'),'Mitspieler sieht den Code NICHT');
   ok(jb.includes('Olli')&&jb.includes('Basti'),'Beide stehen in der Aufstellung');
-  ok(!!(await pg.$('#lobStart')),'Ohne Host: auch der Mitspieler kann starten (v3.66)');
+  ok(await pg.isVisible('#lobFill'),'Ohne Host: auch der Mitspieler kann Plätze besetzen (v3.66)');
   ok(await pg.isVisible('#lobLeave'),'Mitspieler kann verlassen');
   ok((await pg.$$('#lobBody .lbtn')).length===0,'Mitspieler kann nichts umstellen');
 
@@ -94,7 +94,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   const hb=await txt('#lobBody');
   ok(hb.includes('Basti'),'Beigetretener steht in der Aufstellung');
   ok(hb.includes('zählt'),'Wer zählt, ist markiert');
-  ok(await pg.isDisabled('#lobStart'),'Noch immer zwei Plätze frei');
+  ok(!(await pg.$('#lobStart')),'Noch immer zwei Plätze frei');
 
   console.log('== Host ordnet zu und füllt mit Gästen auf ==');
   // Basti landete in Team 2 – Team wechseln und wieder zurück

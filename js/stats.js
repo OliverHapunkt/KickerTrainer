@@ -55,7 +55,8 @@ function dvgLegend(avg){return'<div class="legend"><span><i style="background:li
 function svg(W,H,inner){return'<svg class="chart" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'">'+inner+'</svg>'}
 function card(title,body,sub,cls){return'<div class="card'+(cls?' '+cls:'')+'"><h2>'+title+'</h2>'+(sub?'<p class="hint" style="margin:-4px 0 10px">'+sub+'</p>':'')+body+'</div>'}
 function legend(items){return'<div class="legend">'+items.map(([c,t,shape])=>'<span><i style="background:'+c+(shape==='line'?';height:3px;width:14px;border-radius:2px;vertical-align:3px':'')+(shape==='dot'?';border-radius:50%':'')+'"></i>'+t+'</span>').join('')+'</div>'}
-function bestRun(a){let b=0,c=0;for(const s of a){c=s.h?c+1:0;if(c>b)b=c}return b}
+// Blöcke (e.blk) kennen nur „7 von 10“, nicht die Reihenfolge: Sie unterbrechen eine Serie und zählen nie dazu
+function bestRun(a){let b=0,c=0;for(const s of a){c=s.h&&!s.blk?c+1:0;if(c>b)b=c}return b}
 function minutesOf(a){const m=new Map();for(const s of a){const x=m.get(s.s);if(!x)m.set(s.s,[s.t,s.t]);else{x[0]=Math.min(x[0],s.t);x[1]=Math.max(x[1],s.t)}}let t=0;for(const[x,y]of m.values())t+=(y-x)/60000+.3;return t}
 
 /* ---------- Diagramme ---------- */
@@ -284,8 +285,8 @@ function renderStats(){
       +'<div class="tiles" style="margin-top:14px"><div class="tile"><b>'+b.n+'</b><span>Aktionen</span></div>'
       +'<div class="tile"><b>'+new Set(a.map(z=>z.s)).size+'</b><span>Sessions</span></div>'
       +'<div class="tile"><b>'+Math.round(minutesOf(a))+'</b><span>Minuten</span></div>'
-      +'<div class="tile"><b>'+(rts.length?fmt(rts.reduce((p,z)=>p+z.rt,0)/rts.length/1000):bestRun(a))+'</b><span>'+(rts.length?'Ø Reaktion (s)':'Beste Serie')+'</span></div></div></div>';
-    html+=card(single?'Verlauf in der Session':'Verlauf über Sessions',chartTrend(Wf,a,single),null,'wide');
+      +'<div class="tile"><b>'+(rts.length?fmt(rts.reduce((p,z)=>p+z.rt,0)/rts.length/1000):a.every(z=>z.blk)?'–':bestRun(a))+'</b><span>'+(rts.length?'Ø Reaktion (s)':'Beste Serie')+'</span></div></div></div>';
+    if(!(single&&a.some(z=>z.blk)))html+=card(single?'Verlauf in der Session':'Verlauf über Sessions',chartTrend(Wf,a,single),null,'wide');
     const shots=a.filter(z=>z.st==='shot');
     if(shots.length){html+=chartGoal(W,shots);html+=chartMatrix(W,shots)}
     for(const g of groups(a)){

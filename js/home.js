@@ -125,6 +125,7 @@ function cfgLabel(c){
   if(hasShot(c))p.push(c.scoring==='exact'?'genau':'einfach');
   if(prOn(c))p.push('Druck '+c.pr);
   p.push(c.amt==='count'?c.count+'×':c.minutes+' min');
+  if(c.blk)return d.n+' · '+(hasPass(c)?'Wall und Lane':c.tS.length===1?'Ziel '+c.tS[0]:'alle Ziele')+' · je '+c.blk+' Bälle';
   return(c.std?'Standardtest · ':'')+p.join(' · ');
 }
 /* Kurzbeschreibung der Übung für die Karte „Aktuelle Übung“ */
@@ -141,18 +142,11 @@ function cfgSummary(c){
   return{head,sub:p.join(' · ')}}
 function renderHome(){
   const c=S.cfg,d=DISC[c.d];
-  const simple=S.lvl==='simple',sc=curCfg();
-  chips($('#cLvl'),[{v:'simple',t:'Simple'},{v:'pro',t:'Profi'}],v=>S.lvl===v,v=>S.lvl=v);
-  const sm=simple?{head:DISC[sc.d].n,sub:sc.count+' Versuche · alle Ziele'}:cfgSummary(sc);$('#cfgSum').innerHTML=esc(sm.head)+'<small>'+esc(sm.sub)+'</small>';
-  $('#cfgWrap').classList.toggle('hidden',simple);
-  $('#simpleWrap').classList.toggle('hidden',!simple||!S.cfgOpen);
-  $('#cfgSum').classList.toggle('hidden',!simple);$('#btnCfg').classList.toggle('hidden',!simple);
-  $('.qhead').classList.toggle('tap',simple);
-  $('#btnAddPlan').classList.toggle('hidden',simple);$('.qbtns').classList.toggle('two',!simple);
-  const sm2=S.simple;
-  chips($('#sDisc'),[{v:'s3',t:'Schuss 3er'},{v:'p53',t:'Pass 5er'}],v=>sm2.d===v,v=>sm2.d=v);
-  slider($('#sAmt'),{stops:[10,20,50],value:sm2.count,fmt:n=>n+'×',onInput:v=>sm2.count=v});
-  $('#btnCfg').innerHTML=(S.cfgOpen?'Fertig':'Anpassen')+' <span class="chev" aria-hidden="true">'+(S.cfgOpen?'▴':'▾')+'</span>';$('#btnCfg').setAttribute('aria-expanded',String(!!S.cfgOpen));
+  const simple=S.lvl==='simple';
+  // Einfach: nur die fertigen Übungen. Profi: aktuelle Übung mit allen Schritten, Lernpfad, eigene Übungen.
+  $('#easyHome').classList.toggle('hidden',!simple);
+  ['#lvlEasy','#proCard','#gamHome','#lpHome'].forEach(q=>$(q).classList.toggle('hidden',simple));
+  if(simple)renderEasy();
   renderPresets();
   if(typeof tblRefresh==='function')tblRefresh();
   if(typeof renderGam==='function')renderGam();
@@ -242,8 +236,6 @@ function renderHome(){
   chips($('#cCorr'),[2,3,5].map(n=>({v:n,t:n+' s'})),v=>S.corrWin===v,v=>S.corrWin=v);
   chips($('#cDet'),[{v:'audio',t:'Nur Ton'},{v:'both',t:'Ton + Erschütterung'}],v=>S.det===v,v=>{S.det=v;if(S.mic)detStart()});
   $('#wMissDir').classList.toggle('hidden',!hasShot(c)||c.scoring==='exact');
-  $('#oMicS').checked=S.mic;$('#simpleDet').classList.toggle('hidden',!simple);$('#btnCalS').classList.toggle('hidden',!S.mic);
-  $('#sdSum').textContent=S.mic?(S.cal?'an · kalibriert '+agoTxt(calAgo()):'an · nicht kalibriert'):'aus';
   renderSteps(c,d,simple);
 }
 /* Profi-Einstellungen als Schritte: Kurztext je Schritt, immer nur einer offen (nicht gespeichert – beim Öffnen der Seite ist alles zu) */
@@ -298,8 +290,7 @@ const micChange=async e=>{
     if(!await dlg('<h3 class="dtitle">Schusserkennung (experimentell)</h3><p class="dmsg">Das Handy hört den Knall des Schusses (Mikrofon) und/oder spürt den Ruck im Tisch (liegt dann direkt auf dem Tisch). Damit misst die App, wie schnell du nach der Ansage schießt. Mit „Auto-Treffer“ zählt ein erkannter Schuss gleich als Treffer.</p><p class="dmsg"><b>Nicht immer zuverlässig:</b> Laute Nachbartische, Stimmen oder ein harter Pass können auslösen, ein leiser Schuss kann fehlen. Darum: einmal pro Tisch <b>kalibrieren</b> (1 Minute, ein paar Schüsse) – dann ist sie deutlich genauer. Jedes Ergebnis lässt sich korrigieren.</p>',[{t:'Einschalten',v:true,cls:'primary',primary:true},{t:'Abbrechen',v:false,cancel:true}])){e.target.checked=false;return}}
   S.mic=e.target.checked;saveS();if(!S.mic){detStop();renderHome();return}
   if(!await detStart()){S.mic=false;saveS();e.target.checked=false}else toast('Schusserkennung aktiv ✓');renderHome()};
-$('#oMic').onchange=micChange;$('#oMicS').onchange=micChange;
-$('#btnCalS').onclick=()=>openTest();
+$('#oMic').onchange=micChange;
 $('#oAuto').onchange=e=>{S.autoCount=e.target.checked;saveS();renderHome()};
 $('#oMSens').oninput=e=>{S.msens=+e.target.value;saveS()};
 $('#oSens').oninput=e=>{S.sens=+e.target.value;saveS()};
@@ -337,7 +328,7 @@ function renderPresets(){
 $('#btnPreset').onclick=async()=>{
   const n=await askText('Name der Übung',{value:cfgSummary(S.cfg).head,max:40});if(n===null)return;const name=n.trim().slice(0,40)||cfgSummary(S.cfg).head;
   S.presets.push({name,steps:[clone(S.cfg)]});saveS();renderHome();toast('Gespeichert')};
-$('.qhead').onclick=()=>{if(S.lvl!=='simple')return;S.cfgOpen=!S.cfgOpen;saveS();renderHome()};
+$('#lvlEasy').onclick=()=>{S.lvl='simple';saveS();renderHome();window.scrollTo(0,0)};
 /* Einstellungen: Karten, die nur fürs Üben gelten, in der Spielen-Hälfte ausblenden.
    Konto, Daten und Gamification gelten für beide Hälften. */
 function renderSettings(){

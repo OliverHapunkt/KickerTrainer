@@ -72,7 +72,7 @@ let fails=0; const ok=(c,m)=>{console.log((c?'PASS  ':'FAIL  ')+m); if(!c)fails+
   await pg.waitForTimeout(2000);
   ok(await pg.evaluate(()=>window.__camAsked===1),'Kamera angefragt');
   ok(!(await pg.$('.qrscan')),'Scanner schließt nach dem Erkennen');
-  ok(await vis('lobby')&&/Du bist dabei|Bank/.test(await pg.textContent('#lobBody')),'Basti per Scan in der Lobby');
+  ok(await vis('lobby')&&/Du bist dabei|Bank|Pause machen/.test(await pg.textContent('#lobBody')),'Basti per Scan in der Lobby');
   ok(await pg.evaluate(()=>{return !document.querySelector('.qrscan video')}),'Kein Video-Element mehr (Kamera aus)');
 
   // Scanner abbrechen geht

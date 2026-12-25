@@ -182,7 +182,7 @@ function blockPos(){
 function chartFatigue(W,a){
   const pos=blockPos(),prs=new Set(D.sessions.filter(x=>x.cfg&&x.cfg.pr>0).map(x=>x.id)); // Druckserien enden am Treffer → verfälschen
   const bk=[];
-  for(const z of a){const p=pos.get(z);if(!p||prs.has(z.s))continue;const i=Math.min(3,Math.floor((p-1)/FT.size));(bk[i]||(bk[i]={i,n:0,h:0})).n++;if(z.h)bk[i].h++}
+  for(const z of a){const p=pos.get(z);if(!p||z.blk||prs.has(z.s))continue;const i=Math.min(3,Math.floor((p-1)/FT.size));(bk[i]||(bk[i]={i,n:0,h:0})).n++;if(z.h)bk[i].h++}
   const rows=bk.filter(b=>b&&b.n>=FT.min);if(rows.length<2)return'';
   const lab=b=>b.i===3?'ab '+(3*FT.size+1):(b.i*FT.size+1)+'–'+(b.i+1)*FT.size;
   const L=62,Rr=84,bh=18,gap=10,iw=W-L-Rr,H=rows.length*(bh+gap);let s='';
